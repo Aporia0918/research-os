@@ -111,12 +111,13 @@ class SessionViewModel(
     private suspend fun generate(slots: List<String>?): Generated {
         val s = _state.value
         val p = s.parsed!!
+        val mastery = x.ledger.mastery()
         val raw =
             x.engine.call(
                 "generate",
                 buildJsonObject {
                     put("problem", p.problem)
-                    putJsonObject("mastery") { x.ledger.mastery().forEach { (k, v) -> put(k, v) } }
+                    putJsonObject("mastery") { mastery.forEach { (k, v) -> put(k, v) } }
                     putJsonArray("methods") { p.methods.forEach { add(it) } }
                     p.claim?.let { put("claim", it) }
                     putJsonArray("exclude") { s.exclude.forEach { add(it) } }
