@@ -1,0 +1,46 @@
+# 析微安卓端（apps/xiwei-android，Jetpack Compose + 手机内置 Python 引擎）：跑测试和 ktlint，再打 debug APK。
+# 只出构建产物（artifact），不发布任何版本；APK 用 Gradle 自带的调试签名。
+name: xiwei-android
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ["claude/**"]
+    paths: ["apps/xiwei-android/**", "packages/xiwei/**", ".github/workflows/xiwei-android.yml"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: xiwei-android-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  apk:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    defaults:
+      run:
+        working-directory: apps/xiwei-android
+    env:
+      VERSION_CODE: ${{ github.run_number }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+
+      - name: Test, lint and build the debug APK
+        # The wrapper jar is not in the repo, so fetch the Gradle version the wrapper names and run it directly.
+        # Chaquopy compiles the engine with the runner's own Python 3.12, the same version the APK carries.
+        run: |
+          set -eu
+          export JAVA_HOME="$JAVA_HOME_17_X64"
+          v=$(sed -n 's/.*gradle-\([0-9.]*\)-.*/\1/p' gradle/wrapper/gradle-wrapper.properties)
+          curl -fsSL -o "$RUNNER_TEMP/gradle.zip" "https://services.gradle.org/distributions/gradle-$v-bin.zip"
+          unzip -q "$RUNNER_TEMP/gradle.zip" -d "$RUNNER_TEMP"
+          "$RUNNER_TEMP/gradle-$v/bin/gradle" --no-daemon :core:test ktlintCheck :app:assembleDebug
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: xiwei-android-debug-apk
+          path: apps/xiwei-android/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+          retention-days: 14
