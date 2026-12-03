@@ -47,6 +47,7 @@ jobs:
           retention-days: 14
 
       - name: Run the frozen set inside an Android emulator (the app's own engine path, real Chaquopy)
+        timeout-minutes: 25
         # x86_64 emulator with KVM on the runner. Prints counts and on-device timings from the XIWEI_EVAL log line.
         run: |
           set -eu
@@ -58,8 +59,9 @@ jobs:
           echo no | "$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager" create avd -n smoke -k "$img" -d pixel_6
           "$ANDROID_HOME/emulator/emulator" -avd smoke -no-window -no-audio -no-boot-anim -no-snapshot \
             -gpu swiftshader_indirect -memory 4096 > "$RUNNER_TEMP/emulator.log" 2>&1 &
-          adb wait-for-device
-          timeout 600 sh -c 'until [ "$(adb shell getprop sys.boot_completed | tr -d "\r")" = 1 ]; do sleep 5; done'
+          booted() { [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ]; }
+          for _ in $(seq 120); do booted && break; sleep 5; done
+          booted || { echo "::error::emulator did not boot"; tail -60 "$RUNNER_TEMP/emulator.log"; exit 1; }
           "$GRADLE" --no-daemon :app:connectedDebugAndroidTest || { adb logcat -d -s XIWEI_EVAL python.stderr AndroidRuntime | tail -80; exit 1; }
           adb logcat -d -s XIWEI_EVAL:I | tee "$RUNNER_TEMP/on-device.txt"
           grep -q "题 " "$RUNNER_TEMP/on-device.txt"
