@@ -3,12 +3,12 @@ package dev.xiwei.app
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
-import dev.xiwei.app.data.PremiseState
-import dev.xiwei.app.data.Question
 import dev.xiwei.app.engine.EngineJson
 import dev.xiwei.app.engine.Generated
 import dev.xiwei.app.engine.Graded
 import dev.xiwei.app.engine.Parsed
+import dev.xiwei.app.ledger.PremiseState
+import dev.xiwei.app.ledger.Question
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow

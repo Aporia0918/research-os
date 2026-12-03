@@ -35,7 +35,7 @@ import androidx.compose.ui.unit.dp
 import dev.xiwei.app.Home
 import dev.xiwei.app.Settings
 import dev.xiwei.app.UiState
-import dev.xiwei.app.data.Question
+import dev.xiwei.app.ledger.Question
 import dev.xiwei.core.Radar
 import dev.xiwei.core.Seal
 import java.text.SimpleDateFormat
@@ -159,14 +159,12 @@ fun WallScreen(
     onEngine: () -> Unit,
 ) {
     val p = state.parsed ?: return
+    val ruledOut = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f)
     Title("找承重墙", "哪一块前提一改，答案就跟着变？点它。")
     Panel(if (p.source == "llm") "大模型读出的题" else "规则读出的题", Prism.Amber) {
         ProblemText(
             p.segments,
-            color = {
-                    ids ->
-                if (ids.all { it in state.notWalls }) MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f) else Prism.Amber
-            },
+            color = { ids -> if (ids.all { it in state.notWalls }) ruledOut else Prism.Amber },
             onTap = onTap,
         )
         p.premises.forEach { pr ->

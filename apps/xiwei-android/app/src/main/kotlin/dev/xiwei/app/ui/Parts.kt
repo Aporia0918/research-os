@@ -122,9 +122,10 @@ fun PrismDiff(
     variant: Side,
 ) {
     val changed = variant.changed
+    val muted = MaterialTheme.colorScheme.onSurfaceVariant
     Panel("棱镜对照 · 只改了一处", Prism.Laser) {
-        DiffLine("−", MaterialTheme.colorScheme.onSurfaceVariant, Modifier.alpha(0.55f)) {
-            ProblemText(original.segments, color = { ids -> if (changed in ids) MaterialTheme.colorScheme.onSurfaceVariant else null })
+        DiffLine("−", muted, Modifier.alpha(0.55f)) {
+            ProblemText(original.segments, color = { ids -> if (changed in ids) muted else null })
         }
         DiffLine("+", Prism.Laser) {
             ProblemText(variant.segments, color = { ids -> if (changed in ids) Prism.Laser else null })
