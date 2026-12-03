@@ -11,7 +11,7 @@
 | 安卓纯逻辑测试（FSRS-6、封印、雷达） | 12 个全过 | `gradle :core:test` |
 | 安卓代码规范（ktlint） | 无告警 | `gradle ktlintCheck` |
 | debug APK | GitHub Actions 云端打包成功（约 44 MB，含 arm64-v8a 和 x86_64 两套 Python） | 工作流 `xiwei-android` |
-| 模拟器冒烟测试 | 见下文「安卓里实测」 | `EngineOnDeviceTest` |
+| 模拟器冒烟测试 | 通过（安卓 14 模拟器，x86_64） | `gradle :app:connectedDebugAndroidTest` |
 
 ## 冻结题集（桌面 CPython）
 
@@ -32,7 +32,17 @@
 
 ## 安卓里实测
 
-见本文件末尾，由模拟器冒烟测试的日志行 `XIWEI_EVAL` 填入。
+GitHub Actions 上的安卓 14 模拟器（x86_64，KVM 加速，运行 47137290857），走 App 自己的调用路径：Kotlin → Chaquopy → 打包进 APK 的同一份 Python 引擎。
+
+| 指标 | 结果 |
+| --- | --- |
+| 读题 | 46 / 46 |
+| 出变式 | 44 / 46（和桌面一致） |
+| 判分 | 44 / 44 成功；拿原题答案作答时 44 道全部判为「漏看」或「待复核」 |
+| 引擎冷启动（导入 SymPy 等） | 0.39 s |
+| 单题耗时（读题＋出变式） | 中位 0.14 s，P95 0.73 s，最长 0.90 s |
+
+模拟器跑在云端服务器 CPU 上，速度接近桌面，**不代表中低端 arm64 手机**。真机耗时还要装到手机上量。
 
 ## 和计划书 v6 不一致的地方
 
