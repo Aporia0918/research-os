@@ -50,7 +50,7 @@ jobs:
         # x86_64 emulator with KVM on the runner. Prints counts and on-device timings from the XIWEI_EVAL log line.
         run: |
           set -eu
-          export JAVA_HOME="$JAVA_HOME_17_X64"
+          export JAVA_HOME="$JAVA_HOME_17_X64" PATH="$ANDROID_HOME/platform-tools:$PATH"
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
           img="system-images;android-34;default;x86_64"
