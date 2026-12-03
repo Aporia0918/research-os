@@ -17,6 +17,7 @@ android {
         targetSdk = 35
         versionCode = (System.getenv("VERSION_CODE") ?: "1").toInt()
         versionName = "0.6.$versionCode"
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         ndk { abiFilters += listOf("arm64-v8a", "x86_64") } // Python 3.12 只有 64 位；x86_64 给模拟器
     }
 
@@ -30,6 +31,8 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
     buildFeatures { compose = true }
+    // 模拟器冒烟测试读的冻结题集，和桌面 eval.py 是同一份文件
+    sourceSets { getByName("androidTest").assets.srcDir(rootDir.resolve("../../packages/xiwei/sets")) }
 }
 
 kotlin {
@@ -45,7 +48,7 @@ val syncEngine by tasks.registering(Sync::class) {
     }
     into(engineDir)
 }
-tasks.named("preBuild") { dependsOn(syncEngine) }
+tasks.matching { it.name.matches(Regex("merge\\w*PythonSources")) }.configureEach { dependsOn(syncEngine) }
 
 chaquopy {
     defaultConfig {
@@ -74,4 +77,6 @@ dependencies {
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.kotlinx.coroutines.android)
     testImplementation(libs.junit)
+    androidTestImplementation(libs.androidx.test.junit)
+    androidTestImplementation(libs.androidx.test.runner)
 }
