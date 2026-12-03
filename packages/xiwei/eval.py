@@ -18,7 +18,7 @@ from xiwei.grade import parse_answer, same
 from xiwei.read import read
 from xiwei.solve import IllDefined, as_answer, solve
 
-DATA = Path(__file__).parent / "data"
+SETS = Path(__file__).parent / "sets"  # 冻结题集进仓库；根目录 .gitignore 的 data/ 规则会挡掉 data 目录
 
 
 def given(p, text: str):
@@ -33,6 +33,7 @@ def run(path: Path) -> dict:
     n = read_ok = solved = agree = made = 0
     located = review = wrong = slips = slip_as_miss = 0
     times: list[float] = []
+    gates = [0, 0, 0, 0, 0]  # 过门控的候选按卡住的门控号计数，下标 0 是通过
     rows = []
     for line in path.read_text(encoding="utf-8").splitlines():
         item = json.loads(line)
@@ -46,7 +47,10 @@ def run(path: Path) -> dict:
             solved += 1
             ok = same(given(p, item["given"]), truth)
             agree += ok
-            v = generate(p).variant
+            r = generate(p)
+            v = r.variant
+            for t in r.tried:
+                gates[t["gate"]] += 1
         except (ValueError, IllDefined) as e:
             rows.append({**row, "error": str(e)})
             continue
@@ -71,20 +75,23 @@ def run(path: Path) -> dict:
     return {"set": path.name, "questions": n, "read": read_ok, "solved": solved, "answer_agrees": agree, "variants": made,
             "simulated_misses": sims, "located": located, "review": review, "mislocated": wrong,
             "library_errors": slips, "library_errors_judged_missed": slip_as_miss,
+            "candidates": sum(gates), "passed": gates[0], "rejected_by_gate": dict(zip("1234", gates[1:], strict=True)),
             "median_seconds": round(times[len(times) // 2], 3) if times else None,
+            "p95_seconds": round(times[min(len(times) - 1, int(0.95 * len(times)))], 3) if times else None,
             "max_seconds": round(times[-1], 3) if times else None, "rows": rows}
 
 
 def main(argv: list[str]) -> None:
     logging.disable(logging.WARNING)
     out = argv[argv.index("--json") + 1] if "--json" in argv else None
-    paths = [Path(a) for a in argv if a.endswith(".jsonl")] or sorted(DATA.glob("*.jsonl"))
+    paths = [Path(a) for a in argv if a.endswith(".jsonl")] or sorted(SETS.glob("*.jsonl"))
     results = [run(p) for p in paths]
     for r in results:
         print(f"{r['set']}: 题 {r['questions']}，读出 {r['read']}，答案一致 {r['answer_agrees']}，出变式 {r['variants']}；"
               f"模拟漏看 {r['simulated_misses']} 条：定位正确 {r['located']}、待复核 {r['review']}、定位错 {r['mislocated']}；"
               f"错因库答案 {r['library_errors']} 条，误判为漏看 {r['library_errors_judged_missed']}；"
-              f"单题耗时中位 {r['median_seconds']}s，最长 {r['max_seconds']}s")
+              f"候选 {r['candidates']} 个，过门控 {r['passed']}，各门控拒发 {r['rejected_by_gate']}；"
+              f"单题耗时中位 {r['median_seconds']}s，P95 {r['p95_seconds']}s，最长 {r['max_seconds']}s")
         for row in r["rows"]:
             if row.get("error") or not row.get("agree") or not row.get("variant"):
                 print("   ", row)

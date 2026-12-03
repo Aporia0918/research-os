@@ -5,6 +5,9 @@ description = "析微：AI 讲完一道题后，改一处条件出变式，答�
 requires-python = ">=3.12"
 dependencies = ["sympy==1.13.3", "mpmath==1.3.0", "math-verify==0.9.0"]
 
+[project.optional-dependencies]
+server = ["fastapi==0.165.1", "uvicorn==0.54.0"]  # 服务端形态 xiwei/server.py；手机里不装
+
 [tool.ruff]
 line-length = 130
 

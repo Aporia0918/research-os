@@ -1,0 +1,105 @@
+"""大模型读题（计划书 2.2 核心算法一）：把 AI 对话或截图文字拆成 Q = <E, C, S>，只填结构，不算答案。
+
+请求体和校验都在这里，发请求交给调用方（手机端用 Kotlin 发，服务端用 urllib 发），所以两端用的是同一份提示词和
+同一份 JSON Schema。模型回的东西先过 Schema，再过 Problem.from_json；任何一步不对都退回规则读题。
+"""
+
+from __future__ import annotations
+
+import json
+
+from .problem import KINDS, SLOT_TYPES, Problem, Slot
+
+_PREMISE = {
+    "type": "object",
+    "additionalProperties": False,
+    "required": ["type", "value", "name"],
+    "properties": {
+        "type": {"type": "string", "enum": list(SLOT_TYPES)},
+        "value": {"type": "string"},
+        "name": {"type": "string"},
+    },
+}
+
+SCHEMA = {
+    "type": "object",
+    "additionalProperties": False,
+    "required": ["kind", "expr", "var", "ask", "rhs", "premises", "steps", "claim", "load_bearing"],
+    "properties": {
+        "kind": {"type": "string", "enum": list(KINDS)},
+        "expr": {"type": "string"},
+        "var": {"type": "string"},
+        "ask": {"type": "string", "enum": ["value", "max", "min", "solve"]},
+        "rhs": {"type": "array", "items": {"type": "string"}},
+        "premises": {"type": "array", "items": _PREMISE},
+        "steps": {"type": "array", "items": {"type": "string"}},
+        "claim": {"type": "string"},
+        "load_bearing": {"type": "integer"},
+    },
+}
+
+PROMPT = """你是理工科题目的结构化解析器。读下面这段学生和 AI 的对话（可能来自截图识别，有错字），只抽结构，不要解题。
+输出 JSON：
+- kind：limit（极限）、integral（定积分）、extremum（区间最值）、linear_system（线性方程组）之一。
+- expr：被求的式子，SymPy 写法（x**2、sin(x)、Abs(x)、exp(x)、log(x)、pi、oo）。线性方程组填空串。
+- var：自变量；方程组填空串。ask：value，最值题填 max 或 min，方程组填 solve。rhs：方程组右端常数，其余填 []。
+- premises：决定答案的前提，一条一个。type 取值：point 趋近点（value 如 "0"、"oo"）；side 单侧方向（"+"、"-"，双侧填 ""）；
+  lower / upper 积分下限、上限；interval 区间（value 写成 "a,b"）；abs 绝对值（value 为 "true"，name 写被套住的子式，
+  整个式子外层的绝对值 name 填 ""）；param 参数取值（name 写参数名，value 写数）；entry 方程组系数（name 写 "行,列"，从 1 数）。
+  其余字段不用时填 ""。
+- steps：AI 给的解法，每步一句，最多 6 句。claim：AI 给的最终答案原文，没有就填 ""。
+- load_bearing：你认为哪条前提一改、整个解法就不能照搬（premises 的下标，从 0 数）；看不出填 -1。
+对话："""
+
+
+def request(text: str, model: str) -> dict:
+    """OpenAI 兼容的 chat/completions 请求体（OpenRouter、DeepSeek、智谱都认这种写法）。"""
+    return {
+        "model": model,
+        "temperature": 0,
+        "messages": [{"role": "user", "content": PROMPT + text}],
+        "response_format": {"type": "json_schema", "json_schema": {"name": "question", "strict": True, "schema": SCHEMA}},
+    }
+
+
+def _check(value: object, schema: dict, path: str = "") -> None:
+    """Schema 里用到的那几条规则自己查一遍：不依赖服务商真的执行了 strict。"""
+    kind = schema["type"]
+    ok = {"object": dict, "array": list, "string": str, "integer": int}[kind]
+    if not isinstance(value, ok) or (kind == "integer" and isinstance(value, bool)):
+        raise ValueError(f"{path or '根'} 应为 {kind}")
+    if "enum" in schema and value not in schema["enum"]:
+        raise ValueError(f"{path} 取值 {value!r} 不在允许范围")
+    if kind == "array":
+        for i, item in enumerate(value):
+            _check(item, schema["items"], f"{path}[{i}]")
+    if kind == "object":
+        if missing := [k for k in schema["required"] if k not in value]:
+            raise ValueError(f"{path or '根'} 缺字段 {missing}")
+        if extra := set(value) - set(schema["properties"]):
+            raise ValueError(f"{path or '根'} 多出字段 {sorted(extra)}")
+        for k, sub in schema["properties"].items():
+            _check(value[k], sub, f"{path}.{k}")
+
+
+def _value(type_: str, raw: str) -> object:
+    if type_ == "interval":
+        a, b = (t.strip() for t in raw.strip("[]（）() ").split(","))
+        return [a, b]
+    if type_ == "abs":
+        return raw.strip().lower() != "false"
+    return raw.strip()
+
+
+def result(content: str) -> dict:
+    """模型回复的 message.content → {problem, claim, steps, key}；key 是 AI 提议的承重墙前提编号（可能为 None）。"""
+    data = json.loads(content)
+    _check(data, SCHEMA)
+    slots = tuple(Slot(f"c{i}", s["type"], _value(s["type"], s["value"]), s["name"].strip())
+                  for i, s in enumerate(data["premises"], 1))
+    p = Problem.from_json({"kind": data["kind"], "expr": data["expr"], "var": data["var"] or "x", "ask": data["ask"],
+                           "rhs": data["rhs"], "slots": [{"id": s.id, "type": s.type, "value": s.value, "name": s.name}
+                                                         for s in slots]})
+    k = data["load_bearing"]
+    return {"problem": p, "claim": data["claim"] or None, "steps": data["steps"][:6],
+            "key": slots[k].id if 0 <= k < len(slots) else None}

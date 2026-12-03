@@ -1,10 +1,10 @@
-"""手机端（Pyodide）和测试调用的唯一入口：JSON 进，JSON 出。每个函数都只读入参，不存任何状态。"""
+"""手机端（Pyodide / Chaquopy）、服务端和测试调用的唯一入口：JSON 进，JSON 出。每个函数都只读入参，不存任何状态。"""
 
 from __future__ import annotations
 
 import json
 
-from . import bkt
+from . import bkt, llm
 from .diagnose import diagnose, label, options
 from .engine import ROUNDS, STOP_BITS, explain, generate, key
 from .grade import VERIFIER, parse_answer, same
@@ -30,7 +30,22 @@ def api_read(text: str) -> dict:
         p, claim = read(text)
     except ValueError as e:
         return {"ok": False, "error": str(e)}
-    return {"ok": True, **_view(p), "claim": claim, "methods": methods_of(text)}
+    return {"ok": True, **_view(p), "claim": claim, "methods": methods_of(text), "source": "rules"}
+
+
+def api_llm_request(text: str, model: str) -> dict:
+    """大模型读题的请求体，交给调用方发出去（钥匙只在调用方手里）。"""
+    return {"ok": True, "body": llm.request(text, model)}
+
+
+def api_llm_result(text: str, content: str) -> dict:
+    """校验大模型回的结构；不合格就退回规则读题，规则也读不出时页面转手动。"""
+    try:
+        r = llm.result(content)
+    except Exception as e:  # 模型回的是不可信文本，结构上任何一处不合格都同样处理：退回规则读题
+        return {**api_read(text), "llmError": str(e) or type(e).__name__}
+    return {"ok": True, **_view(r["problem"]), "claim": r["claim"], "steps": r["steps"], "aiKey": r["key"],
+            "methods": methods_of(text + " ".join(r["steps"])), "source": "llm"}
 
 
 def api_generate(problem: dict, mastery: dict | None = None, methods: list | None = None, claim: str | None = None,
@@ -60,27 +75,33 @@ def api_generate(problem: dict, mastery: dict | None = None, methods: list | Non
         "options": [a.to_json() for a in options(q, p, v.answer)]}}
 
 
-def api_grade(original: dict, variant: dict, answer: str, mastery: dict | None = None, choices: int = 0) -> dict:
-    """判对错、反推漏看前提，再对这道题看得出的所有知识成分做联合更新。choices>0 是选择题（猜中率取 1/选项数）。"""
+def api_grade(original: dict, variant: dict, answer: str, mastery: dict | None = None, choices: int = 0,
+              assisted: bool = False) -> dict:
+    """判对错、反推漏看前提，再对这道题看得出的所有知识成分做联合更新。choices>0 是选择题（猜中率取 1/选项数）。
+
+    AI 帮助隔离（计划书 2.2 核心算法二）：assisted 表示作答前看过提示或原解析，这次只记辅助事件，掌握度一律不动。
+    """
     p, q = Problem.from_json(original), Problem.from_json(variant)
     sid = _changed(p, q)
     d = diagnose(q, p, parse_answer(answer, q.kind))
     truth, probe = d.pop("truth"), d.pop("probe")
     readings = {KC[q.slot(sid).type]: (), **probe.readings}  # 改动处的知识成分总要更新，哪怕没有可区分的错答
     before = {k: (mastery or {}).get(k, bkt.P0) for k in readings}
-    after = before if d["obs"] is None else bkt.update(bkt.Probe(readings), before, d["obs"],
+    after = before if assisted or d["obs"] is None else bkt.update(bkt.Probe(readings), before, d["obs"],
                                                        1 / choices if choices else bkt.GUESS)
-    return {"ok": True, **d, "correct": d["verdict"] == "correct", "truth": truth.to_json(), "verifier": VERIFIER,
+    return {"ok": True, **d, "correct": d["verdict"] == "correct", "assisted": assisted, "truth": truth.to_json(),
+            "verifier": VERIFIER,
             "mastery": {k: round(v, 4) for k, v in after.items()},
             "mastered": sorted(k for k, v in after.items() if v >= bkt.MASTERED),
             "missed": [explain(p, q, s) if s == sid else label(q, s) for s in d["slots"]]}
 
 
-CALLS = {"read": api_read, "generate": api_generate, "grade": api_grade}
+CALLS = {"read": api_read, "llm_request": api_llm_request, "llm_result": api_llm_result, "generate": api_generate,
+         "grade": api_grade}
 
 
 def call(name: str, args_json: str) -> str:
-    """手机端 worker 只调这一个：call("generate", '{"problem": …}')。"""
+    """手机端和服务端只调这一个：call("generate", '{"problem": …}')。"""
     try:
         return json.dumps(CALLS[name](**json.loads(args_json)), ensure_ascii=False)
     except Exception as e:  # 引擎内部出错也要给手机一句人话，不能让页面卡住

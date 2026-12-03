@@ -70,7 +70,7 @@ jobs:
         run: |
           uv venv -q --python 3.12
           uv pip install -q --require-hashes -r requirements.txt
-          uv pip install -q pytest ruff
+          uv pip install -q pytest ruff fastapi==0.165.1 httpx==0.29.0  # fastapi: the server form (xiwei/server.py)
       - run: .venv/bin/ruff check .
       - run: .venv/bin/python -m pytest -q
       - name: Question sets (reading, answers, variants, locating missed conditions, timing)
