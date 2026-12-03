@@ -79,8 +79,11 @@ def cost(p: Problem, c: Change) -> float:
 
 
 def generate(p: Problem, mastery: dict[str, float] | None = None, methods: list[str] | None = None,
-             exclude: list[str] | None = None) -> Result:
-    """目标函数 W1·类别变 + W2·方法失效 + W3·EIG − λ·成本。先按单槽粗估排序，依次过门控，凑够 TRIES 个再比完整得分。"""
+             exclude: list[str] | None = None, slots: list[str] | None = None) -> Result:
+    """目标函数 W1·类别变 + W2·方法失效 + W3·EIG − λ·成本。先按单槽粗估排序，依次过门控，凑够 TRIES 个再比完整得分。
+
+    slots 非空时只在这些前提槽里出题（学生点中的「承重墙」）。
+    """
     mastery, used, skip = mastery or {}, set(methods or []), set(exclude or [])
     original = solve(p)  # 原题本身算不出就整题转手动，异常交给调用方
     if original.kind == DNE or not numeric_agrees(p, original):
@@ -88,7 +91,8 @@ def generate(p: Problem, mastery: dict[str, float] | None = None, methods: list[
     breaks = lambda c: float(bool(c.op.breaks & used))  # noqa: E731
     rough = lambda c: W2 * breaks(c) + W3 * bkt.info_gain(bkt.Probe({c.kc: (0,)}), mastery) - LAMBDA * cost(p, c)  # noqa: E731
     result, passed = Result(original, None), []
-    for c in sorted((c for c in changes(p) if key(c) not in skip), key=rough, reverse=True)[:BUDGET]:
+    pool = (c for c in changes(p) if key(c) not in skip and (not slots or c.slot in slots))
+    for c in sorted(pool, key=rough, reverse=True)[:BUDGET]:
         if len(passed) == TRIES:
             break
         failed, a = gate(p, c, original)

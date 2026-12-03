@@ -49,19 +49,24 @@ def api_llm_result(text: str, content: str) -> dict:
 
 
 def api_generate(problem: dict, mastery: dict | None = None, methods: list | None = None, claim: str | None = None,
-                 exclude: list | None = None, asked: int = 0) -> dict:
-    """出下一道变式。exclude 是这一轮出过的改动（不重复出）；asked 是这一轮已出的题数，到 ROUNDS 或信息增益太小就停。"""
+                 exclude: list | None = None, asked: int = 0, slots: list | None = None) -> dict:
+    """出下一道变式。exclude 是这一轮出过的改动（不重复出）；asked 是这一轮已出的题数，到 ROUNDS 或信息增益太小就停。
+
+    slots 是学生点的「承重墙」：只改这几处。一个都过不了门控时 wall 为 False（这处改了答案不变，不是承重墙），不出题。
+    """
     if asked >= ROUNDS:
         return {"ok": True, "stop": True, "variant": None}
     try:
         p = Problem.from_json(problem)
-        r = generate(p, mastery, methods, exclude)
+        r = generate(p, mastery, methods, exclude, slots)
     except (ValueError, IllDefined) as e:
         return {"ok": False, "error": f"这道题求解器算不出来（{e}），先手动出题或只复做原题"}
     out = {"ok": True, "original": {**_view(p), "answer": r.original.to_json()}, "tried": r.tried}
     if claim:
         out["aiDisagrees"] = not same(parse_answer(claim, p.kind), r.original)
     v = r.variant
+    if v is None and slots:
+        return {**out, "stop": False, "variant": None, "wall": False}
     if v is None:
         return {**out, "stop": True, "variant": None,
                 "error": None if asked else "候选都没过四道检查，这道题先不出变式（记为待人工出题）"}
@@ -69,7 +74,7 @@ def api_generate(problem: dict, mastery: dict | None = None, methods: list | Non
         return {**out, "stop": True, "variant": None}
     q, sid = v.problem, v.change.slot
     out["original"]["premises"] = [{**x, "key": x["id"] == sid} for x in out["original"]["premises"]]
-    return {**out, "stop": False, "variant": {
+    return {**out, "stop": False, **({"wall": True} if slots else {}), "variant": {
         **_view(q), "answer": v.answer.to_json(), "changed": sid, "key": key(v.change), "op": v.change.op.code,
         "kc": v.change.kc, "bits": round(v.bits, 3), "explain": explain(p, q, sid),
         "options": [a.to_json() for a in options(q, p, v.answer)]}}
