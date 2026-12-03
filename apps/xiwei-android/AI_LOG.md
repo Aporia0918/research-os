@@ -1,0 +1,28 @@
+# AI 辅助编程留痕（计划书 v6 3.2）
+
+每个借助编码大模型生成的模块记四项：需求编号、核心提示词、人工核验结论、真实测试输出。
+本轮代码全部由 Claude（Anthropic 的编码助手）在云端生成，团队成员还没有逐行审阅，所以「人工核验」一栏现在都是**待核验**，审完再改成结论和审阅人角色（匿名，写角色 A–D）。
+
+## 需求来源
+
+- 需求单：析微计划书 v6（2026-12-03），初赛 P0 闭环 A。
+- 核心提示词（团队原话）：「看一下这版怎么样，可以的话直接开始写」，附 v6 计划书。
+- 约束（团队定下的规则）：新代码放新目录和新分支，不删已有代码，不合并 master；代码简洁、不堆冗余；不用大创模型；模型密钥只放环境设置；技术选型由 AI 自定。
+
+## 模块清单
+
+| 需求编号 | 模块 | 位置 | AI 做了什么 | 测试 | 人工核验 |
+| --- | --- | --- | --- | --- | --- |
+| P0-1 | 读题结构化 | `packages/xiwei/xiwei/llm.py` | 严格 JSON Schema 请求体、回包自检、失败回落规则读题 | `tests/test_llm_server.py`（假回包，没连真模型） | 待核验 |
+| P0-2 | 承重墙判定 | `xiwei/engine.py`、`xiwei/api.py` | 只在学生点的前提上出题，四重门控都不过就判「不是承重墙」 | `tests/test_wall.py` | 待核验 |
+| P0-3 | AI 帮助隔离 | `xiwei/api.py` | 看过提示的作答不更新 BKT 掌握度 | `tests/test_llm_server.py` | 待核验 |
+| P0-4 | FastAPI 后端 | `xiwei/server.py` | `/parse`、`/call/{name}`，密钥只从环境变量读 | `tests/test_llm_server.py` | 待核验 |
+| P0-5 | 冻结题集与评测 | `packages/xiwei/sets/frozen-46.jsonl`、`eval.py` | 46 道自编题和手算答案；拒发率、P95 统计 | `python eval.py` | 待核验（答案需人工复算） |
+| P0-6 | FSRS-6 | `apps/xiwei-android/core/.../Fsrs.kt` | 按 py-fsrs 6.3.4 移植，金标逐步比对 | `FsrsTest`（金标由 `tools/fsrs_golden.py` 生成） | 待核验 |
+| P0-7 | 击晕/封印判据 | `core/.../Seal.kt` | 隔天两次独立答对且 P(L) ≥ 0.95 才封印，辅助事件不动状态 | `SealTest` | 待核验 |
+| P0-8 | 跨学科脆弱前提雷达 | `core/.../Radar.kt` | 六轴、三个元认知标签、同标签两轴偏弱合并预警 | `RadarTest` | 待核验 |
+| P0-9 | 安卓 App | `apps/xiwei-android/app` | Compose 六页、分享入口、Room 账本、WorkManager 提醒、Chaquopy 内置引擎 | ktlint；模拟器冒烟测试 `EngineOnDeviceTest` | 待核验，未上真机 |
+
+## 真实测试输出
+
+见同目录 `TEST_REPORT.md`，数字都是 CI 和云端机器实际跑出来的，没有手填。

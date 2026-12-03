@@ -49,7 +49,8 @@ class EngineOnDeviceTest {
             for (line in items) {
                 val text = EngineJson.parseToJsonElement(line).jsonObject["text"]!!.jsonPrimitive.content
                 val start = System.nanoTime()
-                val parsed = EngineJson.decodeFromJsonElement(Parsed.serializer(), engine.call("read", buildJsonObject { put("text", text) }))
+                val raw = engine.call("read", buildJsonObject { put("text", text) })
+                val parsed = EngineJson.decodeFromJsonElement(Parsed.serializer(), raw)
                 if (!parsed.ok) continue
                 read++
                 val args =
