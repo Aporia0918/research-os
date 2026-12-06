@@ -10,7 +10,7 @@ import pytest
 import sympy as sp
 
 from xiwei import bkt
-from xiwei.api import api_generate, api_grade, api_read, call
+from xiwei.api import api_cdg, api_generate, api_grade, api_read, call
 from xiwei.diagnose import diagnose
 from xiwei.engine import ROUNDS, gate, generate
 from xiwei.grade import parse_answer, same
@@ -269,3 +269,12 @@ def test_saying_every_step_still_holds_is_right_for_an_invariant():
     q = p.with_value("c1", "-2*pi").with_value("c2", "2*pi")
     r = api_grade(p.to_json(), q.to_json(), predict="same", reason="none")
     assert r["role"] == "invariant" and r["correct"] and r["reasonRight"]
+
+
+def test_sensitivity_ranks_walls_and_keeps_one_distractor():
+    """lim(x→0+) |x|/x：单侧方向是承重墙（改成 0- 答案就变），绝对值改了答案不变，留一个当干扰项。"""
+    p, _ = read("求极限 lim(x→0+) |x|/x")
+    rows = api_cdg(p.to_json())["premises"]
+    assert rows[0]["label"] == "单侧方向" and rows[0]["wall"] and rows[0]["score"] == 1.0
+    assert sum(r["distractor"] for r in rows) == 1
+    assert all(not r["wall"] for r in rows if r["distractor"])

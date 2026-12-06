@@ -8,7 +8,7 @@ from . import bkt, llm
 from . import null as zero
 from . import rule as rules
 from .diagnose import diagnose, label, options
-from .engine import ROUNDS, STOP_BITS, Variant, explain, generate, key
+from .engine import ROUNDS, STOP_BITS, Variant, explain, generate, key, sensitivity
 from .grade import VERIFIER, parse_answer, same
 from .method import DIFFER, REASON, Method, axes, primary, step
 from .ocr import clean
@@ -183,10 +183,20 @@ def api_null(split: str = "group", model: str = "knn", csv: str | None = None, s
         return {"ok": False, "error": str(e)}
 
 
+def api_cdg(problem: dict, methods: list | None = None) -> dict:
+    """前提敏感度排序：哪些是承重墙、哪个留作干扰项。训练模式「找承重墙」只亮这几块。"""
+    try:
+        p = Problem.from_json(problem)
+        rows = sensitivity(p, methods)
+    except (ValueError, IllDefined) as e:
+        return {"ok": False, "error": str(e)}
+    return {"ok": True, "premises": [{**r, "label": LABELS[p.slot(r["id"]).type]} for r in rows]}
+
+
 CALLS = {"read": api_read, "llm_request": api_llm_request, "llm_result": api_llm_result, "generate": api_generate,
          "grade": api_grade, "rule_template": api_rule_template, "rule_request": api_rule_request,
          "rule_result": api_rule_result, "rule": api_rule,
-         "null": api_null}
+         "null": api_null, "cdg": api_cdg}
 
 
 def call(name: str, args_json: str) -> str:

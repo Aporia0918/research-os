@@ -12,11 +12,14 @@ import dev.xiwei.app.engine.Parsed
 import dev.xiwei.app.engine.RuleBody
 import dev.xiwei.app.engine.RuleCheck
 import dev.xiwei.app.engine.RuleTemplate
+import dev.xiwei.app.engine.Sensitivity
 import dev.xiwei.app.ledger.Attempt
 import dev.xiwei.app.ledger.Evidence
 import dev.xiwei.app.ledger.PremiseState
 import dev.xiwei.app.ledger.Question
 import dev.xiwei.app.ledger.RuleVersion
+import kotlinx.coroutines.Deferred
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -84,6 +87,8 @@ data class UiState(
     val questionId: Long = 0,
     val mode: Mode = Mode.VERIFY,
     val notWalls: Set<String> = emptySet(),
+    /** 训练「找承重墙」时亮起的前提：高敏感的承重墙加一个干扰项。还没算出来时是 null，全部亮。 */
+    val lit: Set<String>? = null,
     val round: Generated? = null,
     val asked: Int = 0,
     val exclude: List<String> = emptyList(),
@@ -174,6 +179,19 @@ class SessionViewModel(
             return
         }
         _state.update { it.copy(draft = draft, fixes = fixes, ocr = false, parsed = parsed, questionId = 0) }
+        if (s.mode == Mode.VERIFY) ahead = parsed.problem to viewModelScope.async { generate(null) }
+    }
+
+    /**
+     * 两阶段：学生在核对题面时，引擎已在后台出第一道变式、过完门控（v14 预计算）。
+     * 点「现在核验」时题面没改过就直接用，算到一半就等它算完，出错了再现算一遍。
+     */
+    private var ahead: Pair<JsonObject, Deferred<Generated>>? = null
+
+    private suspend fun first(): Generated {
+        val pre = ahead?.takeIf { it.first == _state.value.parsed?.problem }?.second
+        ahead = null
+        return pre?.let { runCatching { it.await() }.getOrNull() } ?: generate(null)
     }
 
     private suspend fun remember(): Long {
@@ -197,23 +215,42 @@ class SessionViewModel(
     fun verify() =
         work("符号引擎在出变式、过四道门控") {
             remember()
-            next(generate(null), stopNotice = null)
+            next(first(), stopNotice = null)
         }
 
     /** 打开账本里的一道题进训练：用存下的读题结果。 */
-    fun open(q: Question) {
+    fun open(
+        q: Question,
+        mode: Mode = Mode.TRAIN,
+    ) {
         val parsed = EngineJson.decodeFromString(Parsed.serializer(), q.parsedJson)
         _state.update {
-            UiState(screen = Screen.ENTRY, mode = Mode.TRAIN, parsed = parsed, questionId = q.id, draft = q.text, template = it.template)
+            UiState(screen = Screen.ENTRY, mode = mode, parsed = parsed, questionId = q.id, draft = q.text, template = it.template)
         }
+        if (mode == Mode.TRAIN) viewModelScope.launch { rank(q.id, parsed) }
+    }
+
+    /** 条件依赖图的敏感度排序在后台算，算好后只亮承重墙和一个干扰项；算不出就保持全亮。 */
+    private suspend fun rank(
+        id: Long,
+        parsed: Parsed,
+    ) {
+        val args =
+            buildJsonObject {
+                put("problem", parsed.problem)
+                putJsonArray("methods") { parsed.methods.forEach { add(it) } }
+            }
+        val c = runCatching { EngineJson.decodeFromJsonElement(Sensitivity.serializer(), x.engine.call("cdg", args)) }.getOrNull()
+        if (c?.ok != true) return
+        val lit = c.premises.filter { it.wall || it.distractor }.map { it.id }.toSet()
+        _state.update { if (it.questionId == id && it.mode == Mode.TRAIN) it.copy(lit = lit) else it }
     }
 
     /** 复测按前提排期：取含这个前提的最近一道题，按核验走（先预测）。 */
     fun review(kc: String) =
         work("取出账本里的题") {
             val q = x.ledger.latestWith(kc) ?: return@work _state.update { it.copy(notice = "账本里没有含「$kc」的题") }
-            open(q)
-            _state.update { it.copy(mode = Mode.VERIFY) }
+            open(q, Mode.VERIFY)
             next(generate(null), stopNotice = null)
         }
 

@@ -12,7 +12,7 @@ import sympy as sp
 from . import bkt
 from .code import FLIP
 from .diagnose import Miss, misses, probe
-from .method import DIFFER, INVARIANT, REASON, Axes, Method, axes, primary
+from .method import DIFFER, FAILS, INVARIANT, REASON, Axes, Method, axes, primary
 from .operators import Change, changes
 from .problem import Problem
 from .render import LABELS, slot_text, text
@@ -118,6 +118,40 @@ def generate(p: Problem, mastery: dict[str, float] | None = None, methods: list[
     pool = pool or [v for v in passed if v.role in (DIFFER, REASON)]
     result.variant = max(pool, key=lambda v: v.score, default=None)
     return result
+
+
+PER_SLOT = 4  # 每个前提最多试 4 种改法（按改动成本从小到大）
+
+
+def sensitivity(p: Problem, methods: list[str] | None = None) -> list[dict]:
+    """条件依赖图的敏感前提定位（计划书 2.2 难点一）：每个前提把能做的改动过一遍门控，
+    score 是「改了以后结论变了或原方法失效」的比例，branch 表示改它能让原方法的某一步失效（分支被触发）。
+    高敏感的进「承重墙」候选；再留一个最不敏感的当干扰项，学生点中它时门控解释为什么它不是承重墙。
+    """
+    original = solve(p)
+    if original.kind == DNE or not numeric_agrees(p, original):
+        raise IllDefined("原题的符号解和数值复核对不上")
+    m, t0 = primary(p, methods), time.perf_counter()
+    rows = []
+    for s in p.slots:
+        mine = sorted((c for c in changes(p) if c.slot == s.id), key=lambda c: cost(p, c))[:PER_SLOT]
+        seen = hit = 0
+        branch = False
+        for c in mine:
+            if time.perf_counter() - t0 > SECONDS:
+                break
+            _, _, ax = gate(p, c, original, m)
+            if ax is None:  # 改完题目不良定义：不算这个前提敏感不敏感
+                continue
+            seen += 1
+            hit += ax.role in (DIFFER, REASON)
+            branch = branch or ax.method == FAILS
+        rows.append({"id": s.id, "score": round(hit / seen, 2) if seen else None, "branch": branch, "tried": seen})
+    walls = [r for r in rows if r["branch"] or (r["score"] or 0) >= 0.5]
+    rest = sorted((r for r in rows if r not in walls and r["score"] is not None), key=lambda r: r["score"])
+    for r in rows:
+        r["wall"], r["distractor"] = r in walls, bool(rest) and r is rest[0]
+    return sorted(rows, key=lambda r: -(r["score"] or 0))
 
 
 def explain(p: Problem, q: Problem, sid: str) -> str:

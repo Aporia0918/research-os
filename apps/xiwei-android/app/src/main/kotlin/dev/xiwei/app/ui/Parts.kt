@@ -233,7 +233,7 @@ fun Steps(at: Int) {
 
 // ———————————————————— 题面 ————————————————————
 
-/** 题面：带前提编号的片段画成小玻璃块，color 决定它亮成什么颜色，onTap 非空时可以点。程序题按换行分成多行。 */
+/** 题面：color 给了颜色的前提片段画成小玻璃块，onTap 非空时这些块可以点。程序题按换行分成多行。 */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ProblemText(
@@ -271,7 +271,7 @@ private fun Piece(
     onTap: ((List<String>) -> Unit)?,
 ) {
     val tint = if (ids.isEmpty()) null else color(ids)
-    val chip = ids.isNotEmpty() && (tint != null || onTap != null)
+    val chip = tint != null
     Text(
         text,
         style = MaterialTheme.typography.bodyLarge,

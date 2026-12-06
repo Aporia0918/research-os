@@ -196,3 +196,21 @@ data class NullAudit(
     val source: String = "",
     val error: String? = null,
 )
+
+/** 一个前提的敏感度：改它以后结论变或原方法失效的比例；wall 进承重墙候选，distractor 是留作干扰项的那一个。 */
+@Serializable
+data class Sense(
+    val id: String,
+    val label: String = "",
+    val score: Double? = null,
+    val branch: Boolean = false,
+    val wall: Boolean = false,
+    val distractor: Boolean = false,
+)
+
+@Serializable
+data class Sensitivity(
+    val ok: Boolean,
+    val premises: List<Sense> = emptyList(),
+    val error: String? = null,
+)

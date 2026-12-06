@@ -124,7 +124,7 @@ private fun App(vm: SessionViewModel) {
         ) {
             when (s.screen) {
                 Screen.HOME ->
-                    HomeScreen(home, { vm.importText("") }, vm::openRules, vm::review, vm::open, { vm.go(Screen.ZERO) }) {
+                    HomeScreen(home, { vm.importText("") }, vm::openRules, vm::review, { vm.open(it) }, { vm.go(Screen.ZERO) }) {
                         vm.go(Screen.SETTINGS)
                     }
                 Screen.ENTRY ->

@@ -220,7 +220,13 @@ fun EntryScreen(
     }
     val train = state.mode == Mode.TRAIN
     val ruledOut = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f)
-    val lit: (List<String>) -> Color? = { ids -> if (ids.all { it in state.notWalls }) ruledOut else Prism.Amber }
+    val lit: (List<String>) -> Color? = { ids ->
+        when {
+            state.lit != null && ids.none { it in state.lit } -> null
+            ids.all { it in state.notWalls } -> ruledOut
+            else -> Prism.Amber
+        }
+    }
     GlassCard(if (p.source == "llm") "大模型读出的题面" else "规则读出的题面", Prism.Amber) {
         ProblemText(
             p.segments,
