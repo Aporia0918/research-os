@@ -14,7 +14,7 @@
 | 需求编号 | 模块 | 位置 | AI 做了什么 | 测试 | 人工核验 |
 | --- | --- | --- | --- | --- | --- |
 | P0-1 | 读题结构化 | `packages/xiwei/xiwei/llm.py` | 严格 JSON Schema 请求体、回包自检、失败回落规则读题 | `tests/test_llm_server.py`（假回包，没连真模型） | 待核验 |
-| P0-2 | 承重墙判定 | `xiwei/engine.py`、`xiwei/api.py` | 只在学生点的前提上出题，四重门控都不过就判「不是承重墙」 | `tests/test_wall.py` | 待核验 |
+| P0-2 | 承重墙判定（v14 后只在训练模式里用） | `xiwei/engine.py`、`xiwei/api.py` | 只在学生点的前提上出题，四重门控都不过就判「不是承重墙」 | `tests/test_wall.py` | 待核验 |
 | P0-3 | AI 帮助隔离 | `xiwei/api.py` | 看过提示的作答不更新 BKT 掌握度 | `tests/test_llm_server.py` | 待核验 |
 | P0-4 | FastAPI 后端 | `xiwei/server.py` | `/parse`、`/call/{name}`，密钥只从环境变量读 | `tests/test_llm_server.py` | 待核验 |
 | P0-5 | 冻结题集与评测 | `packages/xiwei/sets/frozen-46.jsonl`、`eval.py` | 46 道自编题和手算答案；拒发率、P95 统计 | `python eval.py` | 待核验（答案需人工复算） |
@@ -22,6 +22,20 @@
 | P0-7 | 击晕/封印判据 | `core/.../Seal.kt` | 隔天两次独立答对且 P(L) ≥ 0.95 才封印，辅助事件不动状态 | `SealTest` | 待核验 |
 | P0-8 | 跨学科脆弱前提雷达 | `core/.../Radar.kt` | 六轴、三个元认知标签、同标签两轴偏弱合并预警 | `RadarTest` | 待核验 |
 | P0-9 | 安卓 App | `apps/xiwei-android/app` | Compose 六页、分享入口、Room 账本、WorkManager 提醒、Chaquopy 内置引擎 | ktlint；模拟器冒烟测试 `EngineOnDeviceTest` | 待核验，未上真机 |
+
+### v14 重写（2026-12-06）
+
+- 需求单：析微项目计划书 v14 与改动清单（2026-12-06）。
+- 核心提示词（团队原话）：「软件重写，还有 UI」。
+- 约束同上，另加：界面着重手机端、Apple 液态玻璃风格。
+
+| 需求编号 | 模块 | 位置 | AI 做了什么 | 测试 | 人工核验 |
+| --- | --- | --- | --- | --- | --- |
+| V14-1 | 门控 ③′ 双轴 | `xiwei/method.py`、`xiwei/engine.py` | 原方法写成求解器可查的适用前提；结果轴 × 方法轴定角色（不同 / 同答异理 / 不变量），任一轴判不了不出题 | `tests/test_engine.py`；`eval.py` 旧规则重放 | 待核验 |
+| V14-2 | 规则与反例修复 | `xiwei/rule.py`、`xiwei/llm.py` | 规则四元组、有界族最短反例（SymPy 复核）、方向检查、旧反例回归、空条件检查；大模型只整理学生原话 | `tests/test_rule.py` | 待核验 |
+| V14-3 | 先预测后揭示与三级提示 | `xiwei/api.py`、App 预测卡 | 预测「变不变」和失效步骤；跳过不判错；提示级数、带参照记入审计，不抬掌握度 | `tests/test_engine.py`；模拟器 `EngineOnDeviceTest` | 待核验 |
+| V14-4 | 卡住问题 | `xiwei/solve.py` | 后台线程限时（异步异常），开不了线程的环境不限时 | `test_deadline_works_off_the_main_thread` | 待核验 |
+| V14-5 | 手机界面重做 | `apps/xiwei-android/app/.../ui`、`SessionViewModel.kt`、`ledger/Ledger.kt` | 入口 / 预测 / 证据 / 记录四张卡、规则页、液态玻璃材质；账本 v1 → v2 迁移；分层证据代替百分比 | ktlint；CI 编译；模拟器测试 | 待核验，未上真机 |
 
 ## 真实测试输出
 

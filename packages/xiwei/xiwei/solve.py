@@ -53,7 +53,7 @@ def deadline(seconds: int = SECONDS):
 
     抛进去的异常要等这条线程执行下一条 Python 字节码才生效，SymPy 基本是纯 Python，最多多等一个 C 调用。
     """
-    if threading.current_thread() is threading.main_thread() and hasattr(signal, "SIGALRM"):
+    if threading.current_thread() is threading.main_thread() and hasattr(signal, "alarm"):
         old = signal.signal(signal.SIGALRM, _timeout)
         signal.alarm(seconds)
         try:
