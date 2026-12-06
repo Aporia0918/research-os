@@ -324,12 +324,19 @@ def test_bare_roots_bind_only_the_next_term():
 
 
 def test_screenshot_readings_vote_and_flag_what_disagrees():
-    """同一张图读两遍：两遍一致就不打扰；读得不一样或出现「趋近 8」这类常见误认，就标出来要学生核对。"""
+    """同一张图读两遍：两遍一致、或另一遍读不出就不打扰。
+
+    读出的题不一样、只有放大那遍读得出，或有「趋近 8」这类常见误认，就标出来要学生核对。
+    """
     same = api_read("求极限 lim(x→0) sin(x)/x", ocr=True, alts=["求极限 lim(x→0) sin(x)/x"])
     assert same["ok"] and same["check"] == []
     split = api_read("求极限 lim(x→1) (x^2-1)/(x-1)", ocr=True, alts=["求极限 lim(x→7) (x^2-1)/(x-1)"])
     assert any("读出来的不一样" in c for c in split["check"])
     assert any("8 或字母 o" in c for c in api_read("求极限 lim(x-8) e^x/x", ocr=True)["check"])
+    noise = api_read("求极限 lim(x→0) sin(x)/x", ocr=True, alts=["求极限 lim(x→0) sin(/"])  # 另一遍读不出不算矛盾
+    assert noise["ok"] and noise["check"] == []
+    rescue = api_read("求极限 lim(x→0) sin(/", ocr=True, alts=["求极限 lim(x→0) sin(x)/x"])  # 只有放大那遍读出，要核对
+    assert rescue["ok"] and any("放大后再认" in c for c in rescue["check"])
 
 
 def test_while_true_with_break_reads_its_if_as_the_bound():
@@ -346,6 +353,11 @@ def test_while_true_with_break_reads_its_if_as_the_bound():
     "求fx) = x^2+3在1,4上的最大值",            # 区间括号和负号丢了
     "求 f(x) = x^2+3 在 [4, 2] 上的最大值",    # 左大右小
     "求极限 Iim(z-0) (2-1)/(2^2(2+3)",        # z 认成 2，式子里没有 z
+    "了从2到1,被积函数 9^x dx",               # 下限的负号丢了，下限比上限大
+    "求极限 Iim(x-5) 1/((-3) (x-5)^2)",       # (x-3) 的 x 丢了
+    "求极限 lim(x-0-) 1sin(x)/x",              # 绝对值竖线认成 1
+    "『从0到1,被积函数xn(x) d",                 # ln 少了 l，dx 只剩 d
+    "求f(x) = 1在[0,3]上的最大值",               # 式子成了常数
 ])
 def test_screenshot_misreads_are_flagged(raw):
     assert api_read(raw, ocr=True)["check"]

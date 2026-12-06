@@ -46,9 +46,11 @@ def api_read(text: str, ocr: bool = False, alts: list | None = None, low: list |
     # 多数票；平票时取可疑处少的那次，再平取原图那次
     best = min(tries, key=lambda t: (-keys.count(key_of(t["problem"])) if t["problem"] else 1, len(t["check"])))
     check = list(best["check"])
-    if len({key_of(t["problem"]) if t["problem"] else None for t in tries}) > 1:
-        other = next(t for t in tries if t is not best)
+    if len(set(keys)) > 1:  # 只算读成了题的几遍：另一遍根本读不出，不算矛盾
+        other = next(t for t in tries if t["problem"] and key_of(t["problem"]) != key_of(best["problem"]))
         check.insert(0, f"同一张图识别了 {len(tries)} 遍，读出来的不一样：另一遍读成「{other['draft']}」")
+    elif best is not tries[0] and not tries[0]["problem"]:
+        check.insert(0, "原图那遍没读出题，这是放大后再认一遍的结果")
     extra = {"draft": best["draft"], "fixes": best["fixes"], "check": check}
     if not best["problem"]:
         return {"ok": False, "error": best["error"], **extra}
