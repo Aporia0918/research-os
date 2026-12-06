@@ -71,7 +71,11 @@ def deadline(seconds: int = SECONDS):
 
     timer = threading.Timer(seconds, fire)
     timer.daemon = True
-    timer.start()
+    try:
+        timer.start()
+    except RuntimeError:  # WebAssembly 里的 Python（Pyodide）开不了线程：不限时，由网页端的看门狗兜底
+        yield
+        return
     try:
         yield
     finally:
