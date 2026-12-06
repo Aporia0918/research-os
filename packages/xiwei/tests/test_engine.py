@@ -393,3 +393,29 @@ def test_clean_typed_problems_are_not_flagged():
     for text in ["求极限 lim(x→3+) (x^2-1)/(x^2-x-6)", "∫ 从 1 到 9，被积函数 sqrt(x)+x^2 dx",
                  "求 f(x) = x^2 sqrt(4-x^2) 在 [-2, 2] 上的最大值", "for n in range(5, 11):\n    print(n)"]:
         assert api_read(text, ocr=True)["check"] == []
+
+
+@pytest.mark.parametrize("text", ["∫_0^1 x^(10^10^10) dx", "求极限 lim(x→10^10^10) 1/x", "求极限 lim(x→0) 99999!*x"])
+def test_huge_numbers_are_refused_instead_of_hanging(text):
+    """10^10^10 这样的数在 C 层乘方，限时打断不了：读题时直接退回，不能让整条引擎卡住。"""
+    t = time.perf_counter()
+    assert json.loads(call("read", json.dumps({"text": text})))["ok"] is False
+    assert time.perf_counter() - t < 2
+    assert parse_answer("10^10^10", "limit") is None
+
+
+def test_grade_rejects_a_variant_that_is_not_one_change_away():
+    r = api_read("求极限 lim(x→0) sin(x)/x")
+    out = api_grade(r["problem"], r["problem"], "1")  # 「变式」和原题一模一样：没有改动的那一处
+    assert out["ok"] is False and "对不上" in out["error"]
+
+
+def test_nested_deadline_keeps_the_outer_clock():
+    """限时里再套一层限时：里层退出时不能把外层的闹钟关掉，否则外层就不限时了。"""
+    t = time.perf_counter()
+    with pytest.raises(IllDefined), deadline(1):
+        with deadline(1):
+            pass
+        while time.perf_counter() - t < 5:
+            pass
+    assert time.perf_counter() - t < 3

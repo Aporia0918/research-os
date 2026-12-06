@@ -47,6 +47,54 @@ class _Tick(ast.NodeTransformer):
     visit_For = visit_While = _loop
 
 
+BITS = 64_000  # 一个整数最多这么多位（约两万位十进制）：大数乘方、移位在 C 层算，步数计数管不到
+_BIG = (ast.Pow, ast.LShift, ast.Mult)
+
+
+def _op(kind: str, a: object, b: object) -> object:
+    if kind == "Pow" and isinstance(a, int) and isinstance(b, int) and b > 0 and abs(a) > 1 and b * abs(a).bit_length() > BITS:
+        raise Unsafe("乘方结果太大")
+    if kind == "LShift" and isinstance(b, int) and b > BITS:
+        raise Unsafe("移位结果太大")
+    text, times = (a, b) if isinstance(a, str) else (b, a)
+    if kind == "Mult" and isinstance(text, str) and isinstance(times, int) and len(text) * times > STEPS:
+        raise Unsafe("字符串太长")
+    out = {"Pow": lambda: a ** b, "LShift": lambda: a << b, "Mult": lambda: a * b}[kind]()
+    if isinstance(out, int) and out.bit_length() > BITS:  # 乘法一步步滚大（x = x * x 套循环）也拦得住
+        raise Unsafe("数太大")
+    return out
+
+
+def _sized(f):
+    """sum、min、max 在 C 层一口气跑完整个 range：range 太长直接按跑不完处理。"""
+    def g(*args):
+        if any(isinstance(a, range) and len(a) > STEPS for a in args):
+            raise Unsafe(f"循环超过 {STEPS} 步还没结束")
+        return f(*args)
+    return g
+
+
+_SAFE = {**FUNCS, **{k: _sized(FUNCS[k]) for k in ("sum", "min", "max")}, "_op": _op}
+
+
+class _Guard(ast.NodeTransformer):
+    """a ** b、a << b、a * b 改成 _op(…)：先估结果有多大，太大就停。"""
+
+    def visit_BinOp(self, n: ast.BinOp) -> ast.AST:
+        self.generic_visit(n)
+        if not isinstance(n.op, _BIG):
+            return n
+        call = ast.Call(ast.Name("_op", ast.Load()), [ast.Constant(type(n.op).__name__), n.left, n.right], [])
+        return ast.copy_location(call, n)
+
+    def visit_AugAssign(self, n: ast.AugAssign) -> ast.AST:
+        self.generic_visit(n)
+        if not isinstance(n.op, _BIG):
+            return n
+        value = ast.BinOp(ast.Name(n.target.id, ast.Load()), n.op, n.value)
+        return ast.copy_location(ast.Assign([n.target], self.visit_BinOp(value)), n)
+
+
 def trace(source: str, var: str = "") -> tuple[int | float, list[object]]:
     """跑一段代码，返回（最后一次 print 的那个数，每走一步循环时 var 的值）。"""
     try:
@@ -54,7 +102,7 @@ def trace(source: str, var: str = "") -> tuple[int | float, list[object]]:
     except SyntaxError as e:
         raise Unsafe(f"代码有语法错误（第 {e.lineno} 行）") from None
     _check(tree)
-    tree = ast.fix_missing_locations(_Tick().visit(tree))
+    tree = ast.fix_missing_locations(_Guard().visit(_Tick().visit(tree)))
     out: list[object] = []
     seen: list[object] = []
 
@@ -63,7 +111,7 @@ def trace(source: str, var: str = "") -> tuple[int | float, list[object]]:
         if len(seen) > STEPS:
             raise Unsafe(f"循环超过 {STEPS} 步还没结束")
 
-    env = {"__builtins__": {}, **FUNCS, "print": lambda *a: out.append(a[0] if len(a) == 1 else a), "_tick": tick}
+    env = {"__builtins__": {}, **_SAFE, "print": lambda *a: out.append(a[0] if len(a) == 1 else a), "_tick": tick}
     try:
         exec(compile(tree, "<题目>", "exec"), env)  # noqa: S102  语法和函数都已按白名单查过
     except Unsafe:

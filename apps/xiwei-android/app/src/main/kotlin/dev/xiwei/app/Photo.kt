@@ -59,16 +59,25 @@ object Photo {
                 .addOnFailureListener { c.resumeWithException(it) }
         }
 
+    /** 长边超过这个就按 2 的倍数缩小再解码：识别够用，一亿像素的照片原样解码要四百多兆内存，会闪退。 */
+    private const val MAX_SIDE = 3000
+
     /** 读图并按 EXIF 转正（手机拍的照片常常是横着存的）。 */
     private fun load(
         context: Context,
         uri: Uri,
     ): Bitmap {
-        val resolver = context.contentResolver
-        val bmp = resolver.openInputStream(uri)!!.use { BitmapFactory.decodeStream(it) } ?: error("这张图打不开")
+        fun open() = context.contentResolver.openInputStream(uri) ?: error("这张图打不开")
+        val size = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        open().use { BitmapFactory.decodeStream(it, null, size) }
+        var sample = 1
+        while (maxOf(size.outWidth, size.outHeight) / sample > MAX_SIDE) sample *= 2
+        val bmp =
+            open().use { BitmapFactory.decodeStream(it, null, BitmapFactory.Options().apply { inSampleSize = sample }) }
+                ?: error("这张图打不开")
         val degrees =
             runCatching {
-                resolver.openInputStream(uri)!!.use {
+                open().use {
                     when (ExifInterface(it).getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL)) {
                         ExifInterface.ORIENTATION_ROTATE_90 -> 90f
                         ExifInterface.ORIENTATION_ROTATE_180 -> 180f

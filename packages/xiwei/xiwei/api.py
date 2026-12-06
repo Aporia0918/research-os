@@ -70,7 +70,7 @@ def _attempt(raw: str) -> dict:
 
 
 def key_of(read_result: tuple) -> str:
-    return json.dumps(read_result[0].to_json(), sort_keys=True, ensure_ascii=False)
+    return read_result[0].key
 
 
 def api_llm_request(text: str, model: str) -> dict:
@@ -154,8 +154,11 @@ def api_grade(original: dict, variant: dict, answer: str = "", mastery: dict | N
     什么都没答就记跳过，不判对错。
     AI 帮助隔离（计划书 2.2 核心算法二）：assisted 表示用了提示或开着原解答，这次只记辅助事件，掌握度一律不动。
     """
-    p, q = Problem.from_json(original), Problem.from_json(variant)
-    sid, before = _changed(p, q), solve(p)
+    try:
+        p, q = Problem.from_json(original), Problem.from_json(variant)
+        sid, before = _changed(p, q), solve(p)
+    except (ValueError, IllDefined, StopIteration) as e:  # 变式不是从这道原题改一处来的，或者原题算不出
+        return {"ok": False, "error": f"变式和原题对不上（{e or type(e).__name__}），这道题先手动判"}
     written = answer.strip()
     given = parse_answer(written, q.kind) if written else before if predict == "same" else None
     d = diagnose(q, p, given)

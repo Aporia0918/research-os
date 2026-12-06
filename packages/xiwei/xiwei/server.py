@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 import os
+import threading
 import urllib.request
 
 from fastapi import FastAPI
@@ -20,6 +21,7 @@ MODEL = os.environ.get("XIWEI_LLM_MODEL", "deepseek/deepseek-chat")
 TIMEOUT = 30
 
 app = FastAPI(title="析微引擎", version="0.2.0")
+lane = threading.Lock()  # 和手机端一样一次只算一道：SymPy 不是为多线程并发写的，结果缓存也按单线程设计
 
 
 class Text(BaseModel):
@@ -42,16 +44,20 @@ def health() -> dict:
 def parse(t: Text) -> dict:
     """先让大模型拆结构，失败（没钥匙、超时、结构不合格）一律退回规则读题。"""
     key = os.environ.get("XIWEI_LLM_KEY")
-    if not key:
-        return api_read(t.text)
-    try:
-        content = _chat(api_llm_request(t.text, MODEL)["body"], key)
-    except (OSError, KeyError, ValueError) as e:
-        return {**api_read(t.text), "llmError": type(e).__name__}
-    return api_llm_result(t.text, content)
+    content, error = None, None
+    if key:
+        try:
+            content = _chat(api_llm_request(t.text, MODEL)["body"], key)  # 等模型时不占着引擎
+        except (OSError, KeyError, ValueError) as e:
+            error = type(e).__name__
+    with lane:
+        if content is not None:
+            return api_llm_result(t.text, content)
+        return {**api_read(t.text), **({"llmError": error} if error else {})}
 
 
 @app.post("/call/{name}")
 def call_engine(name: str, args: dict) -> dict:
     """手机端的远程模式：请求体就是 call() 的参数，回的就是 call() 的结果。"""
-    return json.loads(call(name, json.dumps(args, ensure_ascii=False)))
+    with lane:
+        return json.loads(call(name, json.dumps(args, ensure_ascii=False)))

@@ -16,7 +16,7 @@ from sympy.calculus.util import continuous_domain, maximum, minimum
 from .code import trace
 from .grade import same
 from .problem import Problem
-from .solve import Answer, deadline
+from .solve import Answer, deadline, memo
 
 DIFFER, SAME, UNKNOWN = "differ", "same", "unknown"  # 结果轴
 HOLDS, FAILS = "holds", "fails"  # 方法轴（判不了也记 UNKNOWN）
@@ -39,7 +39,10 @@ class Method:
     fits: Callable[[Problem], bool] = lambda p: True  # 原题上值不值得叫这个方法（比如题里本来就没有绝对值）
 
     def check(self, p: Problem) -> dict[str, bool] | None:
-        """逐条查适用前提；任何一条查不动（超时、SymPy 出错）整体算判不了。"""
+        """逐条查适用前提；任何一条查不动（超时、SymPy 出错）整体算判不了。同一道题只查一次。"""
+        return memo(("method", self.code, p.key), lambda: self._check(p))
+
+    def _check(self, p: Problem) -> dict[str, bool] | None:
         try:
             with deadline():
                 return {s.id: bool(s.test(p)) for s in self.steps}
@@ -77,7 +80,13 @@ def _parity(sign: int) -> Callable[[Problem], bool]:
 
     def test(p: Problem) -> bool:
         f, x = p.function(), p.x
-        return sp.simplify(f.subs(x, -x) - sign * f) == 0
+        g = f.subs(x, -x) - sign * f
+        try:  # 先在两个点上算数值：明显不为 0 就不是，省掉一次很慢的 simplify
+            if any(abs(complex(sp.N(g.subs(x, t), 20))) > 1e-9 for t in (sp.Rational(37, 100), sp.Rational(113, 100))):
+                return False
+        except (TypeError, ValueError):
+            pass
+        return sp.simplify(g) == 0
 
     return test
 
@@ -175,7 +184,11 @@ _LIMIT = (
 
 # ---- 区间最值 ---------------------------------------------------------------------------------------------
 def _best(p: Problem) -> tuple[sp.Interval, list[sp.Expr]]:
-    """最值在哪些点取到（求不出有限个点就报错，交给上层当判不了）。"""
+    """最值在哪些点取到（求不出有限个点就报错，交给上层当判不了）。三条方法前提都要用，只求一次。"""
+    return memo(("best", p.key), lambda: _find_best(p))
+
+
+def _find_best(p: Problem) -> tuple[sp.Interval, list[sp.Expr]]:
     a, b = (p.value(str(t)) for t in p.first("interval").value)
     whole, f, x = sp.Interval(a, b), p.function(), p.x
     v = (maximum if p.ask == "max" else minimum)(f, x, whole)
@@ -262,6 +275,10 @@ def primary(p: Problem, tags: list[str] | None = None) -> Method | None:
 
 def result_axis(a: Answer, b: Answer) -> str:
     """结果轴：类别不同或数值差大于 1e-9 算不同，符号等价算相同，两头都说不准算判不了。"""
+    return memo(("result", a, b), lambda: _result_axis(a, b))
+
+
+def _result_axis(a: Answer, b: Answer) -> str:
     if a.kind != b.kind or len(a.value) != len(b.value):
         return DIFFER
     if same(a, b):

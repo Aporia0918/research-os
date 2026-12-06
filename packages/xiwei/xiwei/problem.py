@@ -2,8 +2,11 @@
 
 from __future__ import annotations
 
+import json
+import math
 import re
 from dataclasses import dataclass, replace
+from functools import cached_property, lru_cache
 from tokenize import TokenError
 
 import sympy as sp
@@ -21,9 +24,36 @@ SLOT_TYPES = ("point", "side", "lower", "upper", "interval", "abs", "param", "en
 UNKNOWNS = "xyzw"  # 线性方程组的未知数，最多四元
 
 _T = standard_transformations + (implicit_multiplication_application, convert_xor)
+_HUGE = 10_000  # 位数上限：题目里不会有上万位的数
+_FACT = re.compile(r"\d{4,}\s*!|factorial\(\s*\d{4,}")
 _WORDS = {"π": " pi ", "∞": "oo", "∛": "cbrt", "√": "sqrt", "ln": "log", "arctan": "atan", "arcsin": "asin", "²": "^2", "³": "^3"}
 
 
+class TooBig(ValueError):
+    """10^10^10、99999! 这类数：大整数乘方和阶乘在 C 层算，限时打断不了，整条引擎会卡死，所以解析前先拦。"""
+
+
+def _guard(s: str, local: dict) -> None:
+    if _FACT.search(s):
+        raise TooBig("数太大，这不像题目里的数")
+    if "^" not in s and "**" not in s:
+        return
+    try:
+        tree = parse_expr(s, local_dict=local, transformations=_T, evaluate=False)
+    except Exception:  # 不求值也解析不了：交给下面正式解析去报错
+        return
+    for n in sp.preorder_traversal(tree):
+        if isinstance(n, sp.Pow) and n.base.is_number and n.exp.is_number:
+            try:
+                base, exp = abs(complex(n.base.evalf(15))), abs(complex(n.exp.evalf(15)))
+                digits = exp * abs(math.log10(base)) if base else 0.0
+            except (OverflowError, TypeError, ValueError):
+                digits = math.inf
+            if digits > _HUGE:
+                raise TooBig("数太大，这不像题目里的数")
+
+
+@lru_cache(maxsize=4096)  # 同一个式子在一次会话里要解析几百遍（每个候选、每次复核）；SymPy 表达式不可变，可以共用
 def to_expr(s: str, names: tuple[str, ...] = (), evaluate: bool = True) -> sp.Expr:
     """题面写法 → SymPy（e、π、∞、√、ln、隐式乘法、^ 都认）。变量一律取实数。"""
     s = re.sub(r"([∛√])\s*([A-Za-z]|\d+(?:\.\d+)?)(?![(\w])", r"\1(\2)", s)  # ∛x、√2 不带括号：根号只管紧跟的那一个数或变量
@@ -33,6 +63,7 @@ def to_expr(s: str, names: tuple[str, ...] = (), evaluate: bool = True) -> sp.Ex
     s = re.sub(r"\b(sin|cos|tan|sec|csc|cot)\^(\d+)\(([^()]*)\)", r"(\1(\3))^\2", s)  # 教材写法 csc^2(x) = (csc x)^2
     local = {"e": sp.E, "E": sp.E, "cbrt": lambda u: sp.real_root(u, 3), **{n: sp.Symbol(n, real=True) for n in names}}
     try:
+        _guard(s, local)
         return parse_expr(s, local_dict=local, transformations=_T, evaluate=evaluate)
     except (SyntaxError, TokenError, IndexError, TypeError):  # 括号缺半边、识别出的乱码之类：按读不懂处理，交给上层退回或纠偏
         raise ValueError(f"看不懂这个式子：{s}") from None
@@ -111,6 +142,11 @@ class Problem:
     def source(self) -> str:
         """程序题：把前提槽的值填回代码模板。"""
         return fill(self.expr, {s.id: s.value for s in self.slots})
+
+    @cached_property
+    def key(self) -> str:
+        """题目的指纹：结构一样的两道题 key 一样，求解和复核结果按它记。"""
+        return json.dumps(self.to_json(), sort_keys=True, ensure_ascii=False)
 
     def to_json(self) -> dict:
         return {"kind": self.kind, "expr": self.expr, "var": self.var, "ask": self.ask, "rhs": list(self.rhs),

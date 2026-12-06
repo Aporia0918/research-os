@@ -63,7 +63,7 @@ def _abs(f: str, var: str, wrapped: bool) -> list[Slot]:
 
 def _limit(f: str, var: str, at: str, side: str, wrapped: bool, params: list[Slot]) -> Problem:
     """极限的前提：趋近点、方向（趋近无穷时没有）、绝对值。"""
-    finite = sp.sympify(at).is_finite is not False
+    finite = to_expr(at).is_finite is not False
     slots = [Slot("", "point", at), *([Slot("", "side", side)] if finite else []), *_abs(f, var, wrapped)]
     return Problem("limit", f, var, _slots(slots, params))
 

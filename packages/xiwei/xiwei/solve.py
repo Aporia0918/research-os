@@ -55,6 +55,22 @@ def deadline(seconds: int = SECONDS):
 
     抛进去的异常要等这条线程执行下一条 Python 字节码才生效，SymPy 基本是纯 Python，最多多等一个 C 调用。
     """
+    if getattr(_inside, "on", False):  # 已经在一个限时里：外层的闹钟还在走，里层再设会把它关掉
+        yield
+        return
+    _inside.on = True
+    try:
+        with _clock(seconds):
+            yield
+    finally:
+        _inside.on = False
+
+
+_inside = threading.local()
+
+
+@contextmanager
+def _clock(seconds: int):
     if threading.current_thread() is threading.main_thread() and hasattr(signal, "alarm"):
         old = signal.signal(signal.SIGALRM, _timeout)
         signal.alarm(seconds)
@@ -178,7 +194,35 @@ def _loop(p: Problem) -> Answer:
 SOLVERS = {"limit": _limit, "integral": _integral, "extremum": _extremum, "linear_system": _linear, "loop": _loop}
 
 
+# 同一道题在一次会话里会反复求：排承重墙、出三道变式、判分都要原题和同一批候选的答案。结果只取决于题目，记下来直接用。
+_MEMO: dict[object, object] = {}
+MEMO_SIZE = 4096
+
+
+def memo(key: object, work):
+    """算过的直接取；算不出（IllDefined，含超时）也记下，下次照样抛，不再白等时限。
+
+    取出来的值先放进局部变量再用：服务端多线程时别的线程可能正好把表清空。
+    """
+    out = _MEMO.get(key, _MEMO)
+    if out is _MEMO:
+        if len(_MEMO) >= MEMO_SIZE:
+            _MEMO.clear()
+        try:
+            out = work()
+        except IllDefined as e:
+            out = e
+        _MEMO[key] = out
+    if isinstance(out, IllDefined):
+        raise out.with_traceback(None)
+    return out
+
+
 def solve(p: Problem) -> Answer:
+    return memo(("solve", p.key), lambda: _solve(p))
+
+
+def _solve(p: Problem) -> Answer:
     try:
         with deadline():
             return SOLVERS[p.kind](p)
@@ -311,6 +355,10 @@ CHECKS = {"limit": _check_limit, "integral": _check_integral, "extremum": _check
 
 
 def numeric_agrees(p: Problem, ans: Answer) -> bool:
+    return memo(("check", p.key, ans), lambda: _agrees(p, ans))
+
+
+def _agrees(p: Problem, ans: Answer) -> bool:
     try:
         with mp.workdps(60), deadline():
             return bool(CHECKS[p.kind](p, ans))

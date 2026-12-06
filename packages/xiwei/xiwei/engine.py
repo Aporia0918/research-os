@@ -16,7 +16,7 @@ from .method import DIFFER, FAILS, INVARIANT, REASON, Axes, Method, axes, primar
 from .operators import Change, changes
 from .problem import Problem
 from .render import LABELS, slot_text, text
-from .solve import DNE, Answer, IllDefined, numeric_agrees, solve
+from .solve import DNE, Answer, IllDefined, memo, numeric_agrees, solve
 
 TRIES, BUDGET, SECONDS = 3, 8, 6.0  # 凑够 3 个可出的候选就停；最多试 8 个、最多花 6 秒，一个都不过就不出题
 STOP_BITS, ROUNDS = 0.05, 3  # 信息增益低于 0.05 bit 或一轮出满 3 题就停（补充方案 2.4）
@@ -70,6 +70,10 @@ def gate(p: Problem, c: Change, original: Answer, m: Method | None) -> tuple[int
 
 def cost(p: Problem, c: Change) -> float:
     """改动成本：渲染后题面的记号差 + α·数字复杂度 + β·题面长度变化。"""
+    return memo(("cost", p.key, c.slot, str(c.new)), lambda: _cost(p, c))
+
+
+def _cost(p: Problem, c: Change) -> float:
     tok = lambda s: re.findall(r"\d+|[a-zA-Zα-ωπ∞]+|\S", s)  # noqa: E731
     a, b = tok(text(p)), tok(text(c.apply(p)))
     edits = sum(max(i2 - i1, j2 - j1) for op, i1, i2, j1, j2 in difflib.SequenceMatcher(a=a, b=b).get_opcodes()

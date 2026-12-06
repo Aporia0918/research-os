@@ -42,3 +42,17 @@ def test_off_by_one_is_located_as_the_compare_premise():
 def test_sandbox_refuses_what_it_cannot_vouch_for(code):
     with pytest.raises(Unsafe):
         run(code)
+
+
+@pytest.mark.parametrize("src", ["print(10**10**10)", "x = 3\nx **= 10**9\nprint(x)", "print(1 << 10**9)",
+                                 "s = 'ab' * 10**9\nprint(1)", "print(sum(range(10**12)))",
+                                 "x = 2\nfor i in range(40):\n    x = x * x\nprint(x)"])
+def test_sandbox_stops_numbers_too_big_to_compute(src):
+    """大数乘方、移位、整段 range 求和都在 C 层算，步数计数管不到：先估大小，太大按不良定义停下，不卡死。"""
+    with pytest.raises(Unsafe):
+        run(src)
+
+
+def test_sandbox_still_computes_ordinary_powers():
+    assert run("t = 0\nfor i in range(1, 11):\n    t += i ** 2\nprint(t)") == 385
+    assert run("print(2 ** 64 * 3)") == 3 * 2**64

@@ -9,6 +9,7 @@ import sympy as sp
 
 from .code import FLIP
 from .problem import Problem, Slot, to_expr
+from .solve import memo
 
 # 前提类型 → 知识成分：掌握追踪按这个粒度更新（计划书 2.6 ①）
 KC = {"point": "趋近点", "side": "单侧方向", "interval": "取值范围", "abs": "绝对值与符号", "param": "绝对值与符号",
@@ -152,8 +153,12 @@ def operator_for(slot_type: str) -> Operator:
     return next(op for op in OPERATORS if slot_type in op.types)
 
 
-def changes(p: Problem) -> Iterator[Change]:
+def changes(p: Problem) -> tuple[Change, ...]:
     """这道题所有「只改一处」的候选。算子出错的槽直接跳过，不影响别的槽。"""
+    return memo(("changes", p.key), lambda: tuple(_changes(p)))
+
+
+def _changes(p: Problem) -> Iterator[Change]:
     for s in p.slots:
         op = operator_for(s.type)
         try:
