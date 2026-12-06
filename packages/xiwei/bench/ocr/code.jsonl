@@ -1,0 +1,180 @@
+{"set": "heldout-code-6.jsonl", "i": 0, "style": "PLAIN", "pass": "x1", "text": "# Initialization\nCOunter = 1\n# While loop condition\nwhile counter <= 10:\n    if counter % 2 ==1:\n        print(counter)\n    # Counting up and increasing counter's value by\n    1 in each iteration\n    Counter += 1"}
+{"set": "heldout-code-6.jsonl", "i": 0, "style": "PLAIN", "pass": "x2bin", "text": "# Initialization\nCOunter = 1\n# While loop condition\nwhile counter <= 10:\n    if counter % 2 == 1:\n        print(counter)\n    # Counting up and increasing counter's value by\n    1 in each iteration\n    COunter += 1"}
+{"set": "heldout-code-6.jsonl", "i": 0, "style": "SERIF", "pass": "x1", "text": "# Initialization\ncounter = 1\n# While loop condition\nwhile counter <= 10:\n    if counter % 2 == 1:\n        print(counter)\n    # Counting up and increasing counter's value by 1\nin each iteration\n    Counter += 1"}
+{"set": "heldout-code-6.jsonl", "i": 0, "style": "SERIF", "pass": "x2bin", "text": "# Initialization\ncounter = 1\n    # While loop condition\n    while counter <= 10:\n    if cournter % 2 == 1:\n        print(counter)\n    # Counting up and increasing counter's value by 1\nin each iteration\n    COunter += 1"}
+{"set": "heldout-code-6.jsonl", "i": 0, "style": "DARK", "pass": "x1", "text": "# Initialization\nCOunter = 1\n# While loop condition\nwhile counter <= 10:\n    if counter % 2 == 1:\n        print(counter)\n    # Counting up and increasing counter's value by 1 in\n    each iteration\n        COunter +=1"}
+{"set": "heldout-code-6.jsonl", "i": 0, "style": "DARK", "pass": "x2bin", "text": "# Initialization\n    COunter =1\n# While loop condition\nwhile counter <= 10:\n        if counter % 2 == 1:\n        print(counter)\n        # Counting up and increasing counter's value by 1 in\n    each iteration\n        COunter +=1"}
+{"set": "heldout-code-6.jsonl", "i": 1, "style": "PLAIN", "pass": "x1", "text": "# For loop condition using\n# range(0 function to print\n# all multiples of 5 less than 50\nfor i in range(0, 50, 5):\n    print()"}
+{"set": "heldout-code-6.jsonl", "i": 1, "style": "PLAIN", "pass": "x2bin", "text": "# For loop condition using\n#range) function to print\n# all multiples of 5 less than 50\n    for i in range(0, 50, 5):\n    print(i)"}
+{"set": "heldout-code-6.jsonl", "i": 1, "style": "SERIF", "pass": "x1", "text": "# For loop condition using\n# range) function to print\n# all multiples of 5 less than 50\nfor i in range(0, 50, 5):\n    print(i)"}
+{"set": "heldout-code-6.jsonl", "i": 1, "style": "SERIF", "pass": "x2bin", "text": "    # For loop condition using\n    # range(0 function to print\n# all multiples of 5 less than 50\nfor i in range(0, 50, 5):\n    print(i)"}
+{"set": "heldout-code-6.jsonl", "i": 1, "style": "DARK", "pass": "x1", "text": "# For loop condition using\n# range() function to print\n# all multiples of 5 less than 50\nfor i in range(0, 50, 5):\n    print()"}
+{"set": "heldout-code-6.jsonl", "i": 1, "style": "DARK", "pass": "x2bin", "text": "# For loop condition using\n# range() function to print\n# all multiples of 5 less than 50\nfor i in range(0, 50, 5):\n    print()"}
+{"set": "heldout-code-6.jsonl", "i": 2, "style": "PLAIN", "pass": "x1", "text": "i=0\nwhile i < 50:\n    print()\n    it=5"}
+{"set": "heldout-code-6.jsonl", "i": 2, "style": "PLAIN", "pass": "x2bin", "text": "    i =0\nwhile i < 50:\n        print()\n        İ+=5"}
+{"set": "heldout-code-6.jsonl", "i": 2, "style": "SERIF", "pass": "x1", "text": "    i =0\nwhile i < 50:\n        print(i)\n        i+=5"}
+{"set": "heldout-code-6.jsonl", "i": 2, "style": "SERIF", "pass": "x2bin", "text": "i=0\n    while i< 50:\n        print(i)\n        į+=5"}
+{"set": "heldout-code-6.jsonl", "i": 2, "style": "DARK", "pass": "x1", "text": "i =0\nwhile i < 50:\n    print(i)\n    千=5"}
+{"set": "heldout-code-6.jsonl", "i": 2, "style": "DARK", "pass": "x2bin", "text": "j=0\nwhile i < 50:\n    print(i)\n    it=5"}
+{"set": "heldout-code-6.jsonl", "i": 3, "style": "PLAIN", "pass": "x1", "text": "i=1\nwhile i <= 5:\n    j=1\n    while i +j<= 5:\n    print(i, j)\n        j +=1\n「+=1"}
+{"set": "heldout-code-6.jsonl", "i": 3, "style": "PLAIN", "pass": "x2bin", "text": "    i =1\nwhile i <= 5:\n    j=1\n        while i +j <= 5:\n            print(i, j)\n            j +-1\n        i +=1"}
+{"set": "heldout-code-6.jsonl", "i": 3, "style": "SERIF", "pass": "x1", "text": "i=1\n        while i <=5:\n    j=1\n        while i +j<= 5:\n        print(i, j)\n            j +=1\n        i +=1"}
+{"set": "heldout-code-6.jsonl", "i": 3, "style": "SERIF", "pass": "x2bin", "text": "i=1\n    while i<=5:\n        j =1\n        while i +j <= 5:\n        print(i, j)\n        】+=1\n        i += 1"}
+{"set": "heldout-code-6.jsonl", "i": 3, "style": "DARK", "pass": "x1", "text": "        i =1\nwhile i <= 5:\n    j=1\n        while i +j <= 5:\n            print(i, j)\n            j += 1\n        i +=1"}
+{"set": "heldout-code-6.jsonl", "i": 3, "style": "DARK", "pass": "x2bin", "text": "    i =1\nwhile i <= 5:\n    j=1\n    while i +j <= 5:\n        print(i. į)\n        j+=1\n        i +=1"}
+{"set": "heldout-code-6.jsonl", "i": 4, "style": "PLAIN", "pass": "x1", "text": "for i in range(1,4):\n    for j in range(4):\n        print(i * j)"}
+{"set": "heldout-code-6.jsonl", "i": 4, "style": "PLAIN", "pass": "x2bin", "text": "for i in range(1, 4):\nfor j in range(4):\n    print(i * i)"}
+{"set": "heldout-code-6.jsonl", "i": 4, "style": "SERIF", "pass": "x1", "text": "for i in range(1, 4):\n    for j in range(4):\n        print(i * j)"}
+{"set": "heldout-code-6.jsonl", "i": 4, "style": "SERIF", "pass": "x2bin", "text": "for i in range(1, 4):\n    for j in range(4):\n        print(i *)"}
+{"set": "heldout-code-6.jsonl", "i": 4, "style": "DARK", "pass": "x1", "text": "for i in range(1,4):\n    for j in range(4):\n        print(i * j)"}
+{"set": "heldout-code-6.jsonl", "i": 4, "style": "DARK", "pass": "x2bin", "text": "for i in range(1, 4):\n    for j in range(4):\n        print(i * j)"}
+{"set": "heldout-code-6.jsonl", "i": 5, "style": "PLAIN", "pass": "x1", "text": "    i =1\nwhile i <= 10:\n        print()\n        i = İ+1"}
+{"set": "heldout-code-6.jsonl", "i": 5, "style": "PLAIN", "pass": "x2bin", "text": "    i=1\nwhile i <= 10:\n        print()\n            i = i+1"}
+{"set": "heldout-code-6.jsonl", "i": 5, "style": "SERIF", "pass": "x1", "text": "i=1\nwhile i <= 10:\n    print(i)\n        i= i+1"}
+{"set": "heldout-code-6.jsonl", "i": 5, "style": "SERIF", "pass": "x2bin", "text": "i=1\n    while i<= 10:\n        print(i)\n        i=į+1"}
+{"set": "heldout-code-6.jsonl", "i": 5, "style": "DARK", "pass": "x1", "text": "i =1\nwhile i <= 10:\n    print()\n    i= į+1"}
+{"set": "heldout-code-6.jsonl", "i": 5, "style": "DARK", "pass": "x2bin", "text": "i=1\nwhile i <= 10:\n    print(i)"}
+{"set": "heldout-code-6.jsonl", "i": 6, "style": "PLAIN", "pass": "x1", "text": "for i in range(10):\n    print(i)"}
+{"set": "heldout-code-6.jsonl", "i": 6, "style": "PLAIN", "pass": "x2bin", "text": "for i in range(10):\n    print()"}
+{"set": "heldout-code-6.jsonl", "i": 6, "style": "SERIF", "pass": "x1", "text": "for i in range(10):\n    print(i)"}
+{"set": "heldout-code-6.jsonl", "i": 6, "style": "SERIF", "pass": "x2bin", "text": "for i in range(10):\n    print(i)"}
+{"set": "heldout-code-6.jsonl", "i": 6, "style": "DARK", "pass": "x1", "text": "for i in range(10):\n    print()"}
+{"set": "heldout-code-6.jsonl", "i": 6, "style": "DARK", "pass": "x2bin", "text": "for i in range(10):\n    print(i)"}
+{"set": "heldout-code-6.jsonl", "i": 7, "style": "PLAIN", "pass": "x1", "text": "for i in range(1,11):\n    print()"}
+{"set": "heldout-code-6.jsonl", "i": 7, "style": "PLAIN", "pass": "x2bin", "text": "for i in range(1,11):\n    print(i)"}
+{"set": "heldout-code-6.jsonl", "i": 7, "style": "SERIF", "pass": "x1", "text": "for i in range(1,11):\n    print(i)"}
+{"set": "heldout-code-6.jsonl", "i": 7, "style": "SERIF", "pass": "x2bin", "text": "for i in range(1,11):\n    print(i)"}
+{"set": "heldout-code-6.jsonl", "i": 7, "style": "DARK", "pass": "x1", "text": "for i in range(1,11):\n    print()"}
+{"set": "heldout-code-6.jsonl", "i": 7, "style": "DARK", "pass": "x2bin", "text": "for i in range(1,11):\n    print(i)"}
+{"set": "heldout-code-6.jsonl", "i": 8, "style": "PLAIN", "pass": "x1", "text": "for i in range(1,11,2):\n    print()"}
+{"set": "heldout-code-6.jsonl", "i": 8, "style": "PLAIN", "pass": "x2bin", "text": "for i in range(1,11,2):\n    print()"}
+{"set": "heldout-code-6.jsonl", "i": 8, "style": "SERIF", "pass": "x1", "text": "for i in range(1,11,2):\n    print(i)"}
+{"set": "heldout-code-6.jsonl", "i": 8, "style": "SERIF", "pass": "x2bin", "text": "for i in range(1,11,2):\n    print(i)"}
+{"set": "heldout-code-6.jsonl", "i": 8, "style": "DARK", "pass": "x1", "text": "for i in range(1,11,2):\n    print()"}
+{"set": "heldout-code-6.jsonl", "i": 8, "style": "DARK", "pass": "x2bin", "text": "for i in range(1,11,2):\n    print(i)"}
+{"set": "heldout-code-6.jsonl", "i": 9, "style": "PLAIN", "pass": "x1", "text": "S=0\nİ=0\nwhile True:\n    s += i*j + i\n        i +=1\n    if s > 30:\n            break\nprint(s)"}
+{"set": "heldout-code-6.jsonl", "i": 9, "style": "PLAIN", "pass": "x2bin", "text": "    S =0\n    i =0\nwhile True:\n            S t= į*i+i\n            i +=1\n        if s > 30:\n                break\nprint(s)"}
+{"set": "heldout-code-6.jsonl", "i": 9, "style": "SERIF", "pass": "x1", "text": "S=0\ni=0\nwhile True:\n    s += i*i+i\n        i +=1\n    if s > 30:\n            break\nprint(s)"}
+{"set": "heldout-code-6.jsonl", "i": 9, "style": "SERIF", "pass": "x2bin", "text": "S=0\ni=0\nwhile True:\n        S t= j*i +j\n        i +=1\n    if s > 30:\n            break\nprint(s)"}
+{"set": "heldout-code-6.jsonl", "i": 9, "style": "DARK", "pass": "x1", "text": "S=0\ni=0\nwhile True:\n    S t= i*i+i\n    i +=1\n    if s> 30:\n        break\nprint(s)"}
+{"set": "heldout-code-6.jsonl", "i": 9, "style": "DARK", "pass": "x2bin", "text": "S=0\nj=0\nwhile True:\n    S += *ị +į\n    i+=1\n    if s> 30:\n        break\nprint(s)"}
+{"set": "heldout-code-6.jsonl", "i": 10, "style": "PLAIN", "pass": "x1", "text": "# Print the numbers 1 to 10.\nfor i in range(10):\n    # Add one to i, just before printing\n    print(i + 1)"}
+{"set": "heldout-code-6.jsonl", "i": 10, "style": "PLAIN", "pass": "x2bin", "text": "# Print the numbers 1 to 10.\nfor i in range(10):\n    # Add one to i, just before printing\n    print(i + 1)"}
+{"set": "heldout-code-6.jsonl", "i": 10, "style": "SERIF", "pass": "x1", "text": "# Print the numbers 1 to 10.\nfor i in range(10):\n        # Add one to i, just before printing\n    print(i + 1)"}
+{"set": "heldout-code-6.jsonl", "i": 10, "style": "SERIF", "pass": "x2bin", "text": "# Print the numbers 1 to 10.\nfor i in range(10):\n    # Add one to i, just before printing\n    print(i + 1)"}
+{"set": "heldout-code-6.jsonl", "i": 10, "style": "DARK", "pass": "x1", "text": "# Print the numbers 1 to 10.\nfor i in range(10):\n    # Add one to i, just before printing\n    print(i + 1)"}
+{"set": "heldout-code-6.jsonl", "i": 10, "style": "DARK", "pass": "x2bin", "text": "# Print the numbers 1 to 10.\nfor i in range(10):\n    # Add one to i, just before printing\n    print(i + 1)"}
+{"set": "heldout-code-6.jsonl", "i": 11, "style": "PLAIN", "pass": "x1", "text": "# One way to print the even numbers 2 to 10\nfor i in range(2, 12, 2):\n    print()"}
+{"set": "heldout-code-6.jsonl", "i": 11, "style": "PLAIN", "pass": "x2bin", "text": "# One way to print the even numbers 2 to 10\nfor i in range(2, 12, 2):\n    print(i)"}
+{"set": "heldout-code-6.jsonl", "i": 11, "style": "SERIF", "pass": "x1", "text": "# One way to print the even numbers 2 to 10\nfor i in range(2, 12, 2):\n    print()"}
+{"set": "heldout-code-6.jsonl", "i": 11, "style": "SERIF", "pass": "x2bin", "text": "# One way to print the even numbers 2 to 10\nfor i in range(2, 12, 2):\n    printi)"}
+{"set": "heldout-code-6.jsonl", "i": 11, "style": "DARK", "pass": "x1", "text": "#One way to print the even numbers 2 to 10\nfor i in range(2, 12, 2):\n    print(i)"}
+{"set": "heldout-code-6.jsonl", "i": 11, "style": "DARK", "pass": "x2bin", "text": "# One way to print the even numbers 2 to 10\nfor i in range(2, 12, 2):\n    print()"}
+{"set": "heldout-code-6.jsonl", "i": 12, "style": "PLAIN", "pass": "x1", "text": "# Another way to print the numbers 2 to 10\nfor i in range(5):\n    print(i + 1) * 2)"}
+{"set": "heldout-code-6.jsonl", "i": 12, "style": "PLAIN", "pass": "x2bin", "text": "# Another way to print the numbers 2 to 10\nfor i in range(5):\n    print( + 1) * 2)"}
+{"set": "heldout-code-6.jsonl", "i": 12, "style": "SERIF", "pass": "x1", "text": "# Another way to print the numbers 2 to 10\nfor i in range(5):\n    print(i + 1) * 2)"}
+{"set": "heldout-code-6.jsonl", "i": 12, "style": "SERIF", "pass": "x2bin", "text": "    # Another way to print the numbers 2 to 10\nfor i in range(5):\n        print((i + 1) * 2)"}
+{"set": "heldout-code-6.jsonl", "i": 12, "style": "DARK", "pass": "x1", "text": "# Another way to print the numbers 2 to 10\nfor i in range(5):\n    print( + 1) *2)"}
+{"set": "heldout-code-6.jsonl", "i": 12, "style": "DARK", "pass": "x2bin", "text": "# Another way to print the numbers 2 to 10\nfor i in range(5):\n    print(i + 1) * 2)"}
+{"set": "heldout-code-6.jsonl", "i": 13, "style": "PLAIN", "pass": "x1", "text": "for i in range(10, 0, -1):\n    print()"}
+{"set": "heldout-code-6.jsonl", "i": 13, "style": "PLAIN", "pass": "x2bin", "text": "for i in range(10, 0, -1):\n    print()"}
+{"set": "heldout-code-6.jsonl", "i": 13, "style": "SERIF", "pass": "x1", "text": "for i in range(10, 0, -1):\n    print(i)"}
+{"set": "heldout-code-6.jsonl", "i": 13, "style": "SERIF", "pass": "x2bin", "text": "for i in range(10, 0, -1):\n    print(i)"}
+{"set": "heldout-code-6.jsonl", "i": 13, "style": "DARK", "pass": "x1", "text": "for i in range(10, 0, -1):\n    print()"}
+{"set": "heldout-code-6.jsonl", "i": 13, "style": "DARK", "pass": "x2bin", "text": "for i in range(10, 0, -1):\n    print(i)"}
+{"set": "heldout-code-6.jsonl", "i": 14, "style": "PLAIN", "pass": "x1", "text": "# What is the value of sum?\ntotal = 0\nfor i in range(1, 101):\n    total = total + i\nprint(total)"}
+{"set": "heldout-code-6.jsonl", "i": 14, "style": "PLAIN", "pass": "x2bin", "text": "# What is the value of sum?\n        0\ntotal =\nfor i in range(1, 101):\n    total = total + i\nprint(total)"}
+{"set": "heldout-code-6.jsonl", "i": 14, "style": "SERIF", "pass": "x1", "text": "# What is the value of sum?\ntotal = 0\nfor i in range(1, 101):\n    total = total + i\nprint(total)"}
+{"set": "heldout-code-6.jsonl", "i": 14, "style": "SERIF", "pass": "x2bin", "text": "# What is the value of sum?\ntotal = 0\nfor i in range(1, 101):\n    total = total + i\nprint(total)"}
+{"set": "heldout-code-6.jsonl", "i": 14, "style": "DARK", "pass": "x1", "text": "# What is the value of sum?\ntotal = 0\nfor i in range(1, 101):\n    total = total + i\nprint(total)"}
+{"set": "heldout-code-6.jsonl", "i": 14, "style": "DARK", "pass": "x2bin", "text": "# What is the value of sum?\ntotal = 0\nfor i in range(1, 101):\n    total = total + i\nprint(total)"}
+{"set": "heldout-code-6.jsonl", "i": 15, "style": "PLAIN", "pass": "x1", "text": "a = 0\nfor i in range(10):\n    a =a + 1\nprint(a)"}
+{"set": "heldout-code-6.jsonl", "i": 15, "style": "PLAIN", "pass": "x2bin", "text": "    a =0\nfor i in range(10):\nprint(a)"}
+{"set": "heldout-code-6.jsonl", "i": 15, "style": "SERIF", "pass": "x1", "text": "a =0\nfor i in range(10):\n    a =a + 1\nprint(a)"}
+{"set": "heldout-code-6.jsonl", "i": 15, "style": "SERIF", "pass": "x2bin", "text": "a =0\nfor i in range(10):\n    a =a + 1\nprint(a)"}
+{"set": "heldout-code-6.jsonl", "i": 15, "style": "DARK", "pass": "x1", "text": "a =0\nfor i in range(10):\n    a =a + 1\nprint(a)"}
+{"set": "heldout-code-6.jsonl", "i": 15, "style": "DARK", "pass": "x2bin", "text": "    a = 0\nfor i in range(10):\n        a =a + 1\nprint(a)"}
+{"set": "heldout-code-6.jsonl", "i": 16, "style": "PLAIN", "pass": "x1", "text": "a = 0\nfor i in range(10):\n    a =a+1\nfor j in range(10):\n    a =a + 1\nprint(a)"}
+{"set": "heldout-code-6.jsonl", "i": 16, "style": "PLAIN", "pass": "x2bin", "text": "    a =0\nfor i in range(10):\nfor j in range(10):\nprint(a)"}
+{"set": "heldout-code-6.jsonl", "i": 16, "style": "SERIF", "pass": "x1", "text": "    a =0\nfor i in range(10):\n        a =a + 1\nfor j in range(10):\n        a =a + 1\nprint(a)"}
+{"set": "heldout-code-6.jsonl", "i": 16, "style": "SERIF", "pass": "x2bin", "text": "    a = 0\nfor i in range(10):\n        a =a + 1\nfor j in range(10):\n            a =a + 1\nprint(a)"}
+{"set": "heldout-code-6.jsonl", "i": 16, "style": "DARK", "pass": "x1", "text": "    a =0\nfor i in range(10):\n        a =a t 1\nfor j in range(10):\n        a=a十+1\nprint(a)"}
+{"set": "heldout-code-6.jsonl", "i": 16, "style": "DARK", "pass": "x2bin", "text": "    a = 0\nfor i in range(10):\n    for j in range(10):\nprint(a)"}
+{"set": "heldout-code-6.jsonl", "i": 17, "style": "PLAIN", "pass": "x1", "text": "    a =0\nfor i in range(10):\n        a =a + 1\n        for j in range(10):\n            a =a 1\nprint(a)"}
+{"set": "heldout-code-6.jsonl", "i": 17, "style": "PLAIN", "pass": "x2bin", "text": "    a =0\nfor i in range(10):\n            a =a + 1\n        for j in range(1 0\n                a =a +1\nprint(a)"}
+{"set": "heldout-code-6.jsonl", "i": 17, "style": "SERIF", "pass": "x1", "text": "a =0\nfor i in range(10):\n    a =a + 1\n    for j in range(10):\n        a =a + 1\nprint(a)"}
+{"set": "heldout-code-6.jsonl", "i": 17, "style": "SERIF", "pass": "x2bin", "text": "a =0\nfor i in range(10):\n    a =a + 1\n    for j in range(10):\n        a =a + 1\nprint(a)"}
+{"set": "heldout-code-6.jsonl", "i": 17, "style": "DARK", "pass": "x1", "text": "    a =0\nfor i in range(10):\n        a =a +1\n        for j in range(10):\n            a =a + 1\nprint(a)"}
+{"set": "heldout-code-6.jsonl", "i": 17, "style": "DARK", "pass": "x2bin", "text": "    a =0\nfor i in range(10):\n            a =a t1\n        for j in range(10):\n                a =a + 1\nprint(a)"}
+{"set": "heldout-code-6.jsonl", "i": 18, "style": "PLAIN", "pass": "x1", "text": "a =0\nwhile a < 10:\n    a =a + 1\n    print (a)"}
+{"set": "heldout-code-6.jsonl", "i": 18, "style": "PLAIN", "pass": "x2bin", "text": "    a =0\nwhile a< 10:\n            a =a + 1\n        print (a)"}
+{"set": "heldout-code-6.jsonl", "i": 18, "style": "SERIF", "pass": "x1", "text": "a =0\nwhile a < 10:\n    a =a + 1\n        print (a)"}
+{"set": "heldout-code-6.jsonl", "i": 18, "style": "SERIF", "pass": "x2bin", "text": "a =0\n    while a< 10:\n        a =a + 1\n        print (a)"}
+{"set": "heldout-code-6.jsonl", "i": 18, "style": "DARK", "pass": "x1", "text": "    a =0\nwhile a < 10:\n        a =a t 1\n        print (a)"}
+{"set": "heldout-code-6.jsonl", "i": 18, "style": "DARK", "pass": "x2bin", "text": "    a = 0\nwhile a < 10:\n        a =a + 1\n        print (a)"}
+{"set": "heldout-code-6.jsonl", "i": 19, "style": "PLAIN", "pass": "x1", "text": "n=0\nwhile n <11:\n    print(n)\n        n += 1"}
+{"set": "heldout-code-6.jsonl", "i": 19, "style": "PLAIN", "pass": "x2bin", "text": "n=0\n    while n<11:\n        print(n)\n        n += 1"}
+{"set": "heldout-code-6.jsonl", "i": 19, "style": "SERIF", "pass": "x1", "text": "n =0\nwhile n < 11:\n    print(n)\n    n += 1"}
+{"set": "heldout-code-6.jsonl", "i": 19, "style": "SERIF", "pass": "x2bin", "text": "n=0\n    while n<11:\n        print(n)\n            n += 1"}
+{"set": "heldout-code-6.jsonl", "i": 19, "style": "DARK", "pass": "x1", "text": "n=0\nwhile n <11:\n    print(n)\n        n +=1"}
+{"set": "heldout-code-6.jsonl", "i": 19, "style": "DARK", "pass": "x2bin", "text": "n=0\nwhile n <11:\n    print(n)\n        n += 1"}
+{"set": "code-10.jsonl", "i": 0, "style": "PLAIN", "pass": "x1", "text": "S=0\nfor i in range(1, 11):\nprint(s)"}
+{"set": "code-10.jsonl", "i": 0, "style": "PLAIN", "pass": "x2bin", "text": "    S =0\nfor i in range(1, 11):\nprint(s)"}
+{"set": "code-10.jsonl", "i": 0, "style": "SERIF", "pass": "x1", "text": "S=0\nfor i in range(1, 11):\n    S t=i\nprint(s)"}
+{"set": "code-10.jsonl", "i": 0, "style": "SERIF", "pass": "x2bin", "text": "S=0\nfor i in range(1, 11):\n    S +=j\nprint(s)"}
+{"set": "code-10.jsonl", "i": 0, "style": "DARK", "pass": "x1", "text": "S=0\nfor i in range(1, 11):\n    S t=j\nprint(s)"}
+{"set": "code-10.jsonl", "i": 0, "style": "DARK", "pass": "x2bin", "text": "S=0\nfor i in range(1, 11):\n    S t=j\nprint(s)"}
+{"set": "code-10.jsonl", "i": 1, "style": "PLAIN", "pass": "x1", "text": "这里n=5\n    “python\n    S=0\n    for i in range(1, n + 1):\n    print(s)\n    输出是55"}
+{"set": "code-10.jsonl", "i": 1, "style": "PLAIN", "pass": "x2bin", "text": "这里n=5\n    “python\nS=0\nfor i in range(1, n + 1):\n        S t=j*j\nprint(s)\n输出是55"}
+{"set": "code-10.jsonl", "i": 1, "style": "SERIF", "pass": "x1", "text": "这里n=5\n        python\nS =0\nfor i in range(1, n + 1):\n    S t=į*j\nprint(s)\n输出是 55"}
+{"set": "code-10.jsonl", "i": 1, "style": "SERIF", "pass": "x2bin", "text": "    这里n=5\n            python\n    S =0\n    for i in range(1, n+1):\n        S t=j*i\n    print(s)\n输出是55"}
+{"set": "code-10.jsonl", "i": 1, "style": "DARK", "pass": "x1", "text": "这里n=5\n    python\nS=0\nfor i in range(1, n + 1):\nprint(s)\n输出是55"}
+{"set": "code-10.jsonl", "i": 1, "style": "DARK", "pass": "x2bin", "text": "这里n= 5\n    'python\nS =0\nfor i in range(1, n + 1):\nprint(s)\n输出是 55"}
+{"set": "code-10.jsonl", "i": 2, "style": "PLAIN", "pass": "x1", "text": "Count = 0\nfor i in range(0, 10):\n    COunt +=1\nprint(count)"}
+{"set": "code-10.jsonl", "i": 2, "style": "PLAIN", "pass": "x2bin", "text": "    Count =0\nfor i in range(0, 10):\n        COunt t= 1\n    print(count)"}
+{"set": "code-10.jsonl", "i": 2, "style": "SERIF", "pass": "x1", "text": "COunt =0\nfor i in range(0, 10):\n    Count +=1\nprint(count)"}
+{"set": "code-10.jsonl", "i": 2, "style": "SERIF", "pass": "x2bin", "text": "Count =0\nfor i in range(0, 10):\n    COunt +=1\nprint(count)"}
+{"set": "code-10.jsonl", "i": 2, "style": "DARK", "pass": "x1", "text": "COunt = 0\nfor i in range(0, 10):\n    COunt t=1\nprint(count)"}
+{"set": "code-10.jsonl", "i": 2, "style": "DARK", "pass": "x2bin", "text": "    cOunt =0\nfor i in range(0, 10):\n        Count +=1\nprint(count)"}
+{"set": "code-10.jsonl", "i": 3, "style": "PLAIN", "pass": "x1", "text": "    İ =1\nS=0\nwhile i <= 100:\n        S +=j\n        i +=1\nprint(s)"}
+{"set": "code-10.jsonl", "i": 3, "style": "PLAIN", "pass": "x2bin", "text": "i =1\nS=0\nwhile i <= 100:\nprint(s)"}
+{"set": "code-10.jsonl", "i": 3, "style": "SERIF", "pass": "x1", "text": "i=1\nS =0\nwhile i <= 100:\n    S t=i\n        i +=1\nprint(s)"}
+{"set": "code-10.jsonl", "i": 3, "style": "SERIF", "pass": "x2bin", "text": "i=1\nS =0\n    while i<= 100:\n        S +=j\n            i +=1\nprint(s)"}
+{"set": "code-10.jsonl", "i": 3, "style": "DARK", "pass": "x1", "text": "İ=1\nS=0\nwhile i <= 100:\n        S t=j\n    i+=1\nprint(s)"}
+{"set": "code-10.jsonl", "i": 3, "style": "DARK", "pass": "x2bin", "text": "    i =1\nS=0\nwhile i <= 100:\n        S +=j\n    i+ニ1\nprint(s)"}
+{"set": "code-10.jsonl", "i": 4, "style": "PLAIN", "pass": "x1", "text": "i =0\ntotal = 0\nwhile i < 5:\n    total += į*i\n    i +=1\nprint(total)"}
+{"set": "code-10.jsonl", "i": 4, "style": "PLAIN", "pass": "x2bin", "text": "    i =0\ntotal = 0\nwhile i < 5:\n        total += j *i\n    print(total)"}
+{"set": "code-10.jsonl", "i": 4, "style": "SERIF", "pass": "x1", "text": "i=0\ntotal = 0\nwhile i < 5:\n    total +=j*į\n    i +=1\nprint(total)"}
+{"set": "code-10.jsonl", "i": 4, "style": "SERIF", "pass": "x2bin", "text": "i =0\ntotal =0\n    while i <5:\n        total +=j*į\n        į t=1\nprint(total)"}
+{"set": "code-10.jsonl", "i": 4, "style": "DARK", "pass": "x1", "text": "    i =0\ntotal = 0\nwhile i < 5:\n        total += į*i\n        i+=1\nprint(total)"}
+{"set": "code-10.jsonl", "i": 4, "style": "DARK", "pass": "x2bin", "text": "    i =0\ntotal = 0\nwhile i < 5:\n        total += į*į\n        i+=1\nprint(total)"}
+{"set": "code-10.jsonl", "i": 5, "style": "PLAIN", "pass": "x1", "text": "p=1\nfor k in range(1, 6):\n    p*=k\nprint(p)"}
+{"set": "code-10.jsonl", "i": 5, "style": "PLAIN", "pass": "x2bin", "text": "p=1\nfor k in range(1, 6):\n    p *= k\nprint(p)"}
+{"set": "code-10.jsonl", "i": 5, "style": "SERIF", "pass": "x1", "text": "p=1\nfor k in range(1, 6):\n    p*=k\nprint(p)"}
+{"set": "code-10.jsonl", "i": 5, "style": "SERIF", "pass": "x2bin", "text": "p=1\nfor k in range(1, 6):\n    p *=k\nprint(p)"}
+{"set": "code-10.jsonl", "i": 5, "style": "DARK", "pass": "x1", "text": "p=1\nfor k in range(1, 6):\n    p*=k\nprint(p)"}
+{"set": "code-10.jsonl", "i": 5, "style": "DARK", "pass": "x2bin", "text": "p=1\nfor k in range(1, 6):\n    p *=k\nprint(p)"}
+{"set": "code-10.jsonl", "i": 6, "style": "PLAIN", "pass": "x1", "text": "S=0\nfor i in range(2, 21, 2):\n    S t=i\nprint(s)"}
+{"set": "code-10.jsonl", "i": 6, "style": "PLAIN", "pass": "x2bin", "text": "    S =0\n    for i in range(2, 21, 2):\nprint(s)"}
+{"set": "code-10.jsonl", "i": 6, "style": "SERIF", "pass": "x1", "text": "S=0\nfor i in range(2, 21, 2):\n    S t=i\nprint(s)"}
+{"set": "code-10.jsonl", "i": 6, "style": "SERIF", "pass": "x2bin", "text": "S =0\nfor i in range(2, 21, 2):\n    S +=j\nprint(s)"}
+{"set": "code-10.jsonl", "i": 6, "style": "DARK", "pass": "x1", "text": "S=0\nfor i in range(2, 21, 2):\n    S +=i\nprint(s)"}
+{"set": "code-10.jsonl", "i": 6, "style": "DARK", "pass": "x2bin", "text": "S=0\nfor i in range(2, 21, 2):\nprint(s)"}
+{"set": "code-10.jsonl", "i": 7, "style": "PLAIN", "pass": "x1", "text": "n=0\n    X =1\n        while x< 1000:\n            x *= 2\n            n += 1\nprint(n)"}
+{"set": "code-10.jsonl", "i": 7, "style": "PLAIN", "pass": "x2bin", "text": "n=0\nX=1\nwhile x< 1000:\n    X *=2\n    n += 1\nprint(n)"}
+{"set": "code-10.jsonl", "i": 7, "style": "SERIF", "pass": "x1", "text": "n = 0\n    X =1\n    while x< 1000:\n            X *=2\n        n += 1\nprint(n)"}
+{"set": "code-10.jsonl", "i": 7, "style": "SERIF", "pass": "x2bin", "text": "n =0\nX=1\n    while x< 1000:\n    x*=2\n        n +=1\nprint(n)"}
+{"set": "code-10.jsonl", "i": 7, "style": "DARK", "pass": "x1", "text": "n=0\nX=1\nwhile x < 1000:\n    X *=2\n    n t=1\nprint(n)"}
+{"set": "code-10.jsonl", "i": 7, "style": "DARK", "pass": "x2bin", "text": "n=0\nX=1\nwhile x < 1000:\n    X *=2\n    n t= 1\nprint(n)"}
+{"set": "code-10.jsonl", "i": 8, "style": "PLAIN", "pass": "x1", "text": "    i= 10\nS=0\n    while i > 0:\n        S +=j\n        i -=3\n    print(s)"}
+{"set": "code-10.jsonl", "i": 8, "style": "PLAIN", "pass": "x2bin", "text": "    i = 10\nS=0\nwhile i > 0:\n        i -=3\nprint(s)"}
+{"set": "code-10.jsonl", "i": 8, "style": "SERIF", "pass": "x1", "text": "i=10\nS=0\nwhile i >> 0:\n    S t=i\n        i -=3\nprint(s)"}
+{"set": "code-10.jsonl", "i": 8, "style": "SERIF", "pass": "x2bin", "text": "i= 10\nS = 0\n    while i >0:\n    S +=j\n        į -=3\nprint(s)"}
+{"set": "code-10.jsonl", "i": 8, "style": "DARK", "pass": "x1", "text": "    i = 10\nS=0\nwhile i >0:\n            S t=i\n        i-=3\nprint(s)"}
+{"set": "code-10.jsonl", "i": 8, "style": "DARK", "pass": "x2bin", "text": "    i = 10\nS=0\nwhile i > 0:\n        S +=j\n        į -=3\n    print(s)"}
+{"set": "code-10.jsonl", "i": 9, "style": "PLAIN", "pass": "x1", "text": "S=0\nfor i in range(5):\n    s +=2*ị+1\nprint(s)"}
+{"set": "code-10.jsonl", "i": 9, "style": "PLAIN", "pass": "x2bin", "text": "S =0\nfor i in range(5):\n    S +=2 *ị+1\nprint(s)"}
+{"set": "code-10.jsonl", "i": 9, "style": "SERIF", "pass": "x1", "text": "S =0\nfor i in range(5):\n    S +=2 *j+1\nprint(s)"}
+{"set": "code-10.jsonl", "i": 9, "style": "SERIF", "pass": "x2bin", "text": "S =0\nfor i in range(5):\n    S+= 2*j+ 1\nprint(s)"}
+{"set": "code-10.jsonl", "i": 9, "style": "DARK", "pass": "x1", "text": "S=0\nfor i in range(5):\n    S t=2 *i+1\nprint(s)"}
+{"set": "code-10.jsonl", "i": 9, "style": "DARK", "pass": "x2bin", "text": "S=0\nfor i in range(5):\n    S t=2 *|+1\nprint(s)"}

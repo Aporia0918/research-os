@@ -1,0 +1,474 @@
+{"set": "heldout-public-5.jsonl", "i": 0, "style": "PLAIN", "pass": "x1", "text": "求极限 Iim(x-0) 4x^2-2x+3"}
+{"set": "heldout-public-5.jsonl", "i": 0, "style": "PLAIN", "pass": "x2bin", "text": "求极根限 lim(x-0)4x^2-2x+3"}
+{"set": "heldout-public-5.jsonl", "i": 0, "style": "SERIF", "pass": "x1", "text": "求极限im(x-0)4x^2-2x+3"}
+{"set": "heldout-public-5.jsonl", "i": 0, "style": "SERIF", "pass": "x2bin", "text": "求极限im(x-0) 4x^2-2x+3"}
+{"set": "heldout-public-5.jsonl", "i": 0, "style": "DARK", "pass": "x1", "text": "求根限 lim (x-0) 4x^2-2x+3"}
+{"set": "heldout-public-5.jsonl", "i": 0, "style": "DARK", "pass": "x2bin", "text": "求根限lim(x-0) 4x^2-2x+3"}
+{"set": "heldout-public-5.jsonl", "i": 1, "style": "PLAIN", "pass": "x1", "text": "求极限 lim(x-1) (x^3+3x^2+5)/(4-7x)"}
+{"set": "heldout-public-5.jsonl", "i": 1, "style": "PLAIN", "pass": "x2bin", "text": "求极限 Iim(x-1) (x^3+3x^2+5)/(4-7%)"}
+{"set": "heldout-public-5.jsonl", "i": 1, "style": "SERIF", "pass": "x1", "text": "求极限im(x-1)x^3+3x^2+5)/(4-7x)"}
+{"set": "heldout-public-5.jsonl", "i": 1, "style": "SERIF", "pass": "x2bin", "text": "|求板限im(x-1) (x^3+3x^2+5)/(4-7x)"}
+{"set": "heldout-public-5.jsonl", "i": 1, "style": "DARK", "pass": "x1", "text": "求极限 lim(x-1) (x^3+3x^2+5)/(4-7x)"}
+{"set": "heldout-public-5.jsonl", "i": 1, "style": "DARK", "pass": "x2bin", "text": "求极限 im(x-1) (x^3+3x^2+5)/(47x)"}
+{"set": "heldout-public-5.jsonl", "i": 2, "style": "PLAIN", "pass": "x1", "text": "求极限 imn(x--2) sqrt(x^2-6x+3)"}
+{"set": "heldout-public-5.jsonl", "i": 2, "style": "PLAIN", "pass": "x2bin", "text": "求极限 Iim(x--2) sqrt(x^2-6x+3)"}
+{"set": "heldout-public-5.jsonl", "i": 2, "style": "SERIF", "pass": "x1", "text": "|求极限im(x--2) sqrt(x^2-6x+3)"}
+{"set": "heldout-public-5.jsonl", "i": 2, "style": "SERIF", "pass": "x2bin", "text": "求极限 im(x--2) sqrt(x^2-6x+3)"}
+{"set": "heldout-public-5.jsonl", "i": 2, "style": "DARK", "pass": "x1", "text": "求极限 im(x--2) sqt(x^2-6x+3)"}
+{"set": "heldout-public-5.jsonl", "i": 2, "style": "DARK", "pass": "x2bin", "text": "求极限 im(x--2) Sqrt(x^2-6x+3)"}
+{"set": "heldout-public-5.jsonl", "i": 3, "style": "PLAIN", "pass": "x1", "text": "求极限 lim(x--1) (9x+1)^2"}
+{"set": "heldout-public-5.jsonl", "i": 3, "style": "PLAIN", "pass": "x2bin", "text": "求极限 lim(x--1) (9x+1)^2"}
+{"set": "heldout-public-5.jsonl", "i": 3, "style": "SERIF", "pass": "x1", "text": "|求极限im(x--1) (9x+1)^2"}
+{"set": "heldout-public-5.jsonl", "i": 3, "style": "SERIF", "pass": "x2bin", "text": "求极限im(x--1) (9x+1)^2"}
+{"set": "heldout-public-5.jsonl", "i": 3, "style": "DARK", "pass": "x1", "text": "求极限 lim(x--1) (9x+1)^2"}
+{"set": "heldout-public-5.jsonl", "i": 3, "style": "DARK", "pass": "x2bin", "text": "求极限limn(x--1) (9x+1)^2"}
+{"set": "heldout-public-5.jsonl", "i": 4, "style": "PLAIN", "pass": "x1", "text": "求极板限 Iim(x-7) x^2"}
+{"set": "heldout-public-5.jsonl", "i": 4, "style": "PLAIN", "pass": "x2bin", "text": "求极限 lim(x-7) x^2"}
+{"set": "heldout-public-5.jsonl", "i": 4, "style": "SERIF", "pass": "x1", "text": "求极限 im(x-7)x^2"}
+{"set": "heldout-public-5.jsonl", "i": 4, "style": "SERIF", "pass": "x2bin", "text": "|求极限im(x-7) x^2"}
+{"set": "heldout-public-5.jsonl", "i": 4, "style": "DARK", "pass": "x1", "text": "求极限 Iim(x-7) x^2"}
+{"set": "heldout-public-5.jsonl", "i": 4, "style": "DARK", "pass": "x2bin", "text": "求极限linm(x-7) x^2"}
+{"set": "heldout-public-5.jsonl", "i": 5, "style": "PLAIN", "pass": "x1", "text": "求极限im(x--2)4x^2-1"}
+{"set": "heldout-public-5.jsonl", "i": 5, "style": "PLAIN", "pass": "x2bin", "text": "求极限Iinm(x--2)4x^2-1"}
+{"set": "heldout-public-5.jsonl", "i": 5, "style": "SERIF", "pass": "x1", "text": "求极限im(x--2)4x^2-1"}
+{"set": "heldout-public-5.jsonl", "i": 5, "style": "SERIF", "pass": "x2bin", "text": "求极限 1im(x--2)4x^2-1"}
+{"set": "heldout-public-5.jsonl", "i": 5, "style": "DARK", "pass": "x1", "text": "求极限 Iim(x--2) 4x^2-1"}
+{"set": "heldout-public-5.jsonl", "i": 5, "style": "DARK", "pass": "x2bin", "text": "求极限 im(x--2) 4x^2-1"}
+{"set": "heldout-public-5.jsonl", "i": 6, "style": "PLAIN", "pass": "x1", "text": "求极限 lirm(x-0) 1/(1+Sin (x))"}
+{"set": "heldout-public-5.jsonl", "i": 6, "style": "PLAIN", "pass": "x2bin", "text": "求极限 lim(x-0) 1/(1+Sin(x)"}
+{"set": "heldout-public-5.jsonl", "i": 6, "style": "SERIF", "pass": "x1", "text": "求极限img-0) 1/(1+sinx))"}
+{"set": "heldout-public-5.jsonl", "i": 6, "style": "SERIF", "pass": "x2bin", "text": "求板限im(x-0) 1/(1+sin(x))"}
+{"set": "heldout-public-5.jsonl", "i": 6, "style": "DARK", "pass": "x1", "text": "求极限 im(x-0) 1/(1+Sin(x))"}
+{"set": "heldout-public-5.jsonl", "i": 6, "style": "DARK", "pass": "x2bin", "text": "求极限 Iim(x-0) 1/(1+Sin(x))"}
+{"set": "heldout-public-5.jsonl", "i": 7, "style": "PLAIN", "pass": "x1", "text": "求极限 im(x-2) e\"(2xx^2)"}
+{"set": "heldout-public-5.jsonl", "i": 7, "style": "PLAIN", "pass": "x2bin", "text": "求极限 Iim(x-2) e^(2x-x^2)"}
+{"set": "heldout-public-5.jsonl", "i": 7, "style": "SERIF", "pass": "x1", "text": "求极限im(x-2) e^(2x-x^2)"}
+{"set": "heldout-public-5.jsonl", "i": 7, "style": "SERIF", "pass": "x2bin", "text": "求极限irm(x-2) e2x-x^2)"}
+{"set": "heldout-public-5.jsonl", "i": 7, "style": "DARK", "pass": "x1", "text": "求极限 lim(x-2) e^(2x-x^2)"}
+{"set": "heldout-public-5.jsonl", "i": 7, "style": "DARK", "pass": "x2bin", "text": "求极限limn(x-2) e^(2x-x^2)"}
+{"set": "heldout-public-5.jsonl", "i": 8, "style": "PLAIN", "pass": "x1", "text": "求极板限 lim(x-1) (2-7x)/(x+6)"}
+{"set": "heldout-public-5.jsonl", "i": 8, "style": "PLAIN", "pass": "x2bin", "text": "求极限lim(x-1) (2-7x)/(x+6)"}
+{"set": "heldout-public-5.jsonl", "i": 8, "style": "SERIF", "pass": "x1", "text": "|求极限1im(x-1) 2-7x)/(x+6)"}
+{"set": "heldout-public-5.jsonl", "i": 8, "style": "SERIF", "pass": "x2bin", "text": "求极限 irm(x-1)(2-7x)/(x+6)"}
+{"set": "heldout-public-5.jsonl", "i": 8, "style": "DARK", "pass": "x1", "text": "求极限 lim(x-1) (2-7x)/(x+6)"}
+{"set": "heldout-public-5.jsonl", "i": 8, "style": "DARK", "pass": "x2bin", "text": "求极限 lim(x-1) (2-7x)/(x+6)"}
+{"set": "heldout-public-5.jsonl", "i": 9, "style": "PLAIN", "pass": "x1", "text": "求极限 im(x-3) In(e^(3x)"}
+{"set": "heldout-public-5.jsonl", "i": 9, "style": "PLAIN", "pass": "x2bin", "text": "求极限 im(x-3) ln(e^(3x)"}
+{"set": "heldout-public-5.jsonl", "i": 9, "style": "SERIF", "pass": "x1", "text": "求极限 im(x-3)n(e^(3x))"}
+{"set": "heldout-public-5.jsonl", "i": 9, "style": "SERIF", "pass": "x2bin", "text": "求极限 irm(x-3) ln(e^(3x))"}
+{"set": "heldout-public-5.jsonl", "i": 9, "style": "DARK", "pass": "x1", "text": "求极限 lim(x-3) In(e^(3x)"}
+{"set": "heldout-public-5.jsonl", "i": 9, "style": "DARK", "pass": "x2bin", "text": "求极限 im(x-3) ln(e^(3x))"}
+{"set": "heldout-public-5.jsonl", "i": 10, "style": "PLAIN", "pass": "x1", "text": "求极限 im(x-4) (x^2-16)/(x-4)"}
+{"set": "heldout-public-5.jsonl", "i": 10, "style": "PLAIN", "pass": "x2bin", "text": "求极限 Iim(x-4) (x^2-16)/(x-4)"}
+{"set": "heldout-public-5.jsonl", "i": 10, "style": "SERIF", "pass": "x1", "text": "求极限 im(x-4) (x^2-16)/(x4)"}
+{"set": "heldout-public-5.jsonl", "i": 10, "style": "SERIF", "pass": "x2bin", "text": "求极限irm(x-4) (x^2-16)/(x-4)"}
+{"set": "heldout-public-5.jsonl", "i": 10, "style": "DARK", "pass": "x1", "text": "求极限 im(x-4) (x^2-16)/(x-4)"}
+{"set": "heldout-public-5.jsonl", "i": 10, "style": "DARK", "pass": "x2bin", "text": "求极限 im(x-4) (x^2-16)/(x-4)"}
+{"set": "heldout-public-5.jsonl", "i": 11, "style": "PLAIN", "pass": "x1", "text": "求极限 lim(x-2) (x-2)/(x^2-2x)"}
+{"set": "heldout-public-5.jsonl", "i": 11, "style": "PLAIN", "pass": "x2bin", "text": "求极限 im(x-2) (x-2)/(x^2-2x)"}
+{"set": "heldout-public-5.jsonl", "i": 11, "style": "SERIF", "pass": "x1", "text": "求极限 im(x-2) (x-2)/(x^2-2x)"}
+{"set": "heldout-public-5.jsonl", "i": 11, "style": "SERIF", "pass": "x2bin", "text": "求极限 im(x-2) (x-2)/(x^2-2x)"}
+{"set": "heldout-public-5.jsonl", "i": 11, "style": "DARK", "pass": "x1", "text": "求极限 lim(x-2) (x-2)/(x^2-2x)"}
+{"set": "heldout-public-5.jsonl", "i": 11, "style": "DARK", "pass": "x2bin", "text": "求极限 Iim(x-2) (2)/(x^2-2x)"}
+{"set": "heldout-public-5.jsonl", "i": 12, "style": "PLAIN", "pass": "x1", "text": "求极限 linm(x-6) (3x-18)/(2x-12)"}
+{"set": "heldout-public-5.jsonl", "i": 12, "style": "PLAIN", "pass": "x2bin", "text": "求极限 Iim(x-6) (3x-18)/(2x-12)"}
+{"set": "heldout-public-5.jsonl", "i": 12, "style": "SERIF", "pass": "x1", "text": "|求极限imx-6) (3x-18)/(2x-12)"}
+{"set": "heldout-public-5.jsonl", "i": 12, "style": "SERIF", "pass": "x2bin", "text": "求极限 im(x-6) (3x-18)/(2x-12)"}
+{"set": "heldout-public-5.jsonl", "i": 12, "style": "DARK", "pass": "x1", "text": "求极限 lim(x-6) (3x-18)/(2x-12)"}
+{"set": "heldout-public-5.jsonl", "i": 12, "style": "DARK", "pass": "x2bin", "text": "求极限limn(x-6) (3x-18)/(2x-12)"}
+{"set": "heldout-public-5.jsonl", "i": 13, "style": "PLAIN", "pass": "x1", "text": "求极限 im(h-0) (1+h)^2-1)/h"}
+{"set": "heldout-public-5.jsonl", "i": 13, "style": "PLAIN", "pass": "x2bin", "text": "求极限 lim(h-0) ((1+也)^2-1)/h"}
+{"set": "heldout-public-5.jsonl", "i": 13, "style": "SERIF", "pass": "x1", "text": "求极限irm(h-0) ((1+)^2-1)/h"}
+{"set": "heldout-public-5.jsonl", "i": 13, "style": "SERIF", "pass": "x2bin", "text": "求极限irm(h-0) ((1+h)^2-1)h"}
+{"set": "heldout-public-5.jsonl", "i": 13, "style": "DARK", "pass": "x1", "text": "求极限 im(h-0) ((1+h)^2-1)/h"}
+{"set": "heldout-public-5.jsonl", "i": 13, "style": "DARK", "pass": "x2bin", "text": "求极限lim(h-0) (1+^2-1)/h"}
+{"set": "heldout-public-5.jsonl", "i": 14, "style": "PLAIN", "pass": "x1", "text": "求极限 lim(t-9) (-9)/(sqrt(t)-3)"}
+{"set": "heldout-public-5.jsonl", "i": 14, "style": "PLAIN", "pass": "x2bin", "text": "求极限 Iim(t-9) (-9)/sqrt(t)-3)"}
+{"set": "heldout-public-5.jsonl", "i": 14, "style": "SERIF", "pass": "x1", "text": "求极限 Iim(t-9) (t-9)/sqrt(tt-3)"}
+{"set": "heldout-public-5.jsonl", "i": 14, "style": "SERIF", "pass": "x2bin", "text": "求极限 im(t-9) (t-9)/(sqrt(t)-3)"}
+{"set": "heldout-public-5.jsonl", "i": 14, "style": "DARK", "pass": "x1", "text": "求极限 Iim(t-9) (-9)/(sqrt()-3)"}
+{"set": "heldout-public-5.jsonl", "i": 14, "style": "DARK", "pass": "x2bin", "text": "求极限 im(t-9) (9)/(sqrt(t)3)"}
+{"set": "heldout-public-5.jsonl", "i": 15, "style": "PLAIN", "pass": "x1", "text": "求极限 im(日-司 sin(e)/tan(e)"}
+{"set": "heldout-public-5.jsonl", "i": 15, "style": "PLAIN", "pass": "x2bin", "text": "求极限 lim(6-) sin(e)/tan(e)"}
+{"set": "heldout-public-5.jsonl", "i": 15, "style": "SERIF", "pass": "x1", "text": "求极限im( -) sin(0)/tan(e)"}
+{"set": "heldout-public-5.jsonl", "i": 15, "style": "SERIF", "pass": "x2bin", "text": "求极限irm( -刀sin(e)/tan(e)"}
+{"set": "heldout-public-5.jsonl", "i": 15, "style": "DARK", "pass": "x1", "text": "求极限 Iim(日-) sine)/tan(e)"}
+{"set": "heldout-public-5.jsonl", "i": 15, "style": "DARK", "pass": "x2bin", "text": "求极限 im(8-) sin(e)/tan(e)"}
+{"set": "heldout-public-5.jsonl", "i": 16, "style": "PLAIN", "pass": "x1", "text": "求极限 im(x-1) (x^3-1)/(x^2-1)"}
+{"set": "heldout-public-5.jsonl", "i": 16, "style": "PLAIN", "pass": "x2bin", "text": "求极限lim(x-1) (x^3-1)/(x^2-1)"}
+{"set": "heldout-public-5.jsonl", "i": 16, "style": "SERIF", "pass": "x1", "text": "求极限im(x-1) (x^3-1)/x^2-1)"}
+{"set": "heldout-public-5.jsonl", "i": 16, "style": "SERIF", "pass": "x2bin", "text": "求极限 im(x-1) (x^3-1)/(x^2-1)"}
+{"set": "heldout-public-5.jsonl", "i": 16, "style": "DARK", "pass": "x1", "text": "求极限 lim(x-1) (x^3-1)/(x^2-1)"}
+{"set": "heldout-public-5.jsonl", "i": 16, "style": "DARK", "pass": "x2bin", "text": "求极限 Iim(x-1) (x^3-1)/(x^2-1)"}
+{"set": "heldout-public-5.jsonl", "i": 17, "style": "PLAIN", "pass": "x1", "text": "求极限 Iimn(x-1/2) (2x^2+3x2)/(2x-1)"}
+{"set": "heldout-public-5.jsonl", "i": 17, "style": "PLAIN", "pass": "x2bin", "text": "求极限 Iim(x-1/2) (2x^2+3x-2)/(2x-1)"}
+{"set": "heldout-public-5.jsonl", "i": 17, "style": "SERIF", "pass": "x1", "text": "求极限im(x-1/2) (2x^2+3x-2)/(2x-1)"}
+{"set": "heldout-public-5.jsonl", "i": 17, "style": "SERIF", "pass": "x2bin", "text": "求极限 irm(x-1/2)(2x^2+3x-2)/(2x-1)"}
+{"set": "heldout-public-5.jsonl", "i": 17, "style": "DARK", "pass": "x1", "text": "求极限 lim(x-1/2) (2x^2+3x-2)/(2x-1)"}
+{"set": "heldout-public-5.jsonl", "i": 17, "style": "DARK", "pass": "x2bin", "text": "求极限limn(x-1/2) (2x^2+3x-2)/(2x-1)"}
+{"set": "heldout-public-5.jsonl", "i": 18, "style": "PLAIN", "pass": "x1", "text": "求极限 im(x-3) (sqrt(x+4)-1)/(x+3)"}
+{"set": "heldout-public-5.jsonl", "i": 18, "style": "PLAIN", "pass": "x2bin", "text": "求极限 Iim(x-3) (sqrt(X+4)-1)/(x+3)"}
+{"set": "heldout-public-5.jsonl", "i": 18, "style": "SERIF", "pass": "x1", "text": "求极限 inm(x--3) (sqrt(x+4)-1)/(x+3)"}
+{"set": "heldout-public-5.jsonl", "i": 18, "style": "SERIF", "pass": "x2bin", "text": "求极限 inm(x--3) (sqrt(x+4)-1)/(x+3)"}
+{"set": "heldout-public-5.jsonl", "i": 18, "style": "DARK", "pass": "x1", "text": "求极限 lim(x--3) (sqrt(x+4)-1)/(x+3)"}
+{"set": "heldout-public-5.jsonl", "i": 18, "style": "DARK", "pass": "x2bin", "text": "求极限 lim(x-3) (sqrt(x+4)-1)/43)"}
+{"set": "heldout-public-5.jsonl", "i": 19, "style": "PLAIN", "pass": "x1", "text": "求极限 im(x-2) (2x'2+7x-4)/(x^2+x-2)"}
+{"set": "heldout-public-5.jsonl", "i": 19, "style": "PLAIN", "pass": "x2bin", "text": "求极限 Iim(x-2)(2x^2+7x-4)/(^2+x-2)"}
+{"set": "heldout-public-5.jsonl", "i": 19, "style": "SERIF", "pass": "x1", "text": "求极限im(x--2-) (2x^2+7x-4)/(x^2+x-2)"}
+{"set": "heldout-public-5.jsonl", "i": 19, "style": "SERIF", "pass": "x2bin", "text": "求极限1im(x-2-) (2x^2+7x-4)/(x^2+x-2)"}
+{"set": "heldout-public-5.jsonl", "i": 19, "style": "DARK", "pass": "x1", "text": "求极限 Iim(x--2-) (2x^2+7x-4)/(x^2+x-2)"}
+{"set": "heldout-public-5.jsonl", "i": 19, "style": "DARK", "pass": "x2bin", "text": "求极限 lim(x→-2-) (2x^2+7x-4)/(x^2+x-2)"}
+{"set": "heldout-public-5.jsonl", "i": 20, "style": "PLAIN", "pass": "x1", "text": "求极限 limn(x--2+) (2x^2+7x-4)/(x^2+x-2)"}
+{"set": "heldout-public-5.jsonl", "i": 20, "style": "PLAIN", "pass": "x2bin", "text": "求极限 Iim(x!-2+) (2x^2+7x-4)/(x^2+x-2)"}
+{"set": "heldout-public-5.jsonl", "i": 20, "style": "SERIF", "pass": "x1", "text": "|求极限1im(x--2+) (2x^2+7x-4)/(x^2+X-2)"}
+{"set": "heldout-public-5.jsonl", "i": 20, "style": "SERIF", "pass": "x2bin", "text": "求极限1im(x--2+) (2x^2+7x-4)/(x^2+X-2)"}
+{"set": "heldout-public-5.jsonl", "i": 20, "style": "DARK", "pass": "x1", "text": "求根限 lim(x→-2+) (2x^2+7x-4)/(x^2+x-2)"}
+{"set": "heldout-public-5.jsonl", "i": 20, "style": "DARK", "pass": "x2bin", "text": "求极限limn(x--2+) (2x^2+7x-4)/(x^2+X-2)"}
+{"set": "heldout-public-5.jsonl", "i": 21, "style": "PLAIN", "pass": "x1", "text": "求极限 limn(x-1} (2x^2+7x-4)/(x^2+X-2)"}
+{"set": "heldout-public-5.jsonl", "i": 21, "style": "PLAIN", "pass": "x2bin", "text": "求极限 lim(x-1-) (2x^2+7x-4)/(x^2+x-2)"}
+{"set": "heldout-public-5.jsonl", "i": 21, "style": "SERIF", "pass": "x1", "text": "求极限im(x-1-)(2x^2+7x-4)/(x^2+x-2)"}
+{"set": "heldout-public-5.jsonl", "i": 21, "style": "SERIF", "pass": "x2bin", "text": "求极限im(x-1-)(2x^2+7X-4)/(x^2+X-2)"}
+{"set": "heldout-public-5.jsonl", "i": 21, "style": "DARK", "pass": "x1", "text": "求极限 lim(x-1-)(2x^2+7x-4)/(x^2+X-2)"}
+{"set": "heldout-public-5.jsonl", "i": 21, "style": "DARK", "pass": "x2bin", "text": "求极限lim(x-1-)(2x^2+7x-4)/(x^2+x-2)"}
+{"set": "heldout-public-5.jsonl", "i": 22, "style": "PLAIN", "pass": "x1", "text": "求极限 im(x-1+) (2x、2+7x-4)/(x^2+x-2)"}
+{"set": "heldout-public-5.jsonl", "i": 22, "style": "PLAIN", "pass": "x2bin", "text": "求极限 Iim(x-1+) (2x^2+7x-4)/(^2+x-2)"}
+{"set": "heldout-public-5.jsonl", "i": 22, "style": "SERIF", "pass": "x1", "text": "求极限im(x-1+) (2x^2+7x-4)/(x^2+X-2)"}
+{"set": "heldout-public-5.jsonl", "i": 22, "style": "SERIF", "pass": "x2bin", "text": "求极限im(x-1+) (2x^2+7x-4)/(x^2+X-2)"}
+{"set": "heldout-public-5.jsonl", "i": 22, "style": "DARK", "pass": "x1", "text": "求极限 lim(x-1+) 2x^2+7x-4)/(x^2+x-2)"}
+{"set": "heldout-public-5.jsonl", "i": 22, "style": "DARK", "pass": "x2bin", "text": "求极限 lim(x-1+) (2x^2+7x-4)/(x^2+x-2)"}
+{"set": "heldout-public-5.jsonl", "i": 23, "style": "PLAIN", "pass": "x1", "text": "求极限 linm(-0) 0^2 cos(1/0)"}
+{"set": "heldout-public-5.jsonl", "i": 23, "style": "PLAIN", "pass": "x2bin", "text": "求极限 limn(e-0) 6^2 cos(1/9)"}
+{"set": "heldout-public-5.jsonl", "i": 23, "style": "SERIF", "pass": "x1", "text": "求极限 im( -0) 日^2 cos(1/6)"}
+{"set": "heldout-public-5.jsonl", "i": 23, "style": "SERIF", "pass": "x2bin", "text": "求极限 1im(6-0) 6^2 cos(1/e)"}
+{"set": "heldout-public-5.jsonl", "i": 23, "style": "DARK", "pass": "x1", "text": "求极限 im( -0) 8^2 cos(1/6)"}
+{"set": "heldout-public-5.jsonl", "i": 23, "style": "DARK", "pass": "x2bin", "text": "求板限Iim(e-0) e^2cos(1/6)"}
+{"set": "heldout-public-5.jsonl", "i": 24, "style": "PLAIN", "pass": "x1", "text": "求极限im(x-oo) e^x/x"}
+{"set": "heldout-public-5.jsonl", "i": 24, "style": "PLAIN", "pass": "x2bin", "text": "求极限linm(x- o) e^x/x"}
+{"set": "heldout-public-5.jsonl", "i": 24, "style": "SERIF", "pass": "x1", "text": "求极限im(x-3)e^xx"}
+{"set": "heldout-public-5.jsonl", "i": 24, "style": "SERIF", "pass": "x2bin", "text": "|求极限im(x-) e^x/x"}
+{"set": "heldout-public-5.jsonl", "i": 24, "style": "DARK", "pass": "x1", "text": "求极限 Iinm(x-8) e^x/x"}
+{"set": "heldout-public-5.jsonl", "i": 24, "style": "DARK", "pass": "x2bin", "text": "求极限 linm(x-o) e^x/x"}
+{"set": "heldout-public-5.jsonl", "i": 25, "style": "PLAIN", "pass": "x1", "text": "求极限 im(x-3) (x^2-9)/(x+3)"}
+{"set": "heldout-public-5.jsonl", "i": 25, "style": "PLAIN", "pass": "x2bin", "text": "求极限 im(x-3) (x^2-9)/(x+3)"}
+{"set": "heldout-public-5.jsonl", "i": 25, "style": "SERIF", "pass": "x1", "text": "求极限im(x-3) (x^2-9)/(x+3)"}
+{"set": "heldout-public-5.jsonl", "i": 25, "style": "SERIF", "pass": "x2bin", "text": "求极限 im(x-3) (x^2-9)/(x+3)"}
+{"set": "heldout-public-5.jsonl", "i": 25, "style": "DARK", "pass": "x1", "text": "求极限 lim(x-3) (x^2-9)/(x+3)"}
+{"set": "heldout-public-5.jsonl", "i": 25, "style": "DARK", "pass": "x2bin", "text": "求极限lim(x-3) (x^2-9)/(x+3)"}
+{"set": "heldout-public-5.jsonl", "i": 26, "style": "PLAIN", "pass": "x1", "text": "求极限 im(x-0) ((1+x)^(2)-1)/x"}
+{"set": "heldout-public-5.jsonl", "i": 26, "style": "PLAIN", "pass": "x2bin", "text": "求极限 im (x-0) ((1+x)2)-1)/x"}
+{"set": "heldout-public-5.jsonl", "i": 26, "style": "SERIF", "pass": "x1", "text": "求极限 inm(x-0) ((1+x)^(-2)-1)/x"}
+{"set": "heldout-public-5.jsonl", "i": 26, "style": "SERIF", "pass": "x2bin", "text": "求极限 inm(x-0) (1+x)^(-2)-1)/x"}
+{"set": "heldout-public-5.jsonl", "i": 26, "style": "DARK", "pass": "x1", "text": "求极限 Iim(x-0) ((1+x)^(2)-1)/x"}
+{"set": "heldout-public-5.jsonl", "i": 26, "style": "DARK", "pass": "x2bin", "text": "求极限 lim(x-0) (1+x)(2)-1)/x"}
+{"set": "heldout-public-5.jsonl", "i": 27, "style": "PLAIN", "pass": "x1", "text": "求极限 imn(x-M2) cos(X)/(/2-x)"}
+{"set": "heldout-public-5.jsonl", "i": 27, "style": "PLAIN", "pass": "x2bin", "text": "求极限 Iim(x-n/2) co0s(x)/(/2-x)"}
+{"set": "heldout-public-5.jsonl", "i": 27, "style": "SERIF", "pass": "x1", "text": "求极限im(x-T/2) cos(x)/r/2-x)"}
+{"set": "heldout-public-5.jsonl", "i": 27, "style": "SERIF", "pass": "x2bin", "text": "求极限irm(x-2) cos(x)/(T/2-x)"}
+{"set": "heldout-public-5.jsonl", "i": 27, "style": "DARK", "pass": "x1", "text": "求极限 lim(x-n/2) cos()/(/2-)"}
+{"set": "heldout-public-5.jsonl", "i": 27, "style": "DARK", "pass": "x2bin", "text": "求极限 im(x-M2) cos(x)/(/2-x)"}
+{"set": "heldout-public-5.jsonl", "i": 28, "style": "PLAIN", "pass": "x1", "text": "求极限 Iim(x-) (x-)/sin(x)"}
+{"set": "heldout-public-5.jsonl", "i": 28, "style": "PLAIN", "pass": "x2bin", "text": "求极限lim(x-)(K-)/sin(x)"}
+{"set": "heldout-public-5.jsonl", "i": 28, "style": "SERIF", "pass": "x1", "text": "求极限 inm(x-(x-T)/sin(x)"}
+{"set": "heldout-public-5.jsonl", "i": 28, "style": "SERIF", "pass": "x2bin", "text": "求极限 Iim(x-m) (x-T)/sin(x)"}
+{"set": "heldout-public-5.jsonl", "i": 28, "style": "DARK", "pass": "x1", "text": "求极限 im(x-D (>)/sin(x)"}
+{"set": "heldout-public-5.jsonl", "i": 28, "style": "DARK", "pass": "x2bin", "text": "求极限 lim(x-)(K-)/sin(x)"}
+{"set": "heldout-public-5.jsonl", "i": 29, "style": "PLAIN", "pass": "x1", "text": "求极限 im(x-1) (1)/sin(x)"}
+{"set": "heldout-public-5.jsonl", "i": 29, "style": "PLAIN", "pass": "x2bin", "text": "求极限 Iim(x-1) (x-1)/sin(x)"}
+{"set": "heldout-public-5.jsonl", "i": 29, "style": "SERIF", "pass": "x1", "text": "求极限 inm(x-1) x-1)/sin(x)"}
+{"set": "heldout-public-5.jsonl", "i": 29, "style": "SERIF", "pass": "x2bin", "text": "求极限im(x-1) (x-1)/sin(x)"}
+{"set": "heldout-public-5.jsonl", "i": 29, "style": "DARK", "pass": "x1", "text": "求极限 lim(x-1) (x-1)/sin()"}
+{"set": "heldout-public-5.jsonl", "i": 29, "style": "DARK", "pass": "x2bin", "text": "求极限 lim(x-1) (-1)sin(x)"}
+{"set": "heldout-public-5.jsonl", "i": 30, "style": "PLAIN", "pass": "x1", "text": "求极限 imn(x-0) (sin(x)tan(x))/x^3"}
+{"set": "heldout-public-5.jsonl", "i": 30, "style": "PLAIN", "pass": "x2bin", "text": "求极限 im(x-0) (sin(X)-tan(x))/x^3"}
+{"set": "heldout-public-5.jsonl", "i": 30, "style": "SERIF", "pass": "x1", "text": "求极限mx-0) (sin(x)-tan(x))/x^3"}
+{"set": "heldout-public-5.jsonl", "i": 30, "style": "SERIF", "pass": "x2bin", "text": "|求极限 im(x-0) (sin(x)-tan(x))/x^3"}
+{"set": "heldout-public-5.jsonl", "i": 30, "style": "DARK", "pass": "x1", "text": "求极限 lim(x-0) (sin(x)-tan(x))/x^3"}
+{"set": "heldout-public-5.jsonl", "i": 30, "style": "DARK", "pass": "x2bin", "text": "求极限 lim(x-0) (sin(x)-tan(x))/x^3"}
+{"set": "heldout-public-5.jsonl", "i": 31, "style": "PLAIN", "pass": "x1", "text": "求极限 limn(x-0) (sqr(1+x)-sqrt(1-x))/x"}
+{"set": "heldout-public-5.jsonl", "i": 31, "style": "PLAIN", "pass": "x2bin", "text": "求极限lim(x-0) (sqrt(1+)-sqrt(1x))/x"}
+{"set": "heldout-public-5.jsonl", "i": 31, "style": "SERIF", "pass": "x1", "text": "求极限 irm(x-0) (sqrt(1+x)-Sqrt(1-x))/x"}
+{"set": "heldout-public-5.jsonl", "i": 31, "style": "SERIF", "pass": "x2bin", "text": "求极限 lim(x-0) (sqrt(1+x)-sqrt(1-x))x"}
+{"set": "heldout-public-5.jsonl", "i": 31, "style": "DARK", "pass": "x1", "text": "求极限 Iim(x-0) (sqt(1+x)-sqrt(1-x))/x"}
+{"set": "heldout-public-5.jsonl", "i": 31, "style": "DARK", "pass": "x2bin", "text": "求极限 lim(x-0) (sqrt(1+x)-sqrt(1-x))/x"}
+{"set": "heldout-public-5.jsonl", "i": 32, "style": "PLAIN", "pass": "x1", "text": "求极限 Iirm(x-0) (e^1)/x^2"}
+{"set": "heldout-public-5.jsonl", "i": 32, "style": "PLAIN", "pass": "x2bin", "text": "求极限 lim(x-0) (e^X-X-1)/x^2"}
+{"set": "heldout-public-5.jsonl", "i": 32, "style": "SERIF", "pass": "x1", "text": "求极限im(x-0) (e^x-x-1)/x^2"}
+{"set": "heldout-public-5.jsonl", "i": 32, "style": "SERIF", "pass": "x2bin", "text": "求极限 im(x-0) (e^x-X-1)/x^2"}
+{"set": "heldout-public-5.jsonl", "i": 32, "style": "DARK", "pass": "x1", "text": "求极限 Iim (x-0) (e^X-x-1)/x^2"}
+{"set": "heldout-public-5.jsonl", "i": 32, "style": "DARK", "pass": "x2bin", "text": "求极限limn(x-0) (e^x-X-1)/x^2"}
+{"set": "heldout-public-5.jsonl", "i": 33, "style": "PLAIN", "pass": "x1", "text": "求极限 lim(x-0) tan(x)/sqrt(x)"}
+{"set": "heldout-public-5.jsonl", "i": 33, "style": "PLAIN", "pass": "x2bin", "text": "求极限lim(x-0) tan(x)/sqrt(x)"}
+{"set": "heldout-public-5.jsonl", "i": 33, "style": "SERIF", "pass": "x1", "text": "求极限 irm(x-0) tan(x)/sqrt(x"}
+{"set": "heldout-public-5.jsonl", "i": 33, "style": "SERIF", "pass": "x2bin", "text": "求极限im(x-0) tan(x)/sqrt(x)"}
+{"set": "heldout-public-5.jsonl", "i": 33, "style": "DARK", "pass": "x1", "text": "求极限 im(x-0) tan(x)/sqrt(K)"}
+{"set": "heldout-public-5.jsonl", "i": 33, "style": "DARK", "pass": "x2bin", "text": "求极限 im(x-0) tan(x)/sqrt(x)"}
+{"set": "heldout-public-5.jsonl", "i": 34, "style": "PLAIN", "pass": "x1", "text": "求极限 Iim(x-1) (x-1)/In(x)"}
+{"set": "heldout-public-5.jsonl", "i": 34, "style": "PLAIN", "pass": "x2bin", "text": "求极限 lim(x-1) (-1)/ln(x)"}
+{"set": "heldout-public-5.jsonl", "i": 34, "style": "SERIF", "pass": "x1", "text": "求极限im(x-1) (x-1)n(x)"}
+{"set": "heldout-public-5.jsonl", "i": 34, "style": "SERIF", "pass": "x2bin", "text": "求极限 im(x-1) (x-1)/n(x)"}
+{"set": "heldout-public-5.jsonl", "i": 34, "style": "DARK", "pass": "x1", "text": "求极限 lim(x-1) (x-1)/n()"}
+{"set": "heldout-public-5.jsonl", "i": 34, "style": "DARK", "pass": "x2bin", "text": "求极限 lim(x-1) (-1)MIn(x)"}
+{"set": "heldout-public-5.jsonl", "i": 35, "style": "PLAIN", "pass": "x1", "text": "求极限 Iim(x-0) (x+1)^(1)"}
+{"set": "heldout-public-5.jsonl", "i": 35, "style": "PLAIN", "pass": "x2bin", "text": "求极限lim(x-0) (x+1)^(1/x)"}
+{"set": "heldout-public-5.jsonl", "i": 35, "style": "SERIF", "pass": "x1", "text": "求极限 im(x-0) (x+1)^1/x)"}
+{"set": "heldout-public-5.jsonl", "i": 35, "style": "SERIF", "pass": "x2bin", "text": "求极限irm(x-0) (x+1)^(1/x)"}
+{"set": "heldout-public-5.jsonl", "i": 35, "style": "DARK", "pass": "x1", "text": "求极限 lim(x-0) (x+1)^(1/x)"}
+{"set": "heldout-public-5.jsonl", "i": 35, "style": "DARK", "pass": "x2bin", "text": "求极限 lim(x-0) (x+1)^(1/x)"}
+{"set": "heldout-public-5.jsonl", "i": 36, "style": "PLAIN", "pass": "x1", "text": "求极限 im(x-1) (sqrt(x)-x)/(x-1)"}
+{"set": "heldout-public-5.jsonl", "i": 36, "style": "PLAIN", "pass": "x2bin", "text": "求极限lim(x-1) (sqrt(x)-x)/(-1)"}
+{"set": "heldout-public-5.jsonl", "i": 36, "style": "SERIF", "pass": "x1", "text": "|求极限im(x-1) (sqrt(x)-//(x1)"}
+{"set": "heldout-public-5.jsonl", "i": 36, "style": "SERIF", "pass": "x2bin", "text": "求板限 irm(x-1) (sqrt(-x)/(x-1)"}
+{"set": "heldout-public-5.jsonl", "i": 36, "style": "DARK", "pass": "x1", "text": "求极限 lim(x-1) (sqrt)-x)/(x-1)"}
+{"set": "heldout-public-5.jsonl", "i": 36, "style": "DARK", "pass": "x2bin", "text": "求极限lim(x-1) (sqrt(X)-x)/(x-1)"}
+{"set": "heldout-public-5.jsonl", "i": 37, "style": "PLAIN", "pass": "x1", "text": "求极限 lim(x-0+) x^(2x)"}
+{"set": "heldout-public-5.jsonl", "i": 37, "style": "PLAIN", "pass": "x2bin", "text": "求极限 lim(x-0+) x(2x)"}
+{"set": "heldout-public-5.jsonl", "i": 37, "style": "SERIF", "pass": "x1", "text": "求极限 inm(x-0+) x^(2x)"}
+{"set": "heldout-public-5.jsonl", "i": 37, "style": "SERIF", "pass": "x2bin", "text": "求极限irm(x-0+) x^(2x)"}
+{"set": "heldout-public-5.jsonl", "i": 37, "style": "DARK", "pass": "x1", "text": "求极限 Iim(x-0+) x^(2x)"}
+{"set": "heldout-public-5.jsonl", "i": 37, "style": "DARK", "pass": "x2bin", "text": "求极限limn(x-0+) x^(2)"}
+{"set": "heldout-public-5.jsonl", "i": 38, "style": "PLAIN", "pass": "x1", "text": "求极限 im(x-o)x sin(1/x)"}
+{"set": "heldout-public-5.jsonl", "i": 38, "style": "PLAIN", "pass": "x2bin", "text": "求极限 Iim(x-8) x sn(1/x)"}
+{"set": "heldout-public-5.jsonl", "i": 38, "style": "SERIF", "pass": "x1", "text": "求椴限 im(x-3) sin(1/x)"}
+{"set": "heldout-public-5.jsonl", "i": 38, "style": "SERIF", "pass": "x2bin", "text": "求极限 irm(x-8)x Sin(1/x)"}
+{"set": "heldout-public-5.jsonl", "i": 38, "style": "DARK", "pass": "x1", "text": "求根限 Iim(x-o) x sin(1/x)"}
+{"set": "heldout-public-5.jsonl", "i": 38, "style": "DARK", "pass": "x2bin", "text": "求极限 lim(x-8)xsin(1/x)"}
+{"set": "heldout-public-5.jsonl", "i": 39, "style": "PLAIN", "pass": "x1", "text": "求极限 linm(x-0) (sin(x)x)/x^2"}
+{"set": "heldout-public-5.jsonl", "i": 39, "style": "PLAIN", "pass": "x2bin", "text": "求极限 Iim(x-0) (sin(x)-x)/x^2"}
+{"set": "heldout-public-5.jsonl", "i": 39, "style": "SERIF", "pass": "x1", "text": "求极限lim(x-0) (sinK)x)/x^2"}
+{"set": "heldout-public-5.jsonl", "i": 39, "style": "SERIF", "pass": "x2bin", "text": "求板限1im(x-0) (sin(x)x)/x^2"}
+{"set": "heldout-public-5.jsonl", "i": 39, "style": "DARK", "pass": "x1", "text": "求极限 lim(x-0) (sin(x)-x)/x^2"}
+{"set": "heldout-public-5.jsonl", "i": 39, "style": "DARK", "pass": "x2bin", "text": "求极限 lim(x-0) (sin(x)-メ)/x^2"}
+{"set": "heldout-public-5.jsonl", "i": 40, "style": "PLAIN", "pass": "x1", "text": "求极限 lirm(x-0+)x In(x^4)"}
+{"set": "heldout-public-5.jsonl", "i": 40, "style": "PLAIN", "pass": "x2bin", "text": "求极限linm(x- 0+)x In(x^4)"}
+{"set": "heldout-public-5.jsonl", "i": 40, "style": "SERIF", "pass": "x1", "text": "求极限imx-0+) x ln(x^4)"}
+{"set": "heldout-public-5.jsonl", "i": 40, "style": "SERIF", "pass": "x2bin", "text": "求极限im(x- 0) x n(x^4)"}
+{"set": "heldout-public-5.jsonl", "i": 40, "style": "DARK", "pass": "x1", "text": "求极限 lim(x- 0+)xIn(x^4)"}
+{"set": "heldout-public-5.jsonl", "i": 40, "style": "DARK", "pass": "x2bin", "text": "求极限limn(x-0+) xn(x^4)"}
+{"set": "heldout-public-5.jsonl", "i": 41, "style": "PLAIN", "pass": "x1", "text": "求极限 im(x-3) x-e^x"}
+{"set": "heldout-public-5.jsonl", "i": 41, "style": "PLAIN", "pass": "x2bin", "text": "求极限 im(x+o) x-e^x"}
+{"set": "heldout-public-5.jsonl", "i": 41, "style": "SERIF", "pass": "x1", "text": "求极限im(x-8) X-e^x"}
+{"set": "heldout-public-5.jsonl", "i": 41, "style": "SERIF", "pass": "x2bin", "text": "求极限 1im(x-)x-e^x"}
+{"set": "heldout-public-5.jsonl", "i": 41, "style": "DARK", "pass": "x1", "text": "求极限 Iinm(x-8) x-e^x"}
+{"set": "heldout-public-5.jsonl", "i": 41, "style": "DARK", "pass": "x2bin", "text": "求极限 lim(x-o) X-e^x"}
+{"set": "heldout-public-5.jsonl", "i": 42, "style": "PLAIN", "pass": "x1", "text": "求极限im(x-o)x^2e^(x)"}
+{"set": "heldout-public-5.jsonl", "i": 42, "style": "PLAIN", "pass": "x2bin", "text": "求极限 Iim(x-8) x^2e'()"}
+{"set": "heldout-public-5.jsonl", "i": 42, "style": "SERIF", "pass": "x1", "text": "求极限im(x-3)x^2 e^(-X)"}
+{"set": "heldout-public-5.jsonl", "i": 42, "style": "SERIF", "pass": "x2bin", "text": "求极限 irm(x-8) x^2e^(-x)"}
+{"set": "heldout-public-5.jsonl", "i": 42, "style": "DARK", "pass": "x1", "text": "求极限 lim(x- 8) x^2e^(3)"}
+{"set": "heldout-public-5.jsonl", "i": 42, "style": "DARK", "pass": "x2bin", "text": "求极限 lim(x→3) x^2e^(x)"}
+{"set": "heldout-public-5.jsonl", "i": 43, "style": "PLAIN", "pass": "x1", "text": "求极限 linm(x-0) (3^x-2^x)/x"}
+{"set": "heldout-public-5.jsonl", "i": 43, "style": "PLAIN", "pass": "x2bin", "text": "求极限 im(x-0) (3^x-2^x)/x"}
+{"set": "heldout-public-5.jsonl", "i": 43, "style": "SERIF", "pass": "x1", "text": "求极限im(x-0) (3^x-2^x)区"}
+{"set": "heldout-public-5.jsonl", "i": 43, "style": "SERIF", "pass": "x2bin", "text": "求板限 irm(x-0) (3^x-2^x)/x"}
+{"set": "heldout-public-5.jsonl", "i": 43, "style": "DARK", "pass": "x1", "text": "求极限 lim(x-0) (3^x-2^x)/x"}
+{"set": "heldout-public-5.jsonl", "i": 43, "style": "DARK", "pass": "x2bin", "text": "求极限 linm(x-0) (3^x-2^x)/x"}
+{"set": "heldout-public-5.jsonl", "i": 44, "style": "PLAIN", "pass": "x1", "text": "求极限 im(x-0) (1+1/x)/(1-1/)"}
+{"set": "heldout-public-5.jsonl", "i": 44, "style": "PLAIN", "pass": "x2bin", "text": "求极限 lim(x-0) (1+1/x)/(1-1/x)"}
+{"set": "heldout-public-5.jsonl", "i": 44, "style": "SERIF", "pass": "x1", "text": "求极限 im(x-0) (1+1/x)/(1-1/x)"}
+{"set": "heldout-public-5.jsonl", "i": 44, "style": "SERIF", "pass": "x2bin", "text": "求极限 inm(x-0)(1+1/x)/(1-1/)"}
+{"set": "heldout-public-5.jsonl", "i": 44, "style": "DARK", "pass": "x1", "text": "求极限 im(x-0) (1+1/x)/(1-1/x)"}
+{"set": "heldout-public-5.jsonl", "i": 44, "style": "DARK", "pass": "x2bin", "text": "求极限 lim(x-0) (1+1/x)/(1-1/x)"}
+{"set": "heldout-public-5.jsonl", "i": 45, "style": "PLAIN", "pass": "x1", "text": "求极限 im(x-/4) (1tan(x))cot()"}
+{"set": "heldout-public-5.jsonl", "i": 45, "style": "PLAIN", "pass": "x2bin", "text": "求极限 im(x-/4) (1an(x))cot(x)"}
+{"set": "heldout-public-5.jsonl", "i": 45, "style": "SERIF", "pass": "x1", "text": "求椴限 im(x-T/4) (1-tan(x))cot(x)"}
+{"set": "heldout-public-5.jsonl", "i": 45, "style": "SERIF", "pass": "x2bin", "text": "|求极限 im(x+m4)(1-tan(x))cot(x)"}
+{"set": "heldout-public-5.jsonl", "i": 45, "style": "DARK", "pass": "x1", "text": "求极限 Iim (x-/4) (1-an(x)) cot(x)"}
+{"set": "heldout-public-5.jsonl", "i": 45, "style": "DARK", "pass": "x2bin", "text": "求极限lim(x-/4) (1tan(x))cot)"}
+{"set": "heldout-public-5.jsonl", "i": 46, "style": "PLAIN", "pass": "x1", "text": "求极限 imn(x-8) xe^(1/x)"}
+{"set": "heldout-public-5.jsonl", "i": 46, "style": "PLAIN", "pass": "x2bin", "text": "求极限Iim(x-3) xe^(1/x)"}
+{"set": "heldout-public-5.jsonl", "i": 46, "style": "SERIF", "pass": "x1", "text": "求极限 im(x-3) e^(1/x)"}
+{"set": "heldout-public-5.jsonl", "i": 46, "style": "SERIF", "pass": "x2bin", "text": "求极限 irm(x-8) xe^(1/x)"}
+{"set": "heldout-public-5.jsonl", "i": 46, "style": "DARK", "pass": "x1", "text": "求极限 lim(x-8) xe(1/x)"}
+{"set": "heldout-public-5.jsonl", "i": 46, "style": "DARK", "pass": "x2bin", "text": "求极限 lim(x-o) xe^(1/x)"}
+{"set": "heldout-public-5.jsonl", "i": 47, "style": "PLAIN", "pass": "x1", "text": "求极限 im(x-0) x^(1/cos(x)"}
+{"set": "heldout-public-5.jsonl", "i": 47, "style": "PLAIN", "pass": "x2bin", "text": "求极限lim(x-0) x^(1/cos(x)"}
+{"set": "heldout-public-5.jsonl", "i": 47, "style": "SERIF", "pass": "x1", "text": "求极限imx-0)x^(1/cos(3)"}
+{"set": "heldout-public-5.jsonl", "i": 47, "style": "SERIF", "pass": "x2bin", "text": "|求极限 im(x-0) x(1/cos(x)"}
+{"set": "heldout-public-5.jsonl", "i": 47, "style": "DARK", "pass": "x1", "text": "求极限 lim(x-0) x^(1/cos(x)"}
+{"set": "heldout-public-5.jsonl", "i": 47, "style": "DARK", "pass": "x2bin", "text": "求极限lim(x-0) x^(1/cos(x))"}
+{"set": "heldout-public-5.jsonl", "i": 48, "style": "PLAIN", "pass": "x1", "text": "求极限 im(x- 0+) x^(1/)"}
+{"set": "heldout-public-5.jsonl", "i": 48, "style": "PLAIN", "pass": "x2bin", "text": "求极限 lim(x-0+) x(1/x)"}
+{"set": "heldout-public-5.jsonl", "i": 48, "style": "SERIF", "pass": "x1", "text": "求极限 im(x-0+)x^(1/x)"}
+{"set": "heldout-public-5.jsonl", "i": 48, "style": "SERIF", "pass": "x2bin", "text": "求极限 irm(x-0+)x^(1/x)"}
+{"set": "heldout-public-5.jsonl", "i": 48, "style": "DARK", "pass": "x1", "text": "求极限 lim(x-0+)x^(1/3)"}
+{"set": "heldout-public-5.jsonl", "i": 48, "style": "DARK", "pass": "x2bin", "text": "求极限limn(x-0+) x^(1/x)"}
+{"set": "heldout-public-5.jsonl", "i": 49, "style": "PLAIN", "pass": "x1", "text": "求极限 lim(x-0) (1-1/x)^x"}
+{"set": "heldout-public-5.jsonl", "i": 49, "style": "PLAIN", "pass": "x2bin", "text": "求极限 Iim(x-0) (1-1/x)^x"}
+{"set": "heldout-public-5.jsonl", "i": 49, "style": "SERIF", "pass": "x1", "text": "求极限im(x-0) (1-1/x)^x"}
+{"set": "heldout-public-5.jsonl", "i": 49, "style": "SERIF", "pass": "x2bin", "text": "求板限im(x-0) (1-1/x)^x"}
+{"set": "heldout-public-5.jsonl", "i": 49, "style": "DARK", "pass": "x1", "text": "求极限 im(x-0)(1-1/x)^x"}
+{"set": "heldout-public-5.jsonl", "i": 49, "style": "DARK", "pass": "x2bin", "text": "求极限lim(x-0) (1-1)^x"}
+{"set": "heldout-public-5.jsonl", "i": 50, "style": "PLAIN", "pass": "x1", "text": "求极限 Iimn(x-8) (1-1/x)^x"}
+{"set": "heldout-public-5.jsonl", "i": 50, "style": "PLAIN", "pass": "x2bin", "text": "求极限 lim(x-8) (1-1/)^x"}
+{"set": "heldout-public-5.jsonl", "i": 50, "style": "SERIF", "pass": "x1", "text": "求极限 im(x-3) (1-1/x)^x"}
+{"set": "heldout-public-5.jsonl", "i": 50, "style": "SERIF", "pass": "x2bin", "text": "求极限 im(x-3) (1-1/x)^x"}
+{"set": "heldout-public-5.jsonl", "i": 50, "style": "DARK", "pass": "x1", "text": "求极限 lim(x-8) (1-1/x)^x"}
+{"set": "heldout-public-5.jsonl", "i": 50, "style": "DARK", "pass": "x2bin", "text": "求极限 lim(x-o) (1-1/x)^x"}
+{"set": "heldout-public-5.jsonl", "i": 51, "style": "PLAIN", "pass": "x1", "text": "求极限 Iinm(x--8) e^(8+2x-x^3)"}
+{"set": "heldout-public-5.jsonl", "i": 51, "style": "PLAIN", "pass": "x2bin", "text": "求极限 lim(x→-8) e(3+2x-x^3)"}
+{"set": "heldout-public-5.jsonl", "i": 51, "style": "SERIF", "pass": "x1", "text": "求极限im(x--3)e^(8+2x-x^3)"}
+{"set": "heldout-public-5.jsonl", "i": 51, "style": "SERIF", "pass": "x2bin", "text": "求极限 irm(x--) e^(8+2x-x^3)"}
+{"set": "heldout-public-5.jsonl", "i": 51, "style": "DARK", "pass": "x1", "text": "求极限 lim(x--8) e^(8+2x-x^3)"}
+{"set": "heldout-public-5.jsonl", "i": 51, "style": "DARK", "pass": "x2bin", "text": "求极限linm(X--8)e^(8+2x-x*3)"}
+{"set": "heldout-public-5.jsonl", "i": 52, "style": "PLAIN", "pass": "x1", "text": "求极限 linm(x-8) e^(8+2x-x^3)"}
+{"set": "heldout-public-5.jsonl", "i": 52, "style": "PLAIN", "pass": "x2bin", "text": "求极限linm(x-o) e^(8+2x-x^3)"}
+{"set": "heldout-public-5.jsonl", "i": 52, "style": "SERIF", "pass": "x1", "text": "求极限img-3)e^(8+2x-x^3)"}
+{"set": "heldout-public-5.jsonl", "i": 52, "style": "SERIF", "pass": "x2bin", "text": "求极限 irm(x-8) e^(8+2x-x^3)"}
+{"set": "heldout-public-5.jsonl", "i": 52, "style": "DARK", "pass": "x1", "text": "求极限 lim(x- 8) e^(8+2x-x^3)"}
+{"set": "heldout-public-5.jsonl", "i": 52, "style": "DARK", "pass": "x2bin", "text": "求极限 lim(x-o) e^(8+2x-x^3)"}
+{"set": "heldout-public-5.jsonl", "i": 53, "style": "PLAIN", "pass": "x1", "text": "求极限 lim(x--8) e((6x^2+x)/(5+3x))"}
+{"set": "heldout-public-5.jsonl", "i": 53, "style": "PLAIN", "pass": "x2bin", "text": "求极限 Iim(x→-8) e^(6x^2+x)/(5+3x)"}
+{"set": "heldout-public-5.jsonl", "i": 53, "style": "SERIF", "pass": "x1", "text": "求极限 im(x--3)e^((6x^2+x)/(5+3x))"}
+{"set": "heldout-public-5.jsonl", "i": 53, "style": "SERIF", "pass": "x2bin", "text": "求极限 im(x--) e^((6x^2+x)/(S+3x))"}
+{"set": "heldout-public-5.jsonl", "i": 53, "style": "DARK", "pass": "x1", "text": "求极限 im(x--8) e^((6x^2+x)/(5+3x))"}
+{"set": "heldout-public-5.jsonl", "i": 53, "style": "DARK", "pass": "x2bin", "text": "求极限 im(x--o) e^((6x^2+x)/(5+3x))"}
+{"set": "heldout-public-5.jsonl", "i": 54, "style": "PLAIN", "pass": "x1", "text": "求极限 imn(x-8) e^((6x^2+x)/(5+3x)"}
+{"set": "heldout-public-5.jsonl", "i": 54, "style": "PLAIN", "pass": "x2bin", "text": "求极限lim(x-8) e^((6x^2+x)/(5+3x))"}
+{"set": "heldout-public-5.jsonl", "i": 54, "style": "SERIF", "pass": "x1", "text": "求极限 im(x-3) e^((6x^2+x)/(5+3x))"}
+{"set": "heldout-public-5.jsonl", "i": 54, "style": "SERIF", "pass": "x2bin", "text": "求极限irm(x-8) e^((6x^2+x)/(5+3x))"}
+{"set": "heldout-public-5.jsonl", "i": 54, "style": "DARK", "pass": "x1", "text": "求极限 im(x-8) e^(6x*2+x)/(5+3x)"}
+{"set": "heldout-public-5.jsonl", "i": 54, "style": "DARK", "pass": "x2bin", "text": "求极限lim(x-8) e\"((6x^2+x)/(5+3)"}
+{"set": "heldout-public-5.jsonl", "i": 55, "style": "PLAIN", "pass": "x1", "text": "求极限 im(x-8) 2e(6x)e^(-7x)-10e^(4x)"}
+{"set": "heldout-public-5.jsonl", "i": 55, "style": "PLAIN", "pass": "x2bin", "text": "求极限 Iim(x--8) 2e^(6x)-e^(-7x)-10e^(4x)"}
+{"set": "heldout-public-5.jsonl", "i": 55, "style": "SERIF", "pass": "x1", "text": "求极限 im(x--3) 2e^(6x)-e^-7x)-10e^(43)"}
+{"set": "heldout-public-5.jsonl", "i": 55, "style": "SERIF", "pass": "x2bin", "text": "|求极限im(x--) 2e^(6x)-e^(-7x)-10e^(4x)"}
+{"set": "heldout-public-5.jsonl", "i": 55, "style": "DARK", "pass": "x1", "text": "求极限 lim(x--8) 2e^(6x)-e^(-7x)-10e^(4)"}
+{"set": "heldout-public-5.jsonl", "i": 55, "style": "DARK", "pass": "x2bin", "text": "求极限 im(x--o) 2e(6x)-e^(-7x)-10e^(4x)"}
+{"set": "heldout-public-5.jsonl", "i": 56, "style": "PLAIN", "pass": "x1", "text": "求极限 im (x-3) 2e^(6x)-e^(-7x)-10e^(4x)"}
+{"set": "heldout-public-5.jsonl", "i": 56, "style": "PLAIN", "pass": "x2bin", "text": "求极限 Iim(x-3) 2e(6x)-e^(-7x)-1 0e^(4x)"}
+{"set": "heldout-public-5.jsonl", "i": 56, "style": "SERIF", "pass": "x1", "text": "求极限im(x-3)2e^(6x)-e^(-7x)-10e^(4x)"}
+{"set": "heldout-public-5.jsonl", "i": 56, "style": "SERIF", "pass": "x2bin", "text": "|求极限 im(x-8) 2e^(6x)-e^(-7x)-10e^(4x)"}
+{"set": "heldout-public-5.jsonl", "i": 56, "style": "DARK", "pass": "x1", "text": "求极限 lim(x-o) 2e(6x)-e^(7x)-1 0e^(4)"}
+{"set": "heldout-public-5.jsonl", "i": 56, "style": "DARK", "pass": "x2bin", "text": "求极限 Iim(x-8) 2e (6x)-e^(-7x)-10e^(4x)"}
+{"set": "heldout-public-5.jsonl", "i": 57, "style": "PLAIN", "pass": "x1", "text": "求极限 Iim(x--8) 3e^x)-8e^(5x)-e^(10x)"}
+{"set": "heldout-public-5.jsonl", "i": 57, "style": "PLAIN", "pass": "x2bin", "text": "求极限 Iim(x--8) 3e(x)-8e^(-5x)-e^(10x)"}
+{"set": "heldout-public-5.jsonl", "i": 57, "style": "SERIF", "pass": "x1", "text": "求极限imx--) 3e^(x)-8e^(-5x)-e^(10x)"}
+{"set": "heldout-public-5.jsonl", "i": 57, "style": "SERIF", "pass": "x2bin", "text": "求极限 im(x--3) 3e^(x)-8e^(-5x)-e^(10x)"}
+{"set": "heldout-public-5.jsonl", "i": 57, "style": "DARK", "pass": "x1", "text": "求极限 im(x--8) 3e^(X)-8e^(-5x)-e^ (10x)"}
+{"set": "heldout-public-5.jsonl", "i": 57, "style": "DARK", "pass": "x2bin", "text": "求极限limn(x--o) 3e^(x)-8e^(-5x)-e^(10x)"}
+{"set": "heldout-public-5.jsonl", "i": 58, "style": "PLAIN", "pass": "x1", "text": "求极限 linm(x-8) 3e^(X)-8e^(-5x)-e^(10%)"}
+{"set": "heldout-public-5.jsonl", "i": 58, "style": "PLAIN", "pass": "x2bin", "text": "求极限 lim(x-8) 3e^(-x)-8e^(-5x)-e^(10x)"}
+{"set": "heldout-public-5.jsonl", "i": 58, "style": "SERIF", "pass": "x1", "text": "求极限 im(x-3) 3e^(x)-8e^(-5x)-e^(10x)"}
+{"set": "heldout-public-5.jsonl", "i": 58, "style": "SERIF", "pass": "x2bin", "text": "求极限 inm(x-8) 3e^(-X)-8e^(-5x)-e^(10x)"}
+{"set": "heldout-public-5.jsonl", "i": 58, "style": "DARK", "pass": "x1", "text": "求极限 im(x- 8)3e(X)-8e^(-5x)-e^(10x)"}
+{"set": "heldout-public-5.jsonl", "i": 58, "style": "DARK", "pass": "x2bin", "text": "求极限 lim(x-o) 3e^(X)-8e^(-5x)-e^(10x)"}
+{"set": "heldout-public-5.jsonl", "i": 59, "style": "PLAIN", "pass": "x1", "text": "求极限 Iim(x--8) (e^3x)-2e^(8x))/(9e^(8x)-7e^(-\n3x)"}
+{"set": "heldout-public-5.jsonl", "i": 59, "style": "PLAIN", "pass": "x2bin", "text": "求极限 Iim(x--8) (e(3x)-2e\"(8x))/(9e^(8x)7e*-\n3x)"}
+{"set": "heldout-public-5.jsonl", "i": 59, "style": "SERIF", "pass": "x1", "text": "求极限im(x--3) (e^(-3x)-2e^(8x))/(9e^(8x)-7e^(-3x))"}
+{"set": "heldout-public-5.jsonl", "i": 59, "style": "SERIF", "pass": "x2bin", "text": "求极限 im(x--3) (e^(-3x)-2e^(8x))/(9e^(8x)-7e^(-3x))"}
+{"set": "heldout-public-5.jsonl", "i": 59, "style": "DARK", "pass": "x1", "text": "求极限 Iim(x--8) (e^(-3x)-2e^8x))/(9e^(8x)-7e^(-3x\n))"}
+{"set": "heldout-public-5.jsonl", "i": 59, "style": "DARK", "pass": "x2bin", "text": "求极限 lim(x--8) (e(3x)-2e^(8x))/(9e^(8x)-7e^(-3x\n))"}
+{"set": "heldout-public-5.jsonl", "i": 60, "style": "PLAIN", "pass": "x1", "text": "求极限 limn(x-8) (e^(3x)2e^(8x)/(9e^(8x)-7e^(-3\nx))"}
+{"set": "heldout-public-5.jsonl", "i": 60, "style": "PLAIN", "pass": "x2bin", "text": "求极限lim(x-o) (e\"(3x)2e^(8x)y(9e\"(8x)-7e'(3\nx))"}
+{"set": "heldout-public-5.jsonl", "i": 60, "style": "SERIF", "pass": "x1", "text": "求极限 im(x-8) (e^(-3x)-2e^(8x))/(9e^(8x)-7e^(-3x))"}
+{"set": "heldout-public-5.jsonl", "i": 60, "style": "SERIF", "pass": "x2bin", "text": "求极限irm(x-8) (e^(-3x)-2e^(8x))/(9e^(8x)-7e^(-3x))"}
+{"set": "heldout-public-5.jsonl", "i": 60, "style": "DARK", "pass": "x1", "text": "求极限 im(x-8) (e^(3x)-2e^(8x))/(9e^(8x)-7e^(3x)\n)"}
+{"set": "heldout-public-5.jsonl", "i": 60, "style": "DARK", "pass": "x2bin", "text": "求极限 im(x-8) (e\"3x)-2e^(8x))/(9e^(8x)-7e^(-3x)\n)"}
+{"set": "heldout-public-5.jsonl", "i": 61, "style": "PLAIN", "pass": "x1", "text": "求极限 Iim(x--8) (e(7x)-2e^(3e^x)/(e^()+16\ne(10x)+2e4x)"}
+{"set": "heldout-public-5.jsonl", "i": 61, "style": "PLAIN", "pass": "x2bin", "text": "求极限 Iim(x--8) (e(7x)-2e^(3x)-e^x)/(e^()+16\ne(10x)+2e^(-4x))"}
+{"set": "heldout-public-5.jsonl", "i": 61, "style": "SERIF", "pass": "x1", "text": "|求极限im(x--8) (e^(-7x)-2e^(3x)-e^x)/(e^(x)+16e^(\n10x) +2e^-4x))"}
+{"set": "heldout-public-5.jsonl", "i": 61, "style": "SERIF", "pass": "x2bin", "text": "求极限irm(x--3) (e^(-7x)-2e^(3x)-e^x)/(e^(-x)+16e^(\n10x) +2e^(-4x))"}
+{"set": "heldout-public-5.jsonl", "i": 61, "style": "DARK", "pass": "x1", "text": "求极限 Iim(x--8) (e(7x)-2e^(3x)-e^x)/(e^(X)+16e^\n(10x)+2e^-4x))"}
+{"set": "heldout-public-5.jsonl", "i": 61, "style": "DARK", "pass": "x2bin", "text": "求极限 im(x-3) (e'(-73)-2e^(3x)-e^x)/(e^(X)+16e^\n(10x)+2e^4x)"}
+{"set": "heldout-public-5.jsonl", "i": 62, "style": "PLAIN", "pass": "x1", "text": "求极限 im(x-8) (e\"(7x)-2e^(3x)-e^x)/(e^(x)+16e\n(10x)+2e(-4x)"}
+{"set": "heldout-public-5.jsonl", "i": 62, "style": "PLAIN", "pass": "x2bin", "text": "求极限Iim(x-o) (e^(-7x)-2e^(3x)-e^x)/(e^x)+16e\n(10x)+2e-4x)"}
+{"set": "heldout-public-5.jsonl", "i": 62, "style": "SERIF", "pass": "x1", "text": "求极限 im(x-®) (e^(-7x)-2e^(3x)-e^x)/(e^(-x)+16e^(1\nOx)+2e^(-4x))"}
+{"set": "heldout-public-5.jsonl", "i": 62, "style": "SERIF", "pass": "x2bin", "text": "求极限 irm(x-®) (e^(-7x)-2e^3x)-e^x)/(e^(-x)+16e^(1\nOx)+2e^(-4x))"}
+{"set": "heldout-public-5.jsonl", "i": 62, "style": "DARK", "pass": "x1", "text": "求极限 im(x- 8) (e^(7x)-2e^(3x)-e^x)/(e^()+16e^(\n10x)+2e^(-4x))"}
+{"set": "heldout-public-5.jsonl", "i": 62, "style": "DARK", "pass": "x2bin", "text": "求极限 lim(x-8) (e^7x)-2e^(3x)-e*x)/(e^(x)+16e^(\n10x)+2e^(-4x))"}
+{"set": "heldout-public-5.jsonl", "i": 63, "style": "PLAIN", "pass": "x1", "text": "求极限 Iim(t--o)In(4-9t-t^3)"}
+{"set": "heldout-public-5.jsonl", "i": 63, "style": "PLAIN", "pass": "x2bin", "text": "求极限 im(t-o) In(4-9tt^3)"}
+{"set": "heldout-public-5.jsonl", "i": 63, "style": "SERIF", "pass": "x1", "text": "求极限im(t--)n(4-9t-t^3)"}
+{"set": "heldout-public-5.jsonl", "i": 63, "style": "SERIF", "pass": "x2bin", "text": "|求极限im(t--) n(4-9t-t^3)"}
+{"set": "heldout-public-5.jsonl", "i": 63, "style": "DARK", "pass": "x1", "text": "求极限 Iim(t→-8) n(4-9t-t^3)"}
+{"set": "heldout-public-5.jsonl", "i": 63, "style": "DARK", "pass": "x2bin", "text": "求极限 linm(t--8) In(4-9t-t^3)"}
+{"set": "heldout-public-5.jsonl", "i": 64, "style": "PLAIN", "pass": "x1", "text": "求极限 linm(z--3) In(3z^4-8)/(2+2^2)"}
+{"set": "heldout-public-5.jsonl", "i": 64, "style": "PLAIN", "pass": "x2bin", "text": "求极限 lim(z--8) |n((3z^4-8)/(2+z^2))"}
+{"set": "heldout-public-5.jsonl", "i": 64, "style": "SERIF", "pass": "x1", "text": "求极限 im(z--)n((3z^4-8)/(2+7^2))"}
+{"set": "heldout-public-5.jsonl", "i": 64, "style": "SERIF", "pass": "x2bin", "text": "求极限irm(z--)n((3z^4-8)/(2+z^2)"}
+{"set": "heldout-public-5.jsonl", "i": 64, "style": "DARK", "pass": "x1", "text": "求极限 lim(z--8) n((3z^4-8)/(2+z^2)"}
+{"set": "heldout-public-5.jsonl", "i": 64, "style": "DARK", "pass": "x2bin", "text": "求极限 im(z--3) In((3z^4-8)/(2+2^2))"}
+{"set": "heldout-public-5.jsonl", "i": 65, "style": "PLAIN", "pass": "x1", "text": "求极限 imn(x-8) In((11+8x)/(x^3+7)"}
+{"set": "heldout-public-5.jsonl", "i": 65, "style": "PLAIN", "pass": "x2bin", "text": "求极限 Iim(x-3) n((11+8x)/(x^3+7x))"}
+{"set": "heldout-public-5.jsonl", "i": 65, "style": "SERIF", "pass": "x1", "text": "求极限im(x-3) n((11+8x)/(x^3+7x))"}
+{"set": "heldout-public-5.jsonl", "i": 65, "style": "SERIF", "pass": "x2bin", "text": "求极限im(x-s) n((11+8x)/x^3+7x))"}
+{"set": "heldout-public-5.jsonl", "i": 65, "style": "DARK", "pass": "x1", "text": "求极限 lim(x- 8) In((11+8x)/(^3+7)"}
+{"set": "heldout-public-5.jsonl", "i": 65, "style": "DARK", "pass": "x2bin", "text": "求极限lim(x-8) In((11+8x)/(x^3+7x)"}
+{"set": "heldout-public-5.jsonl", "i": 66, "style": "PLAIN", "pass": "x1", "text": "求极限 limn(x--8) arctan(7x+3x^5)"}
+{"set": "heldout-public-5.jsonl", "i": 66, "style": "PLAIN", "pass": "x2bin", "text": "求极限 im(x→-8) arctan(7-x+3x^5)"}
+{"set": "heldout-public-5.jsonl", "i": 66, "style": "SERIF", "pass": "x1", "text": "求极限im(x--3)arctan(7-x+3x^5)"}
+{"set": "heldout-public-5.jsonl", "i": 66, "style": "SERIF", "pass": "x2bin", "text": "求极限 im(x--) arctan(7-x+3x^5)"}
+{"set": "heldout-public-5.jsonl", "i": 66, "style": "DARK", "pass": "x1", "text": "求极限 lim(x--8) arctan(7-x+3x^5)"}
+{"set": "heldout-public-5.jsonl", "i": 66, "style": "DARK", "pass": "x2bin", "text": "求极限 linm(X」-8) rctan(7-x+3x^5)"}
+{"set": "heldout-public-5.jsonl", "i": 67, "style": "PLAIN", "pass": "x1", "text": "求极限 im(t-8) arctan((4+7)/(2t)"}
+{"set": "heldout-public-5.jsonl", "i": 67, "style": "PLAIN", "pass": "x2bin", "text": "求极限lim(t-8) arctan((4+7t)/(2-)"}
+{"set": "heldout-public-5.jsonl", "i": 67, "style": "SERIF", "pass": "x1", "text": "求极限 im(t-3) arctan((4+7t)/(2-0)"}
+{"set": "heldout-public-5.jsonl", "i": 67, "style": "SERIF", "pass": "x2bin", "text": "求极限im(t-3) arctan((4+7t)/(2-0)"}
+{"set": "heldout-public-5.jsonl", "i": 67, "style": "DARK", "pass": "x1", "text": "求极限 im(t-8) arctan((4+70)/(2-0))"}
+{"set": "heldout-public-5.jsonl", "i": 67, "style": "DARK", "pass": "x2bin", "text": "求极限 im(t-8) arctan((4+7t)/2-)"}
+{"set": "heldout-public-5.jsonl", "i": 68, "style": "PLAIN", "pass": "x1", "text": "求极限 im(w-8) arctan(3w^2-9w^4)/4w-w^3)"}
+{"set": "heldout-public-5.jsonl", "i": 68, "style": "PLAIN", "pass": "x2bin", "text": "求极限 Iim(w-8) arctan(3w^2-9w^4)/(4w-w^3))"}
+{"set": "heldout-public-5.jsonl", "i": 68, "style": "SERIF", "pass": "x1", "text": "求极限im(w-3) arctan((3w^2-9w^4)/(4w-w^3))"}
+{"set": "heldout-public-5.jsonl", "i": 68, "style": "SERIF", "pass": "x2bin", "text": "求极限im(w-3)arctan((3w^2-9w^4)/(4w-W^3))"}
+{"set": "heldout-public-5.jsonl", "i": 68, "style": "DARK", "pass": "x1", "text": "求极限 lim(w- 8) arctan((3w^2-9w^4)/(4w-w^3)"}
+{"set": "heldout-public-5.jsonl", "i": 68, "style": "DARK", "pass": "x2bin", "text": "求极限 linm(w-o)arctan(3w^2-9w^4)/(4w-w^3))"}
+{"set": "heldout-public-5.jsonl", "i": 69, "style": "PLAIN", "pass": "x1", "text": "了从0到1,被积函数3(4x+x^4)(10x^2+x^5-2)^6d\nX"}
+{"set": "heldout-public-5.jsonl", "i": 69, "style": "PLAIN", "pass": "x2bin", "text": "了从0到1,被积函数 3(4x+x^4) (10x^2+x^5-2)^6d\nX"}
+{"set": "heldout-public-5.jsonl", "i": 69, "style": "SERIF", "pass": "x1", "text": "「从0到1,被积函数 3(4x+x^4)(10x^2+x^5-2)^6 dk"}
+{"set": "heldout-public-5.jsonl", "i": 69, "style": "SERIF", "pass": "x2bin", "text": "『从O到1,被积函数 3(4x+x^4)(10x^2+x^5-2)^6 dx"}
+{"set": "heldout-public-5.jsonl", "i": 69, "style": "DARK", "pass": "x1", "text": "[从0到1,被积函数3(4x+x^4)(10x^2+x^5-2)^6 dx"}
+{"set": "heldout-public-5.jsonl", "i": 69, "style": "DARK", "pass": "x2bin", "text": "「从0到1,被积函数3(4x+x^4)(10x^2+x^5-2)^6 dx"}
+{"set": "heldout-public-5.jsonl", "i": 70, "style": "PLAIN", "pass": "x1", "text": "了从0到4,被积函数 8cos(2)/sqrt(9-5sin(2t))\ndt"}
+{"set": "heldout-public-5.jsonl", "i": 70, "style": "PLAIN", "pass": "x2bin", "text": "「从0到/4,被积函数 8cos(2t)/sqrt(9-5sin(2t)\ndt"}
+{"set": "heldout-public-5.jsonl", "i": 70, "style": "SERIF", "pass": "x1", "text": "「从0到/4,被积函教 8cos(2t)/sqrt(9-5sin(2t) dt"}
+{"set": "heldout-public-5.jsonl", "i": 70, "style": "SERIF", "pass": "x2bin", "text": "「从0到m/4,被积函教 8cos(2t)/sqrt(9-5sin(2t)) dt"}
+{"set": "heldout-public-5.jsonl", "i": 70, "style": "DARK", "pass": "x1", "text": "[从0到/4,被积函数 8cos(2t)/sqrt(9-5sin (20)) dt"}
+{"set": "heldout-public-5.jsonl", "i": 70, "style": "DARK", "pass": "x2bin", "text": "了从0到/4,被积函数 8cos(2t)/sqrt(9-5sin(2t)) dt"}
+{"set": "heldout-public-5.jsonl", "i": 71, "style": "PLAIN", "pass": "x1", "text": "J从ェ到0,被积函数 sin(z)co0s^3(2) dz"}
+{"set": "heldout-public-5.jsonl", "i": 71, "style": "PLAIN", "pass": "x2bin", "text": "[从n到0,被积函数 sin(z)cos^3(z) dz"}
+{"set": "heldout-public-5.jsonl", "i": 71, "style": "SERIF", "pass": "x1", "text": "「从ェ到0,被积函数 sin(z)c0s^3(2) dz"}
+{"set": "heldout-public-5.jsonl", "i": 71, "style": "SERIF", "pass": "x2bin", "text": "「从元到0,被积數 sin(z)cos^3(2) dz"}
+{"set": "heldout-public-5.jsonl", "i": 71, "style": "DARK", "pass": "x1", "text": "[从ェ到0,彼积函数 sin(z)cos^3(2) dz"}
+{"set": "heldout-public-5.jsonl", "i": 71, "style": "DARK", "pass": "x2bin", "text": "了从n到0,被积函数 sin(z)cos^3(z) dz"}
+{"set": "heldout-public-5.jsonl", "i": 72, "style": "PLAIN", "pass": "x1", "text": "了从1到4,被积函数sqrt(w)e^(1qrt(w^3) dw"}
+{"set": "heldout-public-5.jsonl", "i": 72, "style": "PLAIN", "pass": "x2bin", "text": "了从1到4,被彼积函数 sqrt(w)e^(1-sqrt(w^3) dw"}
+{"set": "heldout-public-5.jsonl", "i": 72, "style": "SERIF", "pass": "x1", "text": "「从1到4,被积函数 sqrt(w)e^(1-sqrtw^3)) dw"}
+{"set": "heldout-public-5.jsonl", "i": 72, "style": "SERIF", "pass": "x2bin", "text": "「从1到4,被积函数 sqrt(w)e^(1-sqrt(w^3)) dw"}
+{"set": "heldout-public-5.jsonl", "i": 72, "style": "DARK", "pass": "x1", "text": "[从1到4,彼枳函数 sqrt(w)e^(1-5qrt(w^3) dw"}
+{"set": "heldout-public-5.jsonl", "i": 72, "style": "DARK", "pass": "x2bin", "text": "了从1到4,被积函数 sqrt(w)e^(1-sqrt(w^3)) dw"}
+{"set": "heldout-public-5.jsonl", "i": 73, "style": "PLAIN", "pass": "x1", "text": "了从4到-1,被积函数5-2y)+7/(5-2y) dy"}
+{"set": "heldout-public-5.jsonl", "i": 73, "style": "PLAIN", "pass": "x2bin", "text": "[从4到-1,被积函数(5-2y)+7/(5-2y) dy"}
+{"set": "heldout-public-5.jsonl", "i": 73, "style": "SERIF", "pass": "x1", "text": "『从4到1,被积國数Y5-2y)+7/(5-2y) dy"}
+{"set": "heldout-public-5.jsonl", "i": 73, "style": "SERIF", "pass": "x2bin", "text": "了从4到-1,被积图数(5-2y)+7/5-2y) dy"}
+{"set": "heldout-public-5.jsonl", "i": 73, "style": "DARK", "pass": "x1", "text": "[从4到-1,被积函数(5-2y)+7/(5-2y) dy"}
+{"set": "heldout-public-5.jsonl", "i": 73, "style": "DARK", "pass": "x2bin", "text": "了从4到-1,被积函数(5-2y)+7/(5-2y) dy"}
+{"set": "heldout-public-5.jsonl", "i": 74, "style": "PLAIN", "pass": "x1", "text": "J从1到2,被积函数x^3+e^((1/4)x) dx"}
+{"set": "heldout-public-5.jsonl", "i": 74, "style": "PLAIN", "pass": "x2bin", "text": "了从1到2,被积函数x^3+e^((1/4)x) dx"}
+{"set": "heldout-public-5.jsonl", "i": 74, "style": "SERIF", "pass": "x1", "text": "「从1到2,被积函数x^3+e^((1/4)x) dx"}
+{"set": "heldout-public-5.jsonl", "i": 74, "style": "SERIF", "pass": "x2bin", "text": "「从1到2,被积函数x^3+e^((1/4)x)dx"}
+{"set": "heldout-public-5.jsonl", "i": 74, "style": "DARK", "pass": "x1", "text": "j从-1到2,彼枳函数x^3+e^((1/4)x) dx"}
+{"set": "heldout-public-5.jsonl", "i": 74, "style": "DARK", "pass": "x2bin", "text": "[从1到2,被积函数x^3+e^(1/4)x) dx"}
+{"set": "heldout-public-5.jsonl", "i": 75, "style": "PLAIN", "pass": "x1", "text": "J从ェ到3n/2,被积函数 6sin(2w)-7cos(w) dw"}
+{"set": "heldout-public-5.jsonl", "i": 75, "style": "PLAIN", "pass": "x2bin", "text": "了从ェ到3n/2,被积函数 6sin(2w)-7cos (w) dw"}
+{"set": "heldout-public-5.jsonl", "i": 75, "style": "SERIF", "pass": "x1", "text": "「从ェ到3r/2,被积积函数 6sin(2w)-7cos(w) dw"}
+{"set": "heldout-public-5.jsonl", "i": 75, "style": "SERIF", "pass": "x2bin", "text": "『从ェ到3n/2,被积函数 6sin(2w)-7cos(w) dw"}
+{"set": "heldout-public-5.jsonl", "i": 75, "style": "DARK", "pass": "x1", "text": "「从n到3n/2,被积函数 6sin(2w)-7cos(w) dw"}
+{"set": "heldout-public-5.jsonl", "i": 75, "style": "DARK", "pass": "x2bin", "text": "「从ェ到3u/2,被积函数6sin(2w)-7cos(w) dw"}
+{"set": "heldout-public-5.jsonl", "i": 76, "style": "PLAIN", "pass": "x1", "text": "了从1到5,被积函数(2x^3+x)/(x^4+x^2+1)/(x^2\n-4) dx"}
+{"set": "heldout-public-5.jsonl", "i": 76, "style": "PLAIN", "pass": "x2bin", "text": "了从1到5,被积函数(2x^3+x)/(x^4+x^2+1)-x/(x^2\n-4) dx"}
+{"set": "heldout-public-5.jsonl", "i": 76, "style": "SERIF", "pass": "x1", "text": "「从1到5,被积函数(2x^3+x/(x^4+xA2+1)-x/(x^2-4)\ndx"}
+{"set": "heldout-public-5.jsonl", "i": 76, "style": "SERIF", "pass": "x2bin", "text": "『从1到5,被积函数(2x^3+x)/(x^4+x^2+1)-x/(x^2-4)\ndx"}
+{"set": "heldout-public-5.jsonl", "i": 76, "style": "DARK", "pass": "x1", "text": "「从1到5,被积函数(2x^3+x)/(x^4+x^2+1)-x/(x^2-4\n) dx"}
+{"set": "heldout-public-5.jsonl", "i": 76, "style": "DARK", "pass": "x2bin", "text": "「从1到5,被积枳函数(2x^3+x)/(K^4+x^2+1)-x/(x^2-4\n) dx"}
+{"set": "heldout-public-5.jsonl", "i": 77, "style": "PLAIN", "pass": "x1", "text": "了从2到0,被积函数tsqrt(3+t^2)+3/(6t-1)^2 dt"}
+{"set": "heldout-public-5.jsonl", "i": 77, "style": "PLAIN", "pass": "x2bin", "text": "[从2到0,被积函数tsqrt(3+t2)+3/(6t-1)2dt"}
+{"set": "heldout-public-5.jsonl", "i": 77, "style": "SERIF", "pass": "x1", "text": "「从2到0,被积函数tsqrt(3+t^2)+3/(6t-1)^2 dt"}
+{"set": "heldout-public-5.jsonl", "i": 77, "style": "SERIF", "pass": "x2bin", "text": "『从2到0,被积函数tsqrt(3+t^2)+3/(6t-1)^2 dt"}
+{"set": "heldout-public-5.jsonl", "i": 77, "style": "DARK", "pass": "x1", "text": "[从2到0,披积函数tsqrt(3+t^2)+3/(6t-1)^2dt"}
+{"set": "heldout-public-5.jsonl", "i": 77, "style": "DARK", "pass": "x2bin", "text": "了从2到0,被积函数tsqrt(3+t^2)+3/(6t-1)2dt"}
+{"set": "heldout-public-5.jsonl", "i": 78, "style": "PLAIN", "pass": "x1", "text": "[从2到1,被积函数(2-2)^3+sn(rz) (3+2cos(z))\nA3 dz"}
+{"set": "heldout-public-5.jsonl", "i": 78, "style": "PLAIN", "pass": "x2bin", "text": "[从2到1,被积函数(2-z)^3+9in(z)(3+2cos(z))\nA3 dz"}
+{"set": "heldout-public-5.jsonl", "i": 78, "style": "SERIF", "pass": "x1", "text": "「从2到1,被积函数數 (2-z)^3+sin(Tz)(3+2cos(T))^3\ndz"}
+{"set": "heldout-public-5.jsonl", "i": 78, "style": "SERIF", "pass": "x2bin", "text": "「从2到1,被积函数 (2-2)3+sin(rz)(3+2cos(z))^3\ndz"}
+{"set": "heldout-public-5.jsonl", "i": 78, "style": "DARK", "pass": "x1", "text": "[从2到1,彼积函数(2-2)^3+sin(z) (3+2cos(z))^3\ndz"}
+{"set": "heldout-public-5.jsonl", "i": 78, "style": "DARK", "pass": "x2bin", "text": "[从2到1,被积函数(2-z)^3+Sin(z) (3+2cos(z))^3\ndz"}

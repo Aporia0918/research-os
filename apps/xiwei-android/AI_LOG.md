@@ -51,6 +51,7 @@
 | V14-9 | 条件依赖图敏感度排序 | `xiwei/engine.py` `sensitivity` | 每个前提的改动过门控，按「结论变或方法失效」比例排序，留一个干扰项；训练模式只亮这些 | `tests/test_engine.py` | 待核验 |
 | V14-10 | 两阶段预计算 | App `SessionViewModel.kt` | 读题核对期间后台先出第一道变式，点「现在核验」直接用 | CI 编译；模拟器测试 | 待核验 |
 | V14-11 | 留出集测试 | `packages/xiwei/sets/heldout-public*.jsonl`、`HELDOUT_REPORT.md`、`xiwei/read.py` / `problem.py` / `solve.py` / `engine.py`，App `androidTest/Sets.kt` | 从公开教材找 275 道新题分四批，每批先冻结再跑；按暴露的问题修读题和求解（希腊字母、任意函数名、实立方根、e^7 上限、πx、积分奇点判发散、端点没定义拒答），下一批新题复测；模拟器跑四批引擎和截图 | `tests/test_engine.py` 新增 9 条；`eval.py`；模拟器 `heldOutSetRunsOnDevice`、`screenshotsOfHeldOutSet` | 待核验（题面由 AI 抄写、大部分答案由 AI 用 SymPy 推导） |
+| V14-12 | 截图读题修复 | `packages/xiwei/xiwei/ocr.py` / `api.py` / `problem.py`、`sets/heldout-public-5.jsonl`、`sets/heldout-code-6.jsonl`、`bench/screenshots.py`、`bench/ocr/`，App `Photo.kt` / `Reader.kt` / `OcrDumpTest.kt` / `PhotoOnDeviceTest.kt` | 先冻结两批新题（79 道数学、20 段代码），再照 275 道旧题的截图补纠偏规则、加「需核对」标记，App 改成每张认两遍比对；去掉没用的逐字置信度；识别乱码让解析器崩溃改成按读不出处理；代码截图照 code-10 补大小写、带点的 i、t= 当 +=、缩进 | `tests/test_engine.py` 新增误认、修补、代码修补测试（共 128 条）；`bench/screenshots.py` 五类统计；模拟器 `PhotoOnDeviceTest` | 待核验（规则和统计由 AI 写，第 5 批新题悄悄读错 3.4%，只在模拟器上测过） |
 
 ## 真实测试输出
 
