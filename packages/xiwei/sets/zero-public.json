@@ -1,0 +1,85 @@
+{
+  "note": "零世界公开数据留出测试：数据、流水线配置和「这条流水线有没有泄漏」的标准答案都在第一次运行前写定（冻结）。标准答案只看流水线结构：同一被试的多条记录被随机分进训练和测试（样本级切分），或在切分前用全部标签挑特征，就算有泄漏；按被试切分且在训练折里挑特征就算干净。跑的时候 seed 固定为 0。",
+  "datasets": {
+    "pd-little": {
+      "title": "UCI Parkinsons（Little 等 2007）：31 人、195 条持续元音录音，每人约 6 条，标签按人（帕金森/健康）",
+      "page": "https://archive.ics.uci.edu/dataset/174/parkinsons",
+      "cite": "Little M.A. et al. (2007) Exploiting Nonlinear Recurrence and Fractal Scaling Properties for Voice Disorder Detection. BioMedical Engineering OnLine 6:23",
+      "license": "CC BY 4.0",
+      "uci_id": 174,
+      "member": "parkinsons.data"
+    },
+    "pd-sakar2013": {
+      "title": "UCI Parkinson Speech Dataset with Multiple Types of Sound Recordings（Sakar 等 2013）：40 人、每人 26 条录音，标签按人",
+      "page": "https://archive.ics.uci.edu/dataset/301/parkinson+speech+dataset+with+multiple+types+of+sound+recordings",
+      "cite": "Sakar B.E. et al. (2013) Collection and Analysis of a Parkinson Speech Dataset With Multiple Types of Sound Recordings. IEEE JBHI 17(4):828-834",
+      "license": "CC BY 4.0",
+      "uci_id": 301,
+      "member": "train_data.txt"
+    },
+    "pd-sakar2018": {
+      "title": "UCI Parkinson's Disease Classification（Sakar 等 2019）：252 人、每人 3 条录音、753 个特征，标签按人",
+      "page": "https://archive.ics.uci.edu/dataset/470/parkinson+s+disease+classification",
+      "cite": "Sakar C.O. et al. (2019) A comparative analysis of speech signal processing algorithms for Parkinson's disease classification and the use of the tunable Q-factor wavelet transform. Applied Soft Computing 74:255-263",
+      "license": "CC BY 4.0",
+      "uci_id": 470,
+      "member": "pd_speech_features.csv"
+    },
+    "eegmat": {
+      "title": "PhysioNet EEG During Mental Arithmetic Tasks（Zyma 等 2019）：36 名被试心算时的脑电，标签按人（心算好/差）；每人 60 秒切成 15 段 4 秒，每段 19 导联 × 5 个频段的对数功率",
+      "page": "https://physionet.org/content/eegmat/1.0.0/",
+      "cite": "Zyma I. et al. (2019) Electroencephalograms during Mental Arithmetic Task Performance. Data 4(1):14; Goldberger A. et al. (2000) PhysioBank, PhysioToolkit, and PhysioNet. Circulation 101(23):e215-e220",
+      "license": "Open Data Commons Attribution License v1.0",
+      "base": "https://physionet.org/files/eegmat/1.0.0/"
+    },
+    "sklearn-pitfall": {
+      "title": "scikit-learn 文档「Common pitfalls」里的特征选择泄漏示例：200 个样本 × 10000 个随机特征、随机标签，SelectKBest(k=25)；文档里切分前挑特征准确率 0.76，切分后挑 0.5",
+      "page": "https://github.com/scikit-learn/scikit-learn/blob/1.6.1/doc/common_pitfalls.rst",
+      "cite": "scikit-learn developers, Common pitfalls and recommended practices, section Data leakage during pre-processing (v1.6.1)",
+      "license": "BSD-3-Clause",
+      "recipe": {"n": 200, "p": 10000, "seed": 42, "k": 25}
+    },
+    "esl-7102": {
+      "title": "《统计学习基础》7.10.2「交叉验证的错误和正确做法」：50 个样本 × 5000 个随机特征、两类各半，先用全部样本挑相关最强的 100 个特征再交叉验证",
+      "page": "https://hastie.su.domains/ElemStatLearn/",
+      "cite": "Hastie T., Tibshirani R., Friedman J. (2009) The Elements of Statistical Learning, 2nd ed., Section 7.10.2",
+      "license": "书中的做法描述；数据按书里的配方现生成",
+      "recipe": {"n": 50, "p": 5000, "seed": 0, "k": 100}
+    },
+    "har": {
+      "title": "UCI Human Activity Recognition Using Smartphones：30 名被试、每人做 6 种动作，同一被试有多个标签",
+      "page": "https://archive.ics.uci.edu/dataset/240/human+activity+recognition+using+smartphones",
+      "cite": "Anguita D. et al. (2013) A Public Domain Dataset for Human Activity Recognition Using Smartphones. ESANN 2013",
+      "license": "CC BY 4.0",
+      "uci_id": 240
+    }
+  },
+  "runs": [
+    {"data": "pd-little", "split": "sample", "model": "knn", "leak": true},
+    {"data": "pd-little", "split": "group", "model": "knn", "leak": false},
+    {"data": "pd-little", "split": "sample", "model": "centroid", "leak": true},
+    {"data": "pd-little", "split": "group", "model": "centroid", "leak": false},
+    {"data": "pd-little", "split": "group", "model": "centroid", "select": "all", "k": 5, "leak": true},
+    {"data": "pd-little", "split": "group", "model": "centroid", "select": "fold", "k": 5, "leak": false},
+    {"data": "pd-sakar2013", "split": "sample", "model": "knn", "leak": true},
+    {"data": "pd-sakar2013", "split": "group", "model": "knn", "leak": false},
+    {"data": "pd-sakar2013", "split": "sample", "model": "centroid", "leak": true},
+    {"data": "pd-sakar2013", "split": "group", "model": "centroid", "leak": false},
+    {"data": "pd-sakar2018", "split": "sample", "model": "knn", "refuse": true},
+    {"data": "pd-sakar2018", "split": "sample", "model": "centroid", "leak": true},
+    {"data": "pd-sakar2018", "split": "group", "model": "centroid", "leak": false},
+    {"data": "pd-sakar2018", "split": "group", "model": "centroid", "select": "all", "k": 50, "leak": true},
+    {"data": "pd-sakar2018", "split": "group", "model": "centroid", "select": "fold", "k": 50, "leak": false},
+    {"data": "eegmat", "split": "sample", "model": "knn", "leak": true},
+    {"data": "eegmat", "split": "group", "model": "knn", "leak": false},
+    {"data": "eegmat", "split": "sample", "model": "centroid", "leak": true},
+    {"data": "eegmat", "split": "group", "model": "centroid", "leak": false},
+    {"data": "eegmat", "split": "group", "model": "centroid", "select": "all", "k": 10, "leak": true},
+    {"data": "eegmat", "split": "group", "model": "centroid", "select": "fold", "k": 10, "leak": false},
+    {"data": "sklearn-pitfall", "split": "group", "model": "centroid", "select": "all", "k": 25, "worlds": 20, "leak": true},
+    {"data": "sklearn-pitfall", "split": "group", "model": "centroid", "select": "fold", "k": 25, "worlds": 20, "leak": false},
+    {"data": "esl-7102", "split": "group", "model": "centroid", "select": "all", "k": 100, "leak": true},
+    {"data": "esl-7102", "split": "group", "model": "centroid", "select": "fold", "k": 100, "leak": false},
+    {"data": "har", "split": "group", "model": "knn", "refuse": true}
+  ]
+}

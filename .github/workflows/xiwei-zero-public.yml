@@ -1,0 +1,33 @@
+# 零世界公开数据测试：从 UCI、PhysioNet 原始出处下载数据，按冻结的 packages/xiwei/sets/zero-public.json 逐条跑。
+# 只手动触发，只出结果文件（artifact），不发布任何东西。
+name: xiwei-zero-public
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  run:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 300
+    defaults:
+      run:
+        working-directory: packages/xiwei
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - name: Run the frozen public leakage cases
+        run: |
+          set -eu
+          python3 -m pip install --quiet numpy
+          python3 bench/zero_public.py sets/zero-public.json out | tee out.log
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        if: always()
+        with:
+          name: xiwei-zero-public
+          path: |
+            packages/xiwei/out/
+            packages/xiwei/out.log
+          if-no-files-found: ignore
+          retention-days: 14

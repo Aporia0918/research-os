@@ -194,11 +194,12 @@ def _auc(score: list[float], y: list[int]) -> float:
 
 
 def _score(d: Data, folds: list[_Fold], label: dict[str, int], model: str, select: str = "none",
-           whole: Stats | None = None) -> float:
-    """在给定的组标签下跑一遍交叉验证，返回合并所有测试折得分后的 AUC。whole 是全部数据按组的统计（select="all" 用）。"""
+           whole: Stats | None = None, k: int = 0) -> float:
+    """在给定的组标签下跑一遍交叉验证，返回合并所有测试折得分后的 AUC。whole 是全部数据按组的统计（select="all" 用）；
+    k 是挑几个特征（0 表示四分之一）。"""
     y = [label[gi] for gi in d.g]
     score = [0.0] * len(y)
-    k = max(2, len(d.x[0]) // 4)
+    k = min(k, len(d.x[0])) if k > 0 else max(2, len(d.x[0]) // 4)
     early = _pick(whole, label, k) if select == "all" and whole else None  # 泄漏写法：切分前就用了全部标签
     for f in folds:
         if model == "knn":
@@ -217,9 +218,11 @@ def _score(d: Data, folds: list[_Fold], label: dict[str, int], model: str, selec
     return _auc(score, y)
 
 
-def audit(d: Data, split: str = "group", model: str = "knn", worlds: int = 100, seed: int = 0, select: str = "none") -> dict:
+def audit(d: Data, split: str = "group", model: str = "knn", worlds: int = 100, seed: int = 0, select: str = "none",
+          k: int = 0) -> dict:
     """真实世界跑一次，零世界跑 worlds 次。split：sample（样本级随机）或 group（按组）；model：knn 或 centroid；
-    select：none / fold / all（见模块说明）。挑特征只配类中心模型：近邻每换一组特征都要重算，手机上跑不动。"""
+    select：none / fold / all（见模块说明），k 是学生流水线里挑的特征个数（0 表示四分之一）。
+    挑特征只配类中心模型：近邻每换一组特征都要重算，手机上跑不动。"""
     if split not in ("sample", "group") or model not in ("knn", "centroid") or select not in SELECTS:
         raise Refuse("切分方式只能是 sample 或 group，模型只能是 knn 或 centroid，挑特征只能是 none、fold 或 all")
     if select != "none" and model == "knn":
@@ -229,21 +232,22 @@ def audit(d: Data, split: str = "group", model: str = "knn", worlds: int = 100, 
     folds = _prepare(d, split, model, seed)
     whole = _stats(_standardize(d.x, list(range(len(d.y)))), list(range(len(d.y))), d.g) if select == "all" else None
     truth = {gi: yi for gi, yi in zip(d.g, d.y, strict=True)}
-    real = _score(d, folds, truth, model, select, whole)
+    real = _score(d, folds, truth, model, select, whole, k)
     r = random.Random(seed + 1)
     groups = d.groups
     labels = [truth[gi] for gi in groups]
     null = []
     for _ in range(worlds):
         r.shuffle(labels)
-        null.append(_score(d, folds, dict(zip(groups, labels, strict=True)), model, select, whole))
+        null.append(_score(d, folds, dict(zip(groups, labels, strict=True)), model, select, whole, k))
     mean = sum(null) / len(null)
     sd = math.sqrt(sum((v - mean) ** 2 for v in null) / len(null))
     p = (1 + sum(v >= real for v in null)) / (worlds + 1)
     verdict = "leak" if mean > LEAK_LINE else "pass" if p < 0.05 else "nosignal"
     return {"ok": True, "verdict": verdict, "real": round(real, 4), "null": [round(v, 4) for v in null],
             "nullMean": round(mean, 4), "nullSd": round(sd, 4), "p": round(p, 4), "worlds": worlds,
-            "split": split, "model": model, "select": select, "samples": len(d.y), "groups": len(groups), "features": len(d.x[0]),
+            "split": split, "model": model, "select": select, "k": k,
+            "samples": len(d.y), "groups": len(groups), "features": len(d.x[0]),
             "classes": list(d.names), "text": explain(verdict, split, select, mean, real, p),
             "badge": badge(verdict, split, model, select, worlds, mean, sd, real, p)}
 
@@ -286,9 +290,10 @@ def main() -> None:
     a.add_argument("--model", default="knn", choices=("knn", "centroid"))
     a.add_argument("--worlds", type=int, default=100)
     a.add_argument("--select", default="none", choices=SELECTS)
+    a.add_argument("--k", type=int, default=0, help="挑几个特征（0 表示四分之一）")
     o = a.parse_args()
     with open(o.csv, encoding="utf-8") as f:
-        r = audit(load(f.read()), o.split, o.model, o.worlds, select=o.select)
+        r = audit(load(f.read()), o.split, o.model, o.worlds, select=o.select, k=o.k)
     print(json.dumps({k: v for k, v in r.items() if k != "null"}, ensure_ascii=False, indent=2))
 
 
