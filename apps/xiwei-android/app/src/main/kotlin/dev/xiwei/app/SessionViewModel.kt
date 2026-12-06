@@ -254,6 +254,7 @@ class SessionViewModel(
         val s = _state.value
         val g = s.round!!
         val v = g.variant!!
+        val mastery = x.ledger.mastery()
         val raw =
             x.engine.call(
                 "grade",
@@ -261,7 +262,7 @@ class SessionViewModel(
                     put("original", g.original!!.problem)
                     put("variant", v.problem)
                     put("answer", answer)
-                    putJsonObject("mastery") { x.ledger.mastery().forEach { (k, p) -> put(k, p) } }
+                    putJsonObject("mastery") { mastery.forEach { (k, p) -> put(k, p) } }
                     put("choices", choices)
                     put("assisted", s.assisted)
                     s.guess?.let { put("predict", it.api) }
