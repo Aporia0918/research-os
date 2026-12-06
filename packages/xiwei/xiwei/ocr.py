@@ -80,12 +80,54 @@ def clean(text: str) -> dict:
 
 
 # 识别文字里这些写法多半是认错了，但规则判断不了原图到底是什么，只能请学生核对。(规则, 说明)
+# 每一条都来自截图读错的实例，只用调参用的那批题的截图，留出的新题不看。
+_INF = r"(?:8|o|O|co|o8|0o)"
+_WORDS = "从到在上被积函数求极限的最大小值解方程组和是为输出结果答案等于这道题"  # 题面本来就有的字
+_APPROACH = re.compile(r"m\s*\([^\W\d_]\s*(?:→|[-一—]+)[^()]*\)")  # lim(x→0+) 这一段：里面的 + - 是左右极限，不算可疑
 _SUSPECTS: tuple[tuple[re.Pattern[str], str], ...] = (
-    (re.compile(r"(?:→|[a-zA-Z]\s*-)\s*-?\s*[8oO]\s*[+-]?\s*\)"), "趋近的地方认成了 8 或字母 o，原图可能是 ∞ 或 0"),
+    (re.compile(r"\(\s*\)|[*/^]\s*\)|[-+]\s*\)|\(\s*[+*/^]|\[\s*[,.]"), "括号里少了东西，可能有字没认出来"),
+    (re.compile(r"(?<=[到从\[,(])\s*(?:[TLM元]|n(?=\s*/))\s*(?=[/,\]到上)x])|\b[Tn]\s*/\s*[a-z\d]|[到从\[,(]\s*/\s*\d|\d\s*[元司可]|\(\s*r\s*/"),
+     "π 可能没认出来（读成了 T、n 或丢了）"),
+    (re.compile(r"(?<![A-Za-z])[a-z]\d|e'\s*\(|[a-z]\s*\*\s*\d"), "字母后面紧跟数字，可能丢了 ^ 或减号"),
+    (re.compile(r"\^\d+(?!d[a-zθ]\b|sin|cos|tan|sec|csc|cot|ln|log|sqrt|e\^)[a-zA-Z]|(?<![A-Za-z])([a-z])\1(?![A-Za-z])"),
+     "两项挨在一起，中间的加号或减号可能丢了"),
+    (re.compile(r"[+\-]\s*\d*2\s*="), "方程里的 z 可能被认成了 2"),
+    (re.compile(rf"(?<=[(\[,^/\d])\s*(?![{_WORDS}])[\u4e00-\u9fff]\s*(?=[)\]^/上x]|\d)"),
+     "式子里混进了汉字，原图这里多半是 π、x 或别的符号"),
+    (re.compile(r"[«»§¥]|[/*+\-]\s*[A-Z]\("), "出现了题目里不该有的符号"),
+    (re.compile(r"在\s*-?[\d.]+\s*,|,\s*-?[\d.]+\s*上"), "区间的方括号没认出来，端点前的负号可能也丢了"),
 )
+_INFINITY = re.compile(rf"(?:→|m\s*\(\s*[^\W\d_]\s*[-一—]+)\s*-?\s*{_INF}\s*[+-]?\s*\)"
+                       rf"|从\s*-?\s*{_INF}\s*到|到\s*-?\s*{_INF}\s*[,;，；]")
 
 
-def suspects(raw: str, others: list[str], low: list[str]) -> list[str]:
-    """要学生对照原图核对的地方。raw 是原图的识别文字，others 是预处理后再识别的文字，low 是没把握的字符。"""
-    out = [why for pattern, why in _SUSPECTS if any(pattern.search(t) for t in (raw, *others))]
+def suspects(raw: str, fixes: list[str], problem: object = None) -> list[str]:
+    """要学生对照原图核对的地方。raw 是识别出的原始文字，fixes 是纠偏时改了什么，problem 是读出的题（没读出为 None）。"""
+    out = ["趋近点或积分上下限读成了 8 或字母 o，原图可能是 ∞"] if _INFINITY.search(raw) else []
+    code = problem is not None and problem.kind == "loop"
+    if not code:
+        body = _APPROACH.sub(" ", raw)
+        out += [why for pattern, why in _SUSPECTS if pattern.search(body)]
+        if "%" in body or ("{" in body and "\\" not in body):
+            out.append("出现了题目里不该有的符号")
+    if "括号不配对，已补齐" in fixes or raw.count("|") % 2:
+        out.append("括号或绝对值竖线不配对，自动补的位置不一定对")
+    if problem is not None:
+        out += _structure(problem)
     return list(dict.fromkeys(out))
+
+
+def _structure(p) -> list[str]:
+    """读出来的题本身有破绽：式子里没有自变量；最值的区间左大右小（多半丢了负号）。"""
+    out = []
+    if p.kind in ("limit", "integral", "extremum") and p.x not in p.function().free_symbols \
+            and not re.fullmatch(r"-?[\d.]+", p.expr.strip()):
+        out.append(f"式子里没有变量 {p.var}，可能把字母认成了数字")
+    if p.kind == "extremum" and p.first("interval"):  # 最值的区间不会左大右小（积分上下限可以倒过来写，不查）
+        try:
+            a, b = (p.value(str(v)) for v in p.first("interval").value)
+            if a.is_comparable and b.is_comparable and a >= b:
+                out.append("区间左端点不比右端点小，可能丢了负号")
+        except (ValueError, TypeError):
+            out.append("区间端点读不懂，可能有字没认出来")
+    return out

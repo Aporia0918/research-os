@@ -337,3 +337,21 @@ def test_while_true_with_break_reads_its_if_as_the_bound():
     r = api_read("s = 0\ni = 0\n\nwhile True:\n    s += i*i + i\n    i += 1\n    if s > 30:\n        break\n\nprint(s)")
     assert r["ok"] and [p["text"] for p in r["premises"]] == ["0", ">", "30"]
     assert api_read("a = 0\nwhile a < 10:\n    a = a + 1\n    print (a)")["ok"]
+
+
+@pytest.mark.parametrize("raw", [
+    "求极限 Iim(x--8) 1/(e^x+1)",            # ∞ 认成 8
+    "求极限 lim(a-0+) (1/a)cos (r/a)",        # π 认成 r
+    "求极限 Iim(x-5) (x2-25)/(x^2+2x-15)",    # ^ 丢了
+    "求fx) = x^2+3在1,4上的最大值",            # 区间括号和负号丢了
+    "求 f(x) = x^2+3 在 [4, 2] 上的最大值",    # 左大右小
+    "求极限 Iim(z-0) (2-1)/(2^2(2+3)",        # z 认成 2，式子里没有 z
+])
+def test_screenshot_misreads_are_flagged(raw):
+    assert api_read(raw, ocr=True)["check"]
+
+
+def test_clean_typed_problems_are_not_flagged():
+    for text in ["求极限 lim(x→3+) (x^2-1)/(x^2-x-6)", "∫ 从 1 到 9，被积函数 sqrt(x)+x^2 dx",
+                 "求 f(x) = x^2 sqrt(4-x^2) 在 [-2, 2] 上的最大值", "for n in range(5, 11):\n    print(n)"]:
+        assert api_read(text, ocr=True)["check"] == []

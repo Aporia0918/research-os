@@ -42,10 +42,10 @@ def api_read(text: str, ocr: bool = False, alts: list | None = None, low: list |
             return {"ok": False, "error": str(e)}
         return {"ok": True, **_view(p), "claim": claim, "methods": methods_of(text), "source": "rules"}
     tries = [_attempt(t) for t in [text, *(alts or [])]]
-    got = [t for t in tries if t["problem"]]
-    keys = [key_of(t["problem"]) for t in got]
-    best = max(got, key=lambda t: keys.count(key_of(t["problem"])), default=tries[0])  # 多数票，平票取原图那次
-    check = suspects(text, [t["raw"] for t in tries[1:]], low or [])
+    keys = [key_of(t["problem"]) for t in tries if t["problem"]]
+    # 多数票；平票时取可疑处少的那次，再平取原图那次
+    best = min(tries, key=lambda t: (-keys.count(key_of(t["problem"])) if t["problem"] else 1, len(t["check"])))
+    check = list(best["check"])
     if len({key_of(t["problem"]) if t["problem"] else None for t in tries}) > 1:
         other = next(t for t in tries if t is not best)
         check.insert(0, f"同一张图识别了 {len(tries)} 遍，读出来的不一样：另一遍读成「{other['draft']}」")
@@ -59,9 +59,11 @@ def api_read(text: str, ocr: bool = False, alts: list | None = None, low: list |
 def _attempt(raw: str) -> dict:
     fixed = clean(raw)
     try:
-        return {"raw": raw, "draft": fixed["text"], "fixes": fixed["fixes"], "problem": read(fixed["text"]), "error": None}
+        problem, error = read(fixed["text"]), None
     except ValueError as e:
-        return {"raw": raw, "draft": fixed["text"], "fixes": fixed["fixes"], "problem": None, "error": str(e)}
+        problem, error = None, str(e)
+    check = suspects(raw, fixed["fixes"], problem and problem[0])
+    return {"raw": raw, "draft": fixed["text"], "fixes": fixed["fixes"], "problem": problem, "error": error, "check": check}
 
 
 def key_of(read_result: tuple) -> str:
