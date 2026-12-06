@@ -164,3 +164,32 @@ data class RuleCheck(
     val support: Support? = null,
     val error: String? = null,
 )
+
+/** 零世界审计徽章：标题加几行复现审计要用的数。 */
+@Serializable
+data class Badge(
+    val title: String,
+    val lines: List<String>,
+)
+
+/** 平行零世界：真实世界的 AUC、各零世界的 AUC、判定（leak / pass / nosignal）。 */
+@Serializable
+data class NullAudit(
+    val ok: Boolean,
+    val verdict: String = "",
+    val real: Double = 0.0,
+    val `null`: List<Double> = emptyList(),
+    val nullMean: Double = 0.0,
+    val nullSd: Double = 0.0,
+    val p: Double = 1.0,
+    val worlds: Int = 0,
+    val split: String = "",
+    val model: String = "",
+    val samples: Int = 0,
+    val groups: Int = 0,
+    val features: Int = 0,
+    val text: String = "",
+    val badge: Badge? = null,
+    val source: String = "",
+    val error: String? = null,
+)

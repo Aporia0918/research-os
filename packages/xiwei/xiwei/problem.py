@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass, replace
+from tokenize import TokenError
 
 import sympy as sp
 from sympy.parsing.sympy_parser import (
@@ -29,7 +30,10 @@ def to_expr(s: str, names: tuple[str, ...] = (), evaluate: bool = True) -> sp.Ex
         s = s.replace(a, b)
     s = re.sub(r"sqrt(\d+)", r"sqrt(\1)", s.replace("−", "-"))
     local = {"e": sp.E, "E": sp.E, **{n: sp.Symbol(n, real=True) for n in names}}
-    return parse_expr(s, local_dict=local, transformations=_T, evaluate=evaluate)
+    try:
+        return parse_expr(s, local_dict=local, transformations=_T, evaluate=evaluate)
+    except (SyntaxError, TokenError):  # 括号缺半边之类：按读不懂处理，交给上层退回或纠偏
+        raise ValueError(f"看不懂这个式子：{s}") from None
 
 
 @dataclass(frozen=True)

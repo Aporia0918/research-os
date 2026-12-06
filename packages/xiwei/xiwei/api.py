@@ -11,6 +11,7 @@ from .diagnose import diagnose, label, options
 from .engine import ROUNDS, STOP_BITS, Variant, explain, generate, key
 from .grade import VERIFIER, parse_answer, same
 from .method import DIFFER, REASON, Method, axes, primary, step
+from .ocr import clean
 from .operators import KC
 from .problem import Problem
 from .read import methods as methods_of
@@ -28,12 +29,15 @@ def _changed(p: Problem, q: Problem) -> str:
     return next(s.id for s, t in zip(p.slots, q.slots, strict=True) if s != t)
 
 
-def api_read(text: str) -> dict:
+def api_read(text: str, ocr: bool = False) -> dict:
+    """读题。ocr=True 表示文字来自截图识别：先按规则纠偏，读不出时把纠偏后的草稿和改动清单交回给学生手改。"""
+    fixed = clean(text) if ocr else {"text": text, "fixes": []}
+    extra = {"draft": fixed["text"], "fixes": fixed["fixes"]} if ocr else {}
     try:
-        p, claim = read(text)
+        p, claim = read(fixed["text"])
     except ValueError as e:
-        return {"ok": False, "error": str(e)}
-    return {"ok": True, **_view(p), "claim": claim, "methods": methods_of(text), "source": "rules"}
+        return {"ok": False, "error": str(e), **extra}
+    return {"ok": True, **_view(p), "claim": claim, "methods": methods_of(fixed["text"]), "source": "rules", **extra}
 
 
 def api_llm_request(text: str, model: str) -> dict:

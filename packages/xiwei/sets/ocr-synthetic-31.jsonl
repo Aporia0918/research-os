@@ -1,0 +1,31 @@
+{"id": "oa01", "text": "求极限 lim\nx→0t\n1x1/x", "given": "1", "ocr": true}
+{"id": "oa02", "text": "求极限 lim（x→0一) 1x1/x", "given": "-1", "ocr": true}
+{"id": "oa03", "text": "这道题 $\\lim_{x \\to 0^+} \\frac{x}{1x1}$ 答案是 1", "given": "1", "ocr": true}
+{"id": "oa04", "text": "求极限 lim（x→1t) 1x-11/(x-1", "given": "1", "ocr": true}
+{"id": "oa05", "text": "求极限 lim\nx→2一\nIx-2I/（x-2", "given": "-1", "ocr": true}
+{"id": "oa06", "text": "求极限 lim（x→0t) sin(x)/1x1", "given": "1", "ocr": true}
+{"id": "oa07", "text": "求极限 lim（x→0一) |sin(x)|/x", "given": "-1", "ocr": true}
+{"id": "oa08", "text": "求极限 lim（x→0t) 1/x", "given": "∞", "ocr": true}
+{"id": "oa09", "text": "求极限 lim\nx→0一\n1/x", "given": "-∞", "ocr": true}
+{"id": "oa10", "text": "求极限 lim（x→0一) e^(1/x", "given": "0", "ocr": true}
+{"id": "oa11", "text": "求极限 lim（x→3t) (x^2-9)/|x-3|", "given": "6", "ocr": true}
+{"id": "oa12", "text": "求极限 lim（x→0t) x*ln(x", "given": "0", "ocr": true}
+{"id": "ob01", "text": "求极限 lim\nx→0\nsin（x)/x", "given": "1", "ocr": true}
+{"id": "ob02", "text": "求极限 lim（x→3) (x^2-9)/(x-3", "given": "6", "ocr": true}
+{"id": "ob03", "text": "求极限 lim（x→∞) (3x^2+1)/(x^2-2", "given": "3", "ocr": true}
+{"id": "ob04", "text": "求极限 lim（x→0) (1-cos(x))/x^2", "given": "1/2", "ocr": true}
+{"id": "ob05", "text": "设 k=2，求极限 lim\nx→∞\nx^k/e^x", "given": "0", "ocr": true}
+{"id": "ob06", "text": "求极限 lim（x→∞) (1+1/x)^x", "given": "e", "ocr": true}
+{"id": "ob07", "text": "设 a=3，求极限 lim（x→0) sin(a*x)/x", "given": "3", "ocr": true}
+{"id": "ob08", "text": "求极限 lim（x→1) (x^3-1)/(x-1", "given": "3", "ocr": true}
+{"id": "oc04", "text": "∫ 从 -1 到 1，被积函数 1x1 dx", "given": "1", "ocr": true}
+{"id": "oc07", "text": "∫ 从 0 到 2，被积函数 1x-11 dx", "given": "1", "ocr": true}
+{"id": "oc09", "text": "∫ 从 0 到 π/2，被积函数 cos（x) dx", "given": "1", "ocr": true}
+{"id": "od01", "text": "求 f（x) = x^2-2x 在 [0, 3] 上的最大值", "given": "3", "ocr": true}
+{"id": "od02", "text": "求 f（x) = x^2-2x 在 [0, 3] 上的最小值", "given": "-1", "ocr": true}
+{"id": "od03", "text": "求 f（x) = x^3-3x 在 [-2, 2] 上的最大值", "given": "2", "ocr": true}
+{"id": "od04", "text": "求 f（x) = x^3-3x 在 [0, 2] 上的最小值", "given": "-2", "ocr": true}
+{"id": "od05", "text": "求 f（x) = 1x-11 在 [0, 3] 上的最大值", "given": "2", "ocr": true}
+{"id": "od06", "text": "求 f（x) = -x^2+4x 在 [0, 5] 上的最大值", "given": "4", "ocr": true}
+{"id": "od07", "text": "求 f（x) = x^2 在 [-1, 2] 上的最大值", "given": "4", "ocr": true}
+{"id": "od08", "text": "求 f（x) = sin(x) 在 [0, π] 上的最大值", "given": "1", "ocr": true}

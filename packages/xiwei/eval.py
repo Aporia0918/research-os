@@ -16,6 +16,7 @@ from xiwei.diagnose import diagnose, errors
 from xiwei.engine import TRIES, candidates, gate, generate
 from xiwei.grade import parse_answer, same
 from xiwei.method import SAME, UNKNOWN, primary, result_axis
+from xiwei.ocr import clean
 from xiwei.read import read
 from xiwei.solve import IllDefined, as_answer, solve
 
@@ -57,8 +58,16 @@ def replay(rows: list[dict]) -> list[dict]:
     return out
 
 
+def _readable(text: str) -> bool:
+    try:
+        read(text)
+        return True
+    except ValueError:
+        return False
+
+
 def run(path: Path) -> dict:
-    n = read_ok = solved = agree = made = 0
+    n = read_ok = solved = agree = made = raw_ok = 0
     located = review = wrong = slips = slip_as_miss = 0
     times: list[float] = []
     gates = [0, 0, 0, 0, 0]  # 过门控的候选按卡住的门控号计数，下标 0 是通过
@@ -72,7 +81,11 @@ def run(path: Path) -> dict:
         row = {"id": item["id"]}
         t0 = time.perf_counter()
         try:
-            p, _ = read(item["text"])
+            if item.get("ocr"):  # 合成的 OCR 脏文字：先记规则读题能不能直接读，再走纠偏
+                raw_ok += _readable(item["text"])
+                p, _ = read(clean(item["text"])["text"])
+            else:
+                p, _ = read(item["text"])
             read_ok += 1
             truth = solve(p)
             solved += 1
@@ -111,7 +124,8 @@ def run(path: Path) -> dict:
         rows.append(row)
     sims = sum(r["variant"]["readings"] for r in rows if r.get("variant"))
     times.sort()
-    return {"set": path.name, "questions": n, "read": read_ok, "solved": solved, "answer_agrees": agree, "variants": made,
+    return {"set": path.name, "questions": n, "read": read_ok,
+            "read_before_cleaning": raw_ok, "solved": solved, "answer_agrees": agree, "variants": made,
             "simulated_misses": sims, "located": located, "review": review, "mislocated": wrong,
             "library_errors": slips, "library_errors_judged_missed": slip_as_miss,
             "candidates": sum(gates), "passed": gates[0], "rejected_by_gate": dict(zip("1234", gates[1:], strict=True)),
@@ -129,7 +143,8 @@ def main(argv: list[str]) -> None:
     paths = [Path(a) for a in argv if a.endswith(".jsonl")] or sorted(SETS.glob("*.jsonl"))
     results = [run(p) for p in paths]
     for r in results:
-        print(f"{r['set']}: 题 {r['questions']}，读出 {r['read']}，答案一致 {r['answer_agrees']}，出变式 {r['variants']}；"
+        raw = f"（纠偏前 {r['read_before_cleaning']}）" if r["set"].startswith("ocr") else ""
+        print(f"{r['set']}: 题 {r['questions']}，读出 {r['read']}{raw}，答案一致 {r['answer_agrees']}，出变式 {r['variants']}；"
               f"模拟漏看 {r['simulated_misses']} 条：定位正确 {r['located']}、待复核 {r['review']}、定位错 {r['mislocated']}；"
               f"错因库答案 {r['library_errors']} 条，误判为漏看 {r['library_errors_judged_missed']}；"
               f"候选 {r['candidates']} 个，过门控 {r['passed']} {r['passed_roles']}，各门控拒发 {r['rejected_by_gate']}；"

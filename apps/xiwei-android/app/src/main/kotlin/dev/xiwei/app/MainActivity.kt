@@ -1,13 +1,19 @@
 package dev.xiwei.app
 
 import android.Manifest
+import android.content.Context
 import android.content.Intent
+import android.graphics.Bitmap
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.provider.OpenableColumns
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -31,8 +37,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.core.content.FileProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.xiwei.app.engine.NullAudit
 import dev.xiwei.app.ui.EntryScreen
 import dev.xiwei.app.ui.EvidenceScreen
 import dev.xiwei.app.ui.GlassBackdrop
@@ -43,7 +52,10 @@ import dev.xiwei.app.ui.RecordScreen
 import dev.xiwei.app.ui.RuleScreen
 import dev.xiwei.app.ui.SettingsScreen
 import dev.xiwei.app.ui.XiweiTheme
+import dev.xiwei.app.ui.ZeroScreen
+import dev.xiwei.app.ui.badgeBitmap
 import dev.xiwei.app.ui.glass
+import java.io.File
 
 class MainActivity : ComponentActivity() {
     private val vm: SessionViewModel by viewModels()
@@ -71,6 +83,12 @@ class MainActivity : ComponentActivity() {
 private fun App(vm: SessionViewModel) {
     val s by vm.state.collectAsStateWithLifecycle()
     val home by vm.home.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    val pickCsv =
+        rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+            uri?.let { readCsv(context, it)?.let { (name, text) -> vm.loadCsv(name, text) } ?: vm.notify("这个文件读不了（超过 2 MB 或不是文本）") }
+        }
+    val share: (NullAudit) -> Unit = { shareBadge(context, it) }
     BackHandler(enabled = s.screen != Screen.HOME) { vm.go(Screen.HOME) }
     Box(Modifier.fillMaxSize()) {
         GlassBackdrop()
@@ -83,18 +101,51 @@ private fun App(vm: SessionViewModel) {
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             when (s.screen) {
-                Screen.HOME -> HomeScreen(home, { vm.importText("") }, vm::openRules, vm::review, vm::open) { vm.go(Screen.SETTINGS) }
+                Screen.HOME ->
+                    HomeScreen(home, { vm.importText("") }, vm::openRules, vm::review, vm::open, { vm.go(Screen.ZERO) }) {
+                        vm.go(Screen.SETTINGS)
+                    }
                 Screen.ENTRY -> EntryScreen(s, vm::edit, vm::parse, vm::verify, vm::save, vm::tapPremise)
                 Screen.PREDICT -> PredictScreen(s, vm::guess, vm::reason, vm::hint, vm::showReference, vm::submit, vm::skip)
                 Screen.EVIDENCE -> EvidenceScreen(s) { vm.go(Screen.RECORD) }
                 Screen.RECORD -> RecordScreen(s, home, vm::nextVariant, vm::openRules) { vm.go(Screen.HOME) }
                 Screen.RULE -> RuleScreen(s, home, vm::editRule, vm::organize, vm::checkRule)
+                Screen.ZERO -> ZeroScreen(s, vm::editZero, { pickCsv.launch(arrayOf("text/*", "application/csv")) }, vm::runZero, share)
                 Screen.SETTINGS -> SettingsScreen(vm.settings, vm::saveSettings)
             }
         }
         s.notice?.let { Notice(it, vm::dismissNotice, Modifier.align(Alignment.BottomCenter)) }
         s.busy?.let { Busy(it) }
     }
+}
+
+/** 导入的 CSV：取文件名和文本，太大就不读（零世界在手机上跑，数据要小）。 */
+private fun readCsv(
+    context: Context,
+    uri: Uri,
+): Pair<String, String>? {
+    val name =
+        context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use {
+            if (it.moveToFirst()) it.getString(0) else null
+        } ?: "数据.csv"
+    val bytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() } ?: return null
+    return if (bytes.size > 2_000_000) null else name to bytes.decodeToString()
+}
+
+/** 徽章画成 PNG，经 FileProvider 交给系统分享（贴进报告、发给同学）。 */
+private fun shareBadge(
+    context: Context,
+    audit: NullAudit,
+) {
+    val file = File(context.cacheDir, "badges").apply { mkdirs() }.resolve("零世界审计徽章.png")
+    file.outputStream().use { badgeBitmap(audit).compress(Bitmap.CompressFormat.PNG, 100, it) }
+    val uri = FileProvider.getUriForFile(context, "${context.packageName}.files", file)
+    val send =
+        Intent(Intent.ACTION_SEND)
+            .setType("image/png")
+            .putExtra(Intent.EXTRA_STREAM, uri)
+            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+    context.startActivity(Intent.createChooser(send, "分享审计徽章"))
 }
 
 @Composable

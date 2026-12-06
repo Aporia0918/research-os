@@ -7,6 +7,7 @@ import dev.xiwei.app.engine.EngineJson
 import dev.xiwei.app.engine.Example
 import dev.xiwei.app.engine.Generated
 import dev.xiwei.app.engine.Graded
+import dev.xiwei.app.engine.NullAudit
 import dev.xiwei.app.engine.Parsed
 import dev.xiwei.app.engine.RuleBody
 import dev.xiwei.app.engine.RuleCheck
@@ -35,7 +36,7 @@ import kotlinx.serialization.json.putJsonArray
 import kotlinx.serialization.json.putJsonObject
 
 /** 一道题的四张卡：入口（只核对题面）→ 预测 → 证据（交了才揭示）→ 记录。另有规则与反例页。 */
-enum class Screen { HOME, ENTRY, PREDICT, EVIDENCE, RECORD, RULE, SETTINGS }
+enum class Screen { HOME, ENTRY, PREDICT, EVIDENCE, RECORD, RULE, ZERO, SETTINGS }
 
 /** 核验：提交前不给对照高亮，先预测。训练：从账本里拿题练，变式和原题并排高亮，可以自己点一处来改。 */
 enum class Mode { VERIFY, TRAIN }
@@ -60,6 +61,18 @@ data class RuleForm(
     val body get() = RuleBody(conditions.toList(), claim, iff)
 }
 
+/** 零世界审计的输入：数据从哪来（内置示例或导入的 CSV）、怎么切分、用什么模型。 */
+data class ZeroForm(
+    val data: String = "demo",
+    val csv: String? = null,
+    val csvName: String? = null,
+    val split: String = "sample",
+    val model: String = "knn",
+) {
+    /** 内置示例：没有真实效应 / 有真实效应（效应量 2）。 */
+    val signal get() = if (data == "demo-signal") 2.0 else 0.0
+}
+
 data class UiState(
     val screen: Screen = Screen.HOME,
     val busy: String? = null,
@@ -81,6 +94,8 @@ data class UiState(
     val template: RuleTemplate? = null,
     val rule: RuleForm = RuleForm(),
     val checked: RuleCheck? = null,
+    val zero: ZeroForm = ZeroForm(),
+    val audit: NullAudit? = null,
 ) {
     val assisted get() = hintLevel > 0 || reference
 }
@@ -112,6 +127,8 @@ class SessionViewModel(
     fun go(screen: Screen) = _state.update { it.copy(screen = screen, notice = null) }
 
     fun dismissNotice() = _state.update { it.copy(notice = null) }
+
+    fun notify(text: String) = _state.update { it.copy(notice = text) }
 
     fun importText(text: String) = _state.update { UiState(screen = Screen.ENTRY, draft = text.trim(), template = it.template) }
 
@@ -361,6 +378,32 @@ class SessionViewModel(
             if (!c.ok) return@work _state.update { it.copy(notice = c.error) }
             x.ledger.saveRule(body.toString(), c.text, raw.toString(), System.currentTimeMillis())
             _state.update { it.copy(checked = c) }
+        }
+
+    // ———————————————————— 平行零世界 ————————————————————
+
+    fun editZero(f: ZeroForm) = _state.update { it.copy(zero = f, audit = null) }
+
+    fun loadCsv(
+        name: String,
+        text: String,
+    ) = editZero(_state.value.zero.copy(data = "csv", csv = text, csvName = name))
+
+    /** 真实标签跑一次，组间置换后的 100 个零世界各跑一次。 */
+    fun runZero() =
+        work("在 100 个零世界里重跑流水线") {
+            val f = _state.value.zero
+            val raw =
+                x.engine.call(
+                    "null",
+                    buildJsonObject {
+                        put("split", f.split)
+                        put("model", f.model)
+                        if (f.data == "csv") put("csv", f.csv) else put("signal", f.signal)
+                    },
+                )
+            val a = EngineJson.decodeFromJsonElement(NullAudit.serializer(), raw)
+            _state.update { if (a.ok) it.copy(audit = a) else it.copy(notice = a.error) }
         }
 
     fun saveSettings(

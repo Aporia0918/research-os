@@ -46,7 +46,7 @@ import java.util.Locale
 private val day = SimpleDateFormat("M 月 d 日", Locale.CHINA)
 
 @Composable
-private fun Title(
+internal fun Title(
     text: String,
     sub: String? = null,
 ) {
@@ -57,7 +57,7 @@ private fun Title(
 }
 
 @Composable
-private fun Muted(text: String) =
+internal fun Muted(text: String) =
     Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
 
 /** 玻璃输入框：容器透明，落在玻璃卡片里。 */
@@ -101,6 +101,7 @@ fun HomeScreen(
     onRules: () -> Unit,
     onReview: (String) -> Unit,
     onOpen: (Question) -> Unit,
+    onZero: () -> Unit,
     onSettings: () -> Unit,
 ) {
     val now = System.currentTimeMillis()
@@ -115,6 +116,7 @@ fun HomeScreen(
     GlassCard {
         Pill("核验一道 AI 讲过的题", onVerify, Modifier.fillMaxWidth(), filled = true)
         Pill("写一条规则，找反例", onRules, Modifier.fillMaxWidth())
+        Pill("科研零世界：查数据泄漏", onZero, Modifier.fillMaxWidth())
         Muted("也可以在 DeepSeek、豆包里选中题目和解答，点「分享 → 析微」")
     }
     if (due.isNotEmpty()) {
@@ -357,7 +359,7 @@ fun EvidenceScreen(
 }
 
 @Composable
-private fun Fact(
+internal fun Fact(
     label: String,
     value: String,
 ) {

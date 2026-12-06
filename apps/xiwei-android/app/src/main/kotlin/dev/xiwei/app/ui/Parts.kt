@@ -233,7 +233,7 @@ fun Steps(at: Int) {
 
 // ———————————————————— 题面 ————————————————————
 
-/** 题面一行：带前提编号的片段画成小玻璃块，color 决定它亮成什么颜色，onTap 非空时可以点。 */
+/** 题面：带前提编号的片段画成小玻璃块，color 决定它亮成什么颜色，onTap 非空时可以点。程序题按换行分成多行。 */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ProblemText(
@@ -241,31 +241,54 @@ fun ProblemText(
     color: (List<String>) -> Color? = { null },
     onTap: ((List<String>) -> Unit)? = null,
 ) {
-    FlowRow(verticalArrangement = Arrangement.spacedBy(6.dp), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-        for (seg in segments.filterNot { it[0].isNullOrEmpty() }) {
-            val text = seg[0]!!
-            val ids = seg.getOrNull(1)?.split(" ").orEmpty()
-            val tint = if (ids.isEmpty()) null else color(ids)
-            val chip = ids.isNotEmpty() && (tint != null || onTap != null)
-            Text(
-                text,
-                style = MaterialTheme.typography.bodyLarge,
-                fontFamily = Prism.Mono,
-                fontWeight = if (tint != null) FontWeight.SemiBold else null,
-                color = tint ?: MaterialTheme.colorScheme.onSurface,
-                modifier =
-                    if (chip) {
-                        Modifier
-                            .background((tint ?: MaterialTheme.colorScheme.onSurface).copy(alpha = 0.10f), RoundedCornerShape(10.dp))
-                            .border(1.dp, (tint ?: MaterialTheme.colorScheme.outline).copy(alpha = 0.5f), RoundedCornerShape(10.dp))
-                            .then(if (onTap != null) Modifier.clickable { onTap(ids) } else Modifier)
-                            .padding(horizontal = 8.dp, vertical = 3.dp)
-                    } else {
-                        Modifier.padding(vertical = 3.dp)
-                    },
-            )
+    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        for (line in lines(segments)) {
+            FlowRow(verticalArrangement = Arrangement.spacedBy(6.dp), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                for ((text, ids) in line) Piece(text, ids, color, onTap)
+            }
         }
     }
+}
+
+/** 片段按 "\n" 切成行，每行是（文字，前提编号）。 */
+private fun lines(segments: List<List<String?>>): List<List<Pair<String, List<String>>>> {
+    val rows = mutableListOf(mutableListOf<Pair<String, List<String>>>())
+    for (seg in segments) {
+        val ids = seg.getOrNull(1)?.split(" ").orEmpty()
+        seg[0].orEmpty().split("\n").forEachIndexed { i, part ->
+            if (i > 0) rows += mutableListOf<Pair<String, List<String>>>()
+            if (part.isNotEmpty()) rows.last() += part to ids
+        }
+    }
+    return rows.filter { it.isNotEmpty() }
+}
+
+@Composable
+private fun Piece(
+    text: String,
+    ids: List<String>,
+    color: (List<String>) -> Color?,
+    onTap: ((List<String>) -> Unit)?,
+) {
+    val tint = if (ids.isEmpty()) null else color(ids)
+    val chip = ids.isNotEmpty() && (tint != null || onTap != null)
+    Text(
+        text,
+        style = MaterialTheme.typography.bodyLarge,
+        fontFamily = Prism.Mono,
+        fontWeight = if (tint != null) FontWeight.SemiBold else null,
+        color = tint ?: MaterialTheme.colorScheme.onSurface,
+        modifier =
+            if (chip) {
+                Modifier
+                    .background((tint ?: MaterialTheme.colorScheme.onSurface).copy(alpha = 0.10f), RoundedCornerShape(10.dp))
+                    .border(1.dp, (tint ?: MaterialTheme.colorScheme.outline).copy(alpha = 0.5f), RoundedCornerShape(10.dp))
+                    .then(if (onTap != null) Modifier.clickable { onTap(ids) } else Modifier)
+                    .padding(horizontal = 8.dp, vertical = 3.dp)
+            } else {
+                Modifier.padding(vertical = 3.dp)
+            },
+    )
 }
 
 /** 棱镜对照：原题一行淡掉，变式一行把被改的那一处亮成激光红。 */
