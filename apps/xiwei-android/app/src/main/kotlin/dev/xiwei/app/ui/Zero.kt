@@ -29,6 +29,7 @@ import dev.xiwei.app.engine.NullAudit
 private val SOURCES = listOf("demo" to "示例：没有真实效应", "demo-signal" to "示例：有真实效应", "csv" to "导入 CSV")
 private val SPLITS = listOf("sample" to "样本级随机切分", "group" to "按被试分组切分")
 private val MODELS = listOf("knn" to "5 近邻", "centroid" to "最近类中心")
+private val SELECTS = listOf("none" to "不挑特征", "fold" to "训练折里挑特征", "all" to "切分前用全部数据挑特征")
 
 fun verdictColor(v: String) =
     when (v) {
@@ -65,8 +66,16 @@ fun ZeroScreen(
             SPLITS.forEach { (k, label) -> Choice(label, f.split == k, { onEdit(f.copy(split = k)) }, Prism.Amber) }
         }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            MODELS.forEach { (k, label) -> Choice(label, f.model == k, { onEdit(f.copy(model = k)) }) }
+            MODELS.forEach { (k, label) ->
+                Choice(label, f.model == k, { onEdit(f.copy(model = k, select = if (k == "knn") "none" else f.select)) })
+            }
         }
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            SELECTS.forEach { (k, label) ->
+                Choice(label, f.select == k, { onEdit(f.copy(select = k, model = if (k == "none") f.model else "centroid")) }, Prism.Amber)
+            }
+        }
+        if (f.select != "none") Muted("挑特征时用最近类中心模型：每个零世界都要重新挑一遍特征，近邻在手机上算不完")
     }
     Pill("跑 100 个零世界", onRun, Modifier.fillMaxWidth(), filled = true, enabled = state.busy == null && (f.data != "csv" || f.csv != null))
     state.audit?.let { a -> Audit(a, f, onEdit, onRun, onShare) }
@@ -92,6 +101,11 @@ private fun Audit(
     if (a.verdict == "leak" && a.split == "sample") {
         Pill("改成按被试分组切分再跑", {
             onEdit(f.copy(split = "group"))
+            onRun()
+        }, Modifier.fillMaxWidth(), filled = true)
+    } else if (a.verdict == "leak" && a.select == "all") {
+        Pill("改成只在训练折里挑特征再跑", {
+            onEdit(f.copy(select = "fold"))
             onRun()
         }, Modifier.fillMaxWidth(), filled = true)
     }

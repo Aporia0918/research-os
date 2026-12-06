@@ -188,6 +188,7 @@ data class NullAudit(
     val worlds: Int = 0,
     val split: String = "",
     val model: String = "",
+    val select: String = "none",
     val samples: Int = 0,
     val groups: Int = 0,
     val features: Int = 0,

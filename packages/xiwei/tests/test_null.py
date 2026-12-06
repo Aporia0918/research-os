@@ -25,6 +25,18 @@ def test_a_real_effect_passes_under_group_split():
     assert r["verdict"] == "pass" and r["real"] > r["nullMean"]
 
 
+def test_feature_selection_before_the_split_leaks_even_under_group_split():
+    """计划书点名的第二种泄漏：切分前用全部数据挑特征。按组切分也救不回来，零世界被抬高；折内挑特征则不误报。"""
+    for s in range(5):
+        assert audit(demo(0.0, s), "group", "centroid", seed=s, select="all")["verdict"] == "leak"
+        assert audit(demo(0.0, s), "group", "centroid", seed=s, select="fold")["nullMean"] <= 0.55
+
+
+def test_feature_selection_needs_the_centroid_model():
+    with pytest.raises(Refuse):
+        audit(demo(0.0), "group", "knn", select="all")
+
+
 def test_null_labels_stay_one_per_group():
     d = demo(0.0, 0)
     r = audit(d, "group", "centroid", worlds=5)

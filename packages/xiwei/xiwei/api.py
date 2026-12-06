@@ -174,11 +174,12 @@ def api_rule(rule: dict, previous: list | None = None) -> dict:
         return {"ok": False, "error": str(e)}
 
 
-def api_null(split: str = "group", model: str = "knn", csv: str | None = None, signal: float = 0.0, worlds: int = 100) -> dict:
-    """平行零世界审计。没给 csv 就用内置的脑电式合成数据（signal 是真实效应量，0 表示没有）。"""
+def api_null(split: str = "group", model: str = "knn", csv: str | None = None, signal: float = 0.0, worlds: int = 100,
+             select: str = "none") -> dict:
+    """平行零世界审计。没给 csv 就用内置的脑电式合成数据（signal 是真实效应量，0 表示没有）。select 见 null.audit。"""
     try:
         data = zero.load(csv) if csv else zero.demo(signal)
-        return {**zero.audit(data, split, model, worlds), "source": "csv" if csv else "demo"}
+        return {**zero.audit(data, split, model, worlds, select=select), "source": "csv" if csv else "demo"}
     except zero.Refuse as e:
         return {"ok": False, "error": str(e)}
 

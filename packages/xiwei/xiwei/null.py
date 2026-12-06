@@ -5,8 +5,11 @@
 零世界里没有真实信号，分数本该在 0.5 附近；均值明显偏高，说明分数里有不来自标签的东西（典型是同一被试的样本
 同时出现在训练和测试里），不管 p 值多少都报泄漏。
 
-为了在手机上跑得动：交叉验证的切分、标准化和近邻都和标签无关，只算一次；每个零世界只重算和标签有关的那一小步。
-只用标准库，不依赖 numpy / scikit-learn。
+除了样本划分，计划书点名的另一种泄漏是特征选择：在切分之前用全部数据（含测试集的标签）挑特征。
+select="all" 模拟这种写法，select="fold" 是正确写法（只在训练折里挑）。零世界里同样每次重新挑，所以泄漏会把零世界也抬高。
+
+为了在手机上跑得动：交叉验证的切分、标准化和近邻都和标签无关，只算一次；每个零世界只重算和标签有关的那一小步
+（挑特征只用每组的特征和与平方和，按组汇总即可）。只用标准库，不依赖 numpy / scikit-learn。
 """
 
 from __future__ import annotations
@@ -21,6 +24,7 @@ FOLDS = 5
 NEIGHBORS = 5
 LEAK_LINE = 0.55  # 二分类 AUC 的零世界均值超过它就报泄漏（v14 2.3 双判据）
 MAX_WORK = 30_000_000  # 近邻要比所有样本对：n²·d 超过它就只让用类中心
+SELECTS = ("none", "fold", "all")  # 不挑特征 / 只在训练折里挑（正确）/ 切分前用全部数据挑（泄漏）
 LABELS = ("label", "y", "标签", "class")
 GROUPS = ("group", "subject", "g", "组", "被试", "group_id", "subject_id")
 
@@ -119,11 +123,39 @@ def _standardize(x: list[list[float]], train: list[int]) -> list[list[float]]:
     return [[(v - mu[j]) / sd[j] for j, v in enumerate(row)] for row in x]
 
 
+Stats = dict[str, tuple[int, list[float], list[float]]]  # 每组：样本数、特征和、特征平方和
+
+
+def _stats(z: list[list[float]], rows: list[int], g: list[str]) -> Stats:
+    out: Stats = {}
+    for i in rows:
+        c, s, q = out.get(g[i], (0, [0.0] * len(z[i]), [0.0] * len(z[i])))
+        out[g[i]] = (c + 1, [a + b for a, b in zip(s, z[i], strict=True)], [a + b * b for a, b in zip(q, z[i], strict=True)])
+    return out
+
+
+def _pick(st: Stats, label: dict[str, int], k: int) -> list[int]:
+    """按标准化均值差挑前 k 个特征：|两类均值之差| / 总标准差。只要每组的和与平方和，零世界里重算很便宜。"""
+    m = len(next(iter(st.values()))[1])
+    n, s, q = [0, 0], [[0.0] * m, [0.0] * m], [0.0] * m
+    for gi, (c, sg, qg) in st.items():
+        y = label[gi]
+        n[y] += c
+        s[y] = [a + b for a, b in zip(s[y], sg, strict=True)]
+        q = [a + b for a, b in zip(q, qg, strict=True)]
+    tot = n[0] + n[1]
+    gap = []
+    for j in range(m):
+        var = q[j] / tot - ((s[0][j] + s[1][j]) / tot) ** 2
+        gap.append(abs(s[1][j] / max(n[1], 1) - s[0][j] / max(n[0], 1)) / math.sqrt(var or 1.0))
+    return sorted(range(m), key=lambda j: -gap[j])[:k]
+
+
 @dataclass(frozen=True)
 class _Fold:
     test: list[int]
     z: list[list[float]]  # 这一折标准化后的整张表
-    sums: dict[str, tuple[int, list[float]]]  # 训练折里每组的样本数和特征和（算类中心用）
+    sums: Stats  # 训练折里每组的样本数、特征和、平方和（算类中心、在折内挑特征用）
     near: list[list[int]]  # 每个测试样本在训练折里的近邻（不看标签）
 
 
@@ -134,10 +166,7 @@ def _prepare(d: Data, split: str, model: str, seed: int) -> list[_Fold]:
         held = set(test)
         train = [i for i in range(len(d.y)) if i not in held]
         z = _standardize(d.x, train)
-        sums: dict[str, tuple[int, list[float]]] = {}
-        for i in train:
-            c, s = sums.get(d.g[i], (0, [0.0] * len(z[i])))
-            sums[d.g[i]] = (c + 1, [a + b for a, b in zip(s, z[i], strict=True)])
+        sums = _stats(z, train, d.g)
         near = []
         if model == "knn":
             for t in test:
@@ -164,61 +193,70 @@ def _auc(score: list[float], y: list[int]) -> float:
     return (sum(rank[i] for i in range(len(y)) if y[i]) - pos * (pos + 1) / 2) / (pos * neg)
 
 
-def _score(d: Data, folds: list[_Fold], label: dict[str, int], model: str) -> float:
-    """在给定的组标签下跑一遍交叉验证，返回合并所有测试折得分后的 AUC。"""
+def _score(d: Data, folds: list[_Fold], label: dict[str, int], model: str, select: str = "none",
+           whole: Stats | None = None) -> float:
+    """在给定的组标签下跑一遍交叉验证，返回合并所有测试折得分后的 AUC。whole 是全部数据按组的统计（select="all" 用）。"""
     y = [label[gi] for gi in d.g]
     score = [0.0] * len(y)
+    k = max(2, len(d.x[0]) // 4)
+    early = _pick(whole, label, k) if select == "all" and whole else None  # 泄漏写法：切分前就用了全部标签
     for f in folds:
         if model == "knn":
             for t, near in zip(f.test, f.near, strict=True):
                 score[t] = sum(y[i] for i in near) / len(near)
             continue
+        cols = early or (_pick(f.sums, label, k) if select == "fold" else range(len(f.z[0])))
         cent = []
         for c in (0, 1):
-            n = sum(cnt for gi, (cnt, _) in f.sums.items() if label[gi] == c)
-            tot = [sum(s[j] for gi, (_, s) in f.sums.items() if label[gi] == c) for j in range(len(f.z[0]))]
-            cent.append([v / n for v in tot] if n else [0.0] * len(tot))
+            n = sum(cnt for gi, (cnt, _, _) in f.sums.items() if label[gi] == c)
+            cent.append([sum(s[j] for gi, (_, s, _) in f.sums.items() if label[gi] == c) / n if n else 0.0 for j in cols])
         for t in f.test:
-            zt = f.z[t]
+            zt = [f.z[t][j] for j in cols]
             score[t] = sum((a - b) ** 2 for a, b in zip(zt, cent[0], strict=True)) - sum(
                 (a - b) ** 2 for a, b in zip(zt, cent[1], strict=True))
     return _auc(score, y)
 
 
-def audit(d: Data, split: str = "group", model: str = "knn", worlds: int = 100, seed: int = 0) -> dict:
-    """真实世界跑一次，零世界跑 worlds 次。split：sample（样本级随机）或 group（按组）；model：knn 或 centroid。"""
-    if split not in ("sample", "group") or model not in ("knn", "centroid"):
-        raise Refuse("切分方式只能是 sample 或 group，模型只能是 knn 或 centroid")
+def audit(d: Data, split: str = "group", model: str = "knn", worlds: int = 100, seed: int = 0, select: str = "none") -> dict:
+    """真实世界跑一次，零世界跑 worlds 次。split：sample（样本级随机）或 group（按组）；model：knn 或 centroid；
+    select：none / fold / all（见模块说明）。挑特征只配类中心模型：近邻每换一组特征都要重算，手机上跑不动。"""
+    if split not in ("sample", "group") or model not in ("knn", "centroid") or select not in SELECTS:
+        raise Refuse("切分方式只能是 sample 或 group，模型只能是 knn 或 centroid，挑特征只能是 none、fold 或 all")
+    if select != "none" and model == "knn":
+        raise Refuse("挑特征的流水线请用类中心模型：近邻模型每个零世界都要重算距离，手机上算不完")
     if model == "knn" and len(d.y) ** 2 * len(d.x[0]) > MAX_WORK:
         raise Refuse("数据太大，手机上算不完近邻；请改用类中心模型，或在电脑上用命令行跑")
     folds = _prepare(d, split, model, seed)
+    whole = _stats(_standardize(d.x, list(range(len(d.y)))), list(range(len(d.y))), d.g) if select == "all" else None
     truth = {gi: yi for gi, yi in zip(d.g, d.y, strict=True)}
-    real = _score(d, folds, truth, model)
+    real = _score(d, folds, truth, model, select, whole)
     r = random.Random(seed + 1)
     groups = d.groups
     labels = [truth[gi] for gi in groups]
     null = []
     for _ in range(worlds):
         r.shuffle(labels)
-        null.append(_score(d, folds, dict(zip(groups, labels, strict=True)), model))
+        null.append(_score(d, folds, dict(zip(groups, labels, strict=True)), model, select, whole))
     mean = sum(null) / len(null)
     sd = math.sqrt(sum((v - mean) ** 2 for v in null) / len(null))
     p = (1 + sum(v >= real for v in null)) / (worlds + 1)
     verdict = "leak" if mean > LEAK_LINE else "pass" if p < 0.05 else "nosignal"
     return {"ok": True, "verdict": verdict, "real": round(real, 4), "null": [round(v, 4) for v in null],
             "nullMean": round(mean, 4), "nullSd": round(sd, 4), "p": round(p, 4), "worlds": worlds,
-            "split": split, "model": model, "samples": len(d.y), "groups": len(groups), "features": len(d.x[0]),
-            "classes": list(d.names), "text": explain(verdict, split, mean, real, p),
-            "badge": badge(verdict, split, model, worlds, mean, sd, real, p)}
+            "split": split, "model": model, "select": select, "samples": len(d.y), "groups": len(groups), "features": len(d.x[0]),
+            "classes": list(d.names), "text": explain(verdict, split, select, mean, real, p),
+            "badge": badge(verdict, split, model, select, worlds, mean, sd, real, p)}
 
 
 SPLIT = {"sample": "样本级随机切分", "group": "按被试分组切分"}
 MODEL = {"knn": "5 近邻", "centroid": "最近类中心"}
+SELECT = {"none": "", "fold": " · 折内挑特征", "all": " · 切分前挑特征"}
 
 
-def explain(verdict: str, split: str, mean: float, real: float, p: float) -> str:
+def explain(verdict: str, split: str, select: str, mean: float, real: float, p: float) -> str:
     if verdict == "leak":
         why = "同一被试的样本同时出现在训练和测试里，模型认的是人，不是标签" if split == "sample" else \
+            "特征是在切分前用全部数据（含测试集标签）挑的，测试集的答案提前漏进了流水线" if select == "all" else \
             "按组切分后零世界仍偏高，检查预处理或特征是否在切分前用到了标签"
         return f"泄漏警报：零世界里标签是打乱的，流水线仍拿到平均 AUC {mean:.2f}（随机应在 0.50 附近）。{why}。"
     if verdict == "pass":
@@ -226,17 +264,19 @@ def explain(verdict: str, split: str, mean: float, real: float, p: float) -> str
     return f"没有泄漏，但真实 AUC {real:.2f} 和零世界分不开（p = {p:.2f}），还不能说模型学到了标签。"
 
 
-def badge(verdict: str, split: str, model: str, worlds: int, mean: float, sd: float, real: float, p: float) -> dict:
+def badge(verdict: str, split: str, model: str, select: str, worlds: int, mean: float, sd: float, real: float,
+          p: float) -> dict:
     """可贴进课程报告的审计徽章：只放复现这次审计需要的数。"""
     title = {"leak": "未通过 · 疑似泄漏", "pass": "通过 · 未见泄漏", "nosignal": "未见泄漏 · 信号不显著"}[verdict]
     return {"title": f"析微零世界审计：{title}", "lines": [
-        f"{SPLIT[split]} · {MODEL[model]} · 零世界 {worlds} 个（组间置换）",
+        f"{SPLIT[split]} · {MODEL[model]}{SELECT[select]} · 零世界 {worlds} 个（组间置换）",
         f"零世界 AUC {mean:.2f} ± {sd:.2f} · 真实 AUC {real:.2f} · p = {p:.3f}",
         f"判据：零世界均值 > {LEAK_LINE} 即报泄漏，不看 p 值"]}
 
 
 def main() -> None:
-    """桌面端：python -m xiwei.null 数据.csv [--split sample|group] [--model knn|centroid] [--worlds 100]。"""
+    """桌面端：python -m xiwei.null 数据.csv [--split sample|group] [--model knn|centroid] [--select none|fold|all]
+    [--worlds 100]。"""
     import argparse
     import json
 
@@ -245,9 +285,10 @@ def main() -> None:
     a.add_argument("--split", default="group", choices=("sample", "group"))
     a.add_argument("--model", default="knn", choices=("knn", "centroid"))
     a.add_argument("--worlds", type=int, default=100)
+    a.add_argument("--select", default="none", choices=SELECTS)
     o = a.parse_args()
     with open(o.csv, encoding="utf-8") as f:
-        r = audit(load(f.read()), o.split, o.model, o.worlds)
+        r = audit(load(f.read()), o.split, o.model, o.worlds, select=o.select)
     print(json.dumps({k: v for k, v in r.items() if k != "null"}, ensure_ascii=False, indent=2))
 
 

@@ -71,6 +71,7 @@ data class ZeroForm(
     val csvName: String? = null,
     val split: String = "sample",
     val model: String = "knn",
+    val select: String = "none",
 ) {
     /** 内置示例：没有真实效应 / 有真实效应（效应量 2）。 */
     val signal get() = if (data == "demo-signal") 2.0 else 0.0
@@ -454,6 +455,7 @@ class SessionViewModel(
                     buildJsonObject {
                         put("split", f.split)
                         put("model", f.model)
+                        put("select", f.select)
                         if (f.data == "csv") put("csv", f.csv) else put("signal", f.signal)
                     },
                 )
