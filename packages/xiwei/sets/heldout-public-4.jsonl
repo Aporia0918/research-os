@@ -1,0 +1,40 @@
+{"id": "hp68-7", "text": "∫ 从 0 到 ∞，被积函数 e^(5-2x) dx", "given": "exp(5)/2", "src": "https://opentext.uleth.ca/apex-video/sec_improper_integration.html", "ex": "APEX 6.8 #7", "answer_from": "derived"}
+{"id": "hp68-8", "text": "∫ 从 1 到 ∞，被积函数 1/x^3 dx", "given": "1/2", "src": "https://opentext.uleth.ca/apex-video/sec_improper_integration.html", "ex": "APEX 6.8 #8", "answer_from": "derived"}
+{"id": "hp68-9", "text": "∫ 从 1 到 ∞，被积函数 x^(-4) dx", "given": "1/3", "src": "https://opentext.uleth.ca/apex-video/sec_improper_integration.html", "ex": "APEX 6.8 #9", "answer_from": "derived"}
+{"id": "hp68-10", "text": "∫ 从 -∞ 到 ∞，被积函数 1/(x^2+9) dx", "given": "pi/3", "src": "https://opentext.uleth.ca/apex-video/sec_improper_integration.html", "ex": "APEX 6.8 #10", "answer_from": "derived"}
+{"id": "hp68-11", "text": "∫ 从 -∞ 到 0，被积函数 2^x dx", "given": "1/log(2)", "src": "https://opentext.uleth.ca/apex-video/sec_improper_integration.html", "ex": "APEX 6.8 #11", "answer_from": "derived"}
+{"id": "hp68-12", "text": "∫ 从 -∞ 到 0，被积函数 0.5^x dx", "given": "发散", "src": "https://opentext.uleth.ca/apex-video/sec_improper_integration.html", "ex": "APEX 6.8 #12", "answer_from": "derived"}
+{"id": "hp68-13", "text": "∫ 从 -∞ 到 ∞，被积函数 x/(x^2+1) dx", "given": "发散", "src": "https://opentext.uleth.ca/apex-video/sec_improper_integration.html", "ex": "APEX 6.8 #13", "answer_from": "derived"}
+{"id": "hp68-14", "text": "∫ 从 3 到 ∞，被积函数 x/(x^2-4) dx", "given": "发散", "src": "https://opentext.uleth.ca/apex-video/sec_improper_integration.html", "ex": "APEX 6.8 #14", "answer_from": "derived"}
+{"id": "hp68-15", "text": "∫ 从 2 到 ∞，被积函数 1/(x-1)^2 dx", "given": "1", "src": "https://opentext.uleth.ca/apex-video/sec_improper_integration.html", "ex": "APEX 6.8 #15", "answer_from": "derived"}
+{"id": "hp68-16", "text": "∫ 从 1 到 2，被积函数 1/(x-1)^2 dx", "given": "发散", "src": "https://opentext.uleth.ca/apex-video/sec_improper_integration.html", "ex": "APEX 6.8 #16", "answer_from": "derived"}
+{"id": "hp68-17", "text": "∫ 从 2 到 ∞，被积函数 1/(x-1) dx", "given": "发散", "src": "https://opentext.uleth.ca/apex-video/sec_improper_integration.html", "ex": "APEX 6.8 #17", "answer_from": "derived"}
+{"id": "hp68-18", "text": "∫ 从 1 到 2，被积函数 1/(x-1) dx", "given": "发散", "src": "https://opentext.uleth.ca/apex-video/sec_improper_integration.html", "ex": "APEX 6.8 #18", "answer_from": "derived"}
+{"id": "hp68-19", "text": "∫ 从 -1 到 1，被积函数 1/x dx", "given": "发散", "src": "https://opentext.uleth.ca/apex-video/sec_improper_integration.html", "ex": "APEX 6.8 #19", "answer_from": "derived"}
+{"id": "hp68-20", "text": "∫ 从 1 到 3，被积函数 1/(x-2) dx", "given": "发散", "src": "https://opentext.uleth.ca/apex-video/sec_improper_integration.html", "ex": "APEX 6.8 #20", "answer_from": "derived"}
+{"id": "hp68-21", "text": "∫ 从 0 到 π，被积函数 sec^2(x) dx", "given": "发散", "src": "https://opentext.uleth.ca/apex-video/sec_improper_integration.html", "ex": "APEX 6.8 #21", "answer_from": "derived"}
+{"id": "hp68-22", "text": "∫ 从 -2 到 1，被积函数 1/sqrt(|x|) dx", "given": "2 + 2*sqrt(2)", "src": "https://opentext.uleth.ca/apex-video/sec_improper_integration.html", "ex": "APEX 6.8 #22", "answer_from": "derived"}
+{"id": "hp68-23", "text": "∫ 从 0 到 ∞，被积函数 x e^(-x) dx", "given": "1", "src": "https://opentext.uleth.ca/apex-video/sec_improper_integration.html", "ex": "APEX 6.8 #23", "answer_from": "derived"}
+{"id": "hp68-24", "text": "∫ 从 0 到 ∞，被积函数 x e^(-x^2) dx", "given": "1/2", "src": "https://opentext.uleth.ca/apex-video/sec_improper_integration.html", "ex": "APEX 6.8 #24", "answer_from": "derived"}
+{"id": "hp68-25", "text": "∫ 从 -∞ 到 ∞，被积函数 x e^(-x^2) dx", "given": "0", "src": "https://opentext.uleth.ca/apex-video/sec_improper_integration.html", "ex": "APEX 6.8 #25", "answer_from": "derived"}
+{"id": "hp68-26", "text": "∫ 从 -∞ 到 ∞，被积函数 1/(e^x+e^(-x)) dx", "given": "pi/2", "src": "https://opentext.uleth.ca/apex-video/sec_improper_integration.html", "ex": "APEX 6.8 #26", "answer_from": "derived"}
+{"id": "hp68-27", "text": "∫ 从 0 到 1，被积函数 x ln(x) dx", "given": "-1/4", "src": "https://opentext.uleth.ca/apex-video/sec_improper_integration.html", "ex": "APEX 6.8 #27", "answer_from": "derived"}
+{"id": "hp68-28", "text": "∫ 从 0 到 1，被积函数 x^2 ln(x) dx", "given": "-1/9", "src": "https://opentext.uleth.ca/apex-video/sec_improper_integration.html", "ex": "APEX 6.8 #28", "answer_from": "derived"}
+{"id": "hp68-29", "text": "∫ 从 1 到 ∞，被积函数 ln(x)/x dx", "given": "发散", "src": "https://opentext.uleth.ca/apex-video/sec_improper_integration.html", "ex": "APEX 6.8 #29", "answer_from": "derived"}
+{"id": "hp68-30", "text": "∫ 从 0 到 1，被积函数 ln(x) dx", "given": "-1", "src": "https://opentext.uleth.ca/apex-video/sec_improper_integration.html", "ex": "APEX 6.8 #30", "answer_from": "derived"}
+{"id": "hp68-31", "text": "∫ 从 1 到 ∞，被积函数 ln(x)/x^2 dx", "given": "1", "src": "https://opentext.uleth.ca/apex-video/sec_improper_integration.html", "ex": "APEX 6.8 #31", "answer_from": "derived"}
+{"id": "hp68-32", "text": "∫ 从 1 到 ∞，被积函数 ln(x)/sqrt(x) dx", "given": "发散", "src": "https://opentext.uleth.ca/apex-video/sec_improper_integration.html", "ex": "APEX 6.8 #32", "answer_from": "derived"}
+{"id": "hp68-33", "text": "∫ 从 0 到 ∞，被积函数 e^(-x) sin(x) dx", "given": "1/2", "src": "https://opentext.uleth.ca/apex-video/sec_improper_integration.html", "ex": "APEX 6.8 #33", "answer_from": "derived"}
+{"id": "hp68-34", "text": "∫ 从 0 到 ∞，被积函数 e^(-x) cos(x) dx", "given": "1/2", "src": "https://opentext.uleth.ca/apex-video/sec_improper_integration.html", "ex": "APEX 6.8 #34", "answer_from": "derived"}
+{"id": "hp78-1", "text": "∫ 从 0 到 ∞，被积函数 (1+2x)e^(-x) dx", "given": "3", "src": "https://tutorial.math.lamar.edu/problems/calcii/ImproperIntegrals.aspx", "ex": "Lamar 7.8 #1", "answer_from": "derived"}
+{"id": "hp78-2", "text": "∫ 从 -∞ 到 0，被积函数 (1+2x)e^(-x) dx", "given": "发散", "src": "https://tutorial.math.lamar.edu/problems/calcii/ImproperIntegrals.aspx", "ex": "Lamar 7.8 #2", "answer_from": "derived"}
+{"id": "hp78-3", "text": "∫ 从 -5 到 1，被积函数 1/(10+2z) dz", "given": "发散", "src": "https://tutorial.math.lamar.edu/problems/calcii/ImproperIntegrals.aspx", "ex": "Lamar 7.8 #3", "answer_from": "derived"}
+{"id": "hp78-4", "text": "∫ 从 1 到 2，被积函数 4w/∛(w^2-4) dw", "given": "-3*3**(2/3)", "src": "https://tutorial.math.lamar.edu/problems/calcii/ImproperIntegrals.aspx", "ex": "Lamar 7.8 #4", "answer_from": "derived"}
+{"id": "hp78-5", "text": "∫ 从 -∞ 到 1，被积函数 sqrt(6-y) dy", "given": "发散", "src": "https://tutorial.math.lamar.edu/problems/calcii/ImproperIntegrals.aspx", "ex": "Lamar 7.8 #5", "answer_from": "derived"}
+{"id": "hp78-6", "text": "∫ 从 2 到 ∞，被积函数 9/(1-3z)^4 dz", "given": "1/125", "src": "https://tutorial.math.lamar.edu/problems/calcii/ImproperIntegrals.aspx", "ex": "Lamar 7.8 #6", "answer_from": "derived"}
+{"id": "hp78-7", "text": "∫ 从 0 到 4，被积函数 x/(x^2-9) dx", "given": "发散", "src": "https://tutorial.math.lamar.edu/problems/calcii/ImproperIntegrals.aspx", "ex": "Lamar 7.8 #7", "answer_from": "derived"}
+{"id": "hp78-8", "text": "∫ 从 -∞ 到 ∞，被积函数 6w^3/(w^4+1)^2 dw", "given": "0", "src": "https://tutorial.math.lamar.edu/problems/calcii/ImproperIntegrals.aspx", "ex": "Lamar 7.8 #8", "answer_from": "derived"}
+{"id": "hp78-9", "text": "∫ 从 1 到 4，被积函数 1/(x^2+x-6) dx", "given": "发散", "src": "https://tutorial.math.lamar.edu/problems/calcii/ImproperIntegrals.aspx", "ex": "Lamar 7.8 #9", "answer_from": "derived"}
+{"id": "hp78-10", "text": "∫ 从 -∞ 到 0，被积函数 e^(1/x)/x^2 dx", "given": "1", "src": "https://tutorial.math.lamar.edu/problems/calcii/ImproperIntegrals.aspx", "ex": "Lamar 7.8 #10", "answer_from": "derived"}
+{"id": "hc4-swc", "text": "# Sum the first 10 integers.\ntotal = 0\nfor number in range(10):\n   total = total + (number + 1)\nprint(total)", "given": "55", "src": "https://opsis.eci.ox.ac.uk/swc-python/12-for-loops/", "ex": "SWC For Loops: Accumulator pattern", "answer_from": "book"}
+{"id": "hc4-rs", "text": "total = 0\nfor x in range(5, 50):\n    if x % 5 == 0:\n        total += x\nprint(total)", "given": "225", "src": "https://runestone.academy/ns/books/published/CS1-Python-Subgoals/for_loop_range.html", "ex": "CS1 Python Subgoals 5.3.1", "answer_from": "derived"}
