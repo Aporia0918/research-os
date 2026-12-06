@@ -1,5 +1,5 @@
 # 零世界公开数据测试：从 UCI、PhysioNet 原始出处下载数据，按冻结的 packages/xiwei/sets/zero-public.json 逐条跑。
-# 只在改这个文件时或手动触发，只出结果文件（artifact），不发布任何东西。
+# 只在改这个文件时或手动触发，只出结果文件（artifact），不发布任何东西。（第 2 次：修数据下载）
 name: xiwei-zero-public
 
 on:

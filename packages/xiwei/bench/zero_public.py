@@ -43,15 +43,17 @@ def uci_zip(uid: int) -> zipfile.ZipFile:
 
 
 def member(z: zipfile.ZipFile, name: str) -> bytes:
+    """压缩包里按文件名找（不分大小写，套着的压缩包也找）。找不到就把包里有什么列出来。"""
     for n in z.namelist():
-        if n.endswith(name):
+        if n.lower().endswith(name.lower()):
             return z.read(n)
-        if n.endswith(".zip"):
+    for n in z.namelist():
+        if n.lower().endswith(".zip"):
             try:
                 return member(zipfile.ZipFile(io.BytesIO(z.read(n))), name)
             except KeyError:
                 continue
-    raise KeyError(name)
+    raise KeyError(f"{name} 不在压缩包里：{z.namelist()[:40]}")
 
 
 def pd_little(spec: dict) -> null.Data:
@@ -151,6 +153,8 @@ def main() -> None:
                 cache[name] = LOAD[name](manifest["datasets"][name])
             except null.Refuse as e:
                 cache[name] = f"拒跑：{e}"
+            except Exception as e:  # 下载或整理数据出错：记下来，接着跑别的
+                cache[name] = f"数据没取到：{type(e).__name__}: {e}"
         data = cache[name]
         t0 = time.perf_counter()
         if isinstance(data, str):
@@ -163,7 +167,9 @@ def main() -> None:
                 got = {"ok": False, "error": f"拒跑：{e}"}
         row = {**run, "seconds": round(time.perf_counter() - t0, 1),
                **({k: got[k] for k in KEEP} if got["ok"] else {"error": got["error"]})}
-        if "refuse" in run:
+        if str(got.get("error", "")).startswith("数据没取到"):
+            row["correct"] = None
+        elif "refuse" in run:
             row["correct"] = not got["ok"]
         else:
             row["correct"] = got["ok"] and (got["verdict"] == "leak") == run["leak"]
