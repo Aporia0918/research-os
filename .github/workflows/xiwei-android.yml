@@ -21,13 +21,13 @@ permissions:
   contents: read
 
 concurrency:
-  group: xiwei-android-${{ github.ref }}-${{ inputs.tests }}
+  group: xiwei-android-${{ github.ref }}-${{ inputs.tests }}-${{ inputs.sets }}
   cancel-in-progress: true
 
 jobs:
   apk:
     runs-on: ubuntu-24.04
-    timeout-minutes: 70
+    timeout-minutes: 180
     defaults:
       run:
         working-directory: apps/xiwei-android
@@ -56,7 +56,7 @@ jobs:
           retention-days: 14
 
       - name: Run the frozen set inside an Android emulator (the app's own engine path, real Chaquopy)
-        timeout-minutes: 55
+        timeout-minutes: 170  # 采数据的点名任务要跑很久；整套测试平时十来分钟
         # x86_64 emulator with KVM on the runner. Prints counts and on-device timings from the XIWEI_EVAL log line.
         run: |
           set -eu
@@ -73,7 +73,8 @@ jobs:
           for _ in $(seq 120); do booted && break; sleep 5; done
           booted || { echo "::error::emulator did not boot"; tail -60 "$RUNNER_TEMP/emulator.log"; exit 1; }
           adb logcat -c && adb logcat -G 32M || true
-          adb logcat -v raw -s XIWEI_DUMP:I > "$RUNNER_TEMP/ocr-dump.txt" &  # OCR raw readings, streamed so nothing is dropped
+          # OCR raw readings: streamed to a file and live into the log (artifacts can be hard to fetch, and a timeout keeps what was read)
+          adb logcat -v raw -s XIWEI_DUMP:I | tee "$RUNNER_TEMP/ocr-dump.txt" | sed -u "s/^/DUMP\t/" &
           only=()
           [ -n "$TESTS" ] && only+=("-Pandroid.testInstrumentationRunnerArguments.class=$TESTS")
           [ -n "$SETS" ] && only+=("-Pandroid.testInstrumentationRunnerArguments.sets=$SETS")
@@ -81,7 +82,6 @@ jobs:
           adb logcat -d -s XIWEI_EVAL:I | tee "$RUNNER_TEMP/on-device.txt"
           mkdir -p "$GITHUB_WORKSPACE/out" && cp "$RUNNER_TEMP/on-device.txt" "$RUNNER_TEMP/ocr-dump.txt" "$GITHUB_WORKSPACE/out/"
           [ -n "$TESTS" ] || grep -q "题 " "$RUNNER_TEMP/on-device.txt"
-          [ -z "$TESTS" ] || sed "s/^/DUMP\t/" "$RUNNER_TEMP/ocr-dump.txt"  # artifacts can be hard to fetch; the raw readings also go to the log
         env:
           TESTS: ${{ inputs.tests }}
           SETS: ${{ inputs.sets }}
