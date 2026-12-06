@@ -77,7 +77,7 @@ jobs:
           only=()
           [ -n "$TESTS" ] && only+=("-Pandroid.testInstrumentationRunnerArguments.class=$TESTS")
           [ -n "$SETS" ] && only+=("-Pandroid.testInstrumentationRunnerArguments.sets=$SETS")
-          "$GRADLE" --no-daemon :app:connectedDebugAndroidTest "${only[@]}" || { adb logcat -d -s XIWEI_EVAL python.stderr AndroidRuntime | tail -80; exit 1; }
+          "$GRADLE" --no-daemon :app:connectedDebugAndroidTest "${only[@]}" || { adb logcat -d -s XIWEI_EVAL python.stderr AndroidRuntime TestRunner | tail -80; grep -h -A30 "<failure" app/build/outputs/androidTest-results/connected/debug/*.xml | head -80; exit 1; }
           adb logcat -d -s XIWEI_EVAL:I | tee "$RUNNER_TEMP/on-device.txt"
           mkdir -p "$GITHUB_WORKSPACE/out" && cp "$RUNNER_TEMP/on-device.txt" "$RUNNER_TEMP/ocr-dump.txt" "$GITHUB_WORKSPACE/out/"
           [ -n "$TESTS" ] || grep -q "题 " "$RUNNER_TEMP/on-device.txt"
