@@ -78,6 +78,7 @@ dependencies {
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.mlkit.text.chinese) // 截图读题：中文识别模型打包进 App，离线跑，图片不出手机
     testImplementation(libs.junit)
+    androidTestImplementation(libs.mlkit.text.latin) // 只在测试里比一比拉丁识别模型，App 不带
     androidTestImplementation(libs.androidx.test.junit)
     androidTestImplementation(libs.androidx.test.runner)
 }

@@ -4,6 +4,15 @@ name: xiwei-android
 
 on:
   workflow_dispatch:
+    inputs:
+      tests:
+        description: "Only run these instrumented test classes (comma separated), e.g. dev.xiwei.app.OcrDumpTest"
+        required: false
+        default: ""
+      sets:
+        description: "Problem sets for OcrDumpTest (comma separated); empty means its default list"
+        required: false
+        default: ""
   push:
     branches: ["claude/**"]
     paths: ["apps/xiwei-android/**", "packages/xiwei/**", ".github/workflows/xiwei-android.yml"]
@@ -63,6 +72,23 @@ jobs:
           booted() { [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ]; }
           for _ in $(seq 120); do booted && break; sleep 5; done
           booted || { echo "::error::emulator did not boot"; tail -60 "$RUNNER_TEMP/emulator.log"; exit 1; }
-          "$GRADLE" --no-daemon :app:connectedDebugAndroidTest || { adb logcat -d -s XIWEI_EVAL python.stderr AndroidRuntime | tail -80; exit 1; }
+          adb logcat -c && adb logcat -G 32M || true
+          adb logcat -v raw -s XIWEI_DUMP:I > "$RUNNER_TEMP/ocr-dump.txt" &  # OCR raw readings, streamed so nothing is dropped
+          only=()
+          [ -n "$TESTS" ] && only+=("-Pandroid.testInstrumentationRunnerArguments.class=$TESTS")
+          [ -n "$SETS" ] && only+=("-Pandroid.testInstrumentationRunnerArguments.sets=$SETS")
+          "$GRADLE" --no-daemon :app:connectedDebugAndroidTest "${only[@]}" || { adb logcat -d -s XIWEI_EVAL python.stderr AndroidRuntime | tail -80; exit 1; }
           adb logcat -d -s XIWEI_EVAL:I | tee "$RUNNER_TEMP/on-device.txt"
-          grep -q "题 " "$RUNNER_TEMP/on-device.txt"
+          mkdir -p "$GITHUB_WORKSPACE/out" && cp "$RUNNER_TEMP/on-device.txt" "$RUNNER_TEMP/ocr-dump.txt" "$GITHUB_WORKSPACE/out/"
+          [ -n "$TESTS" ] || grep -q "题 " "$RUNNER_TEMP/on-device.txt"
+        env:
+          TESTS: ${{ inputs.tests }}
+          SETS: ${{ inputs.sets }}
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        if: always()
+        with:
+          name: xiwei-on-device-logs
+          path: out/
+          if-no-files-found: ignore
+          retention-days: 14
