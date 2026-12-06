@@ -16,8 +16,6 @@ import com.google.mlkit.vision.text.chinese.ChineseTextRecognizerOptions
 import dev.xiwei.app.engine.EngineJson
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.suspendCancellableCoroutine
-import kotlinx.serialization.json.add
-import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -30,7 +28,7 @@ import kotlin.coroutines.resumeWithException
 
 /**
  * 只采数据、不断言：把题面按三种截图样式画出来，按 App 的两遍（原图、放大二值化）交给 ML Kit，
- * 每次识别的原始文字和逐字置信度打进日志（XIWEI_DUMP），给电脑上调纠偏规则用。
+ * 每次识别出的文字（照 App 按位置排好行、还原代码缩进）打进日志（XIWEI_DUMP），给电脑上调纠偏规则、算成绩用。
  */
 @RunWith(AndroidJUnit4::class)
 class OcrDumpTest {
@@ -56,24 +54,7 @@ class OcrDumpTest {
                                     put("i", i)
                                     put("style", style.name)
                                     put("pass", pass)
-                                    put("text", seen.text)
-                                    put(
-                                        "conf",
-                                        buildJsonArray {
-                                            seen.textBlocks
-                                                .flatMap { it.lines }
-                                                .flatMap { it.elements }
-                                                .flatMap { it.symbols }
-                                                .forEach { s ->
-                                                    add(
-                                                        buildJsonArray {
-                                                            add(s.text)
-                                                            add(s.confidence)
-                                                        },
-                                                    )
-                                                }
-                                        },
-                                    )
+                                    put("text", Photo.layout(seen))
                                 }
                             Log.i("XIWEI_DUMP", out.toString())
                         }
