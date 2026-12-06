@@ -293,7 +293,10 @@ def main() -> None:
     a.add_argument("--k", type=int, default=0, help="挑几个特征（0 表示四分之一）")
     o = a.parse_args()
     with open(o.csv, encoding="utf-8") as f:
-        r = audit(load(f.read()), o.split, o.model, o.worlds, select=o.select, k=o.k)
+        try:
+            r = audit(load(f.read()), o.split, o.model, o.worlds, select=o.select, k=o.k)
+        except Refuse as e:  # 拒跑是正常结论，不是程序出错
+            r = {"ok": False, "error": f"拒跑：{e}"}
     print(json.dumps({k: v for k, v in r.items() if k != "null"}, ensure_ascii=False, indent=2))
 
 

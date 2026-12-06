@@ -200,6 +200,7 @@ def main() -> None:
         print(json.dumps(row, ensure_ascii=False), flush=True)
     body = json.dumps({"downloads": SEEN, "results": results}, ensure_ascii=False, indent=1)
     (out / "zero-public-results.json").write_text(body)
+    print(json.dumps({"downloads": SEEN}, ensure_ascii=False), flush=True)  # 下载地址和 sha256 也进日志，方便核对出处
 
 
 if __name__ == "__main__":
