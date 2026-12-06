@@ -4,28 +4,62 @@ import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import dev.xiwei.app.engine.EngineJson
+import dev.xiwei.app.engine.Example
 import dev.xiwei.app.engine.Generated
 import dev.xiwei.app.engine.Graded
 import dev.xiwei.app.engine.Parsed
+import dev.xiwei.app.engine.RuleBody
+import dev.xiwei.app.engine.RuleCheck
+import dev.xiwei.app.engine.RuleTemplate
+import dev.xiwei.app.ledger.Attempt
+import dev.xiwei.app.ledger.Evidence
 import dev.xiwei.app.ledger.PremiseState
 import dev.xiwei.app.ledger.Question
+import dev.xiwei.app.ledger.RuleVersion
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.add
 import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.encodeToJsonElement
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
 import kotlinx.serialization.json.putJsonObject
 
-enum class Screen { HOME, IMPORT, WALL, DEFUSE, RESULT, SETTINGS }
+/** 一道题的四张卡：入口（只核对题面）→ 预测 → 证据（交了才揭示）→ 记录。另有规则与反例页。 */
+enum class Screen { HOME, ENTRY, PREDICT, EVIDENCE, RECORD, RULE, SETTINGS }
 
-/** 一轮破幻：读题 → 找承重墙 → 拆弹（锁住原解析独立作答）→ 盲区定位。一轮最多出 ROUNDS 道变式（引擎决定何时停）。 */
+/** 核验：提交前不给对照高亮，先预测。训练：从账本里拿题练，变式和原题并排高亮，可以自己点一处来改。 */
+enum class Mode { VERIFY, TRAIN }
+
+/** 「结论会变吗」的预测；UNSURE 照样能交，只是不算预测。 */
+enum class Guess(
+    val api: String,
+    val label: String,
+) {
+    CHANGE("change", "会变"),
+    SAME("same", "不变"),
+    UNSURE("unsure", "不确定"),
+}
+
+/** 规则表单：学生的原话，加上（大模型整理或自己在模板里选的）条件、结论、方向。 */
+data class RuleForm(
+    val words: String = "",
+    val conditions: Set<String> = emptySet(),
+    val claim: String = "zero",
+    val iff: Boolean = false,
+) {
+    val body get() = RuleBody(conditions.toList(), claim, iff)
+}
+
 data class UiState(
     val screen: Screen = Screen.HOME,
     val busy: String? = null,
@@ -33,22 +67,33 @@ data class UiState(
     val draft: String = "",
     val parsed: Parsed? = null,
     val questionId: Long = 0,
+    val mode: Mode = Mode.VERIFY,
     val notWalls: Set<String> = emptySet(),
     val round: Generated? = null,
     val asked: Int = 0,
     val exclude: List<String> = emptyList(),
-    val hinted: Boolean = false,
+    val guess: Guess? = null,
+    val reason: String? = null,
+    val hintLevel: Int = 0,
+    val reference: Boolean = false,
     val graded: Graded? = null,
-    val masteryBefore: Double? = null,
     val after: PremiseState? = null,
-)
+    val template: RuleTemplate? = null,
+    val rule: RuleForm = RuleForm(),
+    val checked: RuleCheck? = null,
+) {
+    val assisted get() = hintLevel > 0 || reference
+}
 
 data class Home(
     val premises: List<PremiseState> = emptyList(),
     val questions: List<Question> = emptyList(),
-    val assisted: Int = 0,
+    val evidence: List<Evidence> = emptyList(),
+    val rules: List<RuleVersion> = emptyList(),
 ) {
     val mastery get() = premises.associate { it.kc to it.mastery }
+
+    fun evidenceOf(kc: String) = evidence.firstOrNull { it.kc == kc }
 }
 
 class SessionViewModel(
@@ -59,7 +104,7 @@ class SessionViewModel(
     val state: StateFlow<UiState> = _state.asStateFlow()
 
     val home: StateFlow<Home> =
-        combine(x.ledger.premises, x.ledger.questions, x.ledger.assistedCount, ::Home)
+        combine(x.ledger.premises, x.ledger.questions, x.ledger.evidence, x.ledger.rules, ::Home)
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), Home())
 
     val settings get() = x.settings
@@ -68,9 +113,9 @@ class SessionViewModel(
 
     fun dismissNotice() = _state.update { it.copy(notice = null) }
 
-    fun importText(text: String) = _state.update { UiState(screen = Screen.IMPORT, draft = text.trim()) }
+    fun importText(text: String) = _state.update { UiState(screen = Screen.ENTRY, draft = text.trim(), template = it.template) }
 
-    fun edit(text: String) = _state.update { it.copy(draft = text) }
+    fun edit(text: String) = _state.update { it.copy(draft = text, parsed = null) }
 
     private fun work(
         label: String,
@@ -83,29 +128,69 @@ class SessionViewModel(
         }
     }
 
+    // ———————————————————— ① 入口：只核对题面 ————————————————————
+
     fun parse() =
-        work("读题中：拆出表达式、前提和解法") {
-            val text = _state.value.draft
-            val raw = x.reader.parse(text)
+        work("读题中：拆出表达式和前提") {
+            val raw = x.reader.parse(_state.value.draft)
             val parsed = EngineJson.decodeFromJsonElement(Parsed.serializer(), raw)
             if (!parsed.ok) {
                 _state.update { it.copy(notice = parsed.error ?: "认不出题目，请改写一下题面") }
                 return@work
             }
-            val id = x.ledger.remember(text, raw.toString(), parsed.premises.map { it.kc }, System.currentTimeMillis())
-            _state.update { UiState(screen = Screen.WALL, parsed = parsed, questionId = id, draft = text) }
+            _state.update { it.copy(parsed = parsed, questionId = 0) }
         }
 
-    /** 打开账本里的一道题：用存下的读题结果，重新找承重墙、出新变式。 */
-    fun open(q: Question) {
-        val parsed = EngineJson.decodeFromString(Parsed.serializer(), q.parsedJson)
-        _state.update { UiState(screen = Screen.WALL, parsed = parsed, questionId = q.id, draft = q.text) }
+    private suspend fun remember(): Long {
+        val s = _state.value
+        val p = s.parsed!!
+        if (s.questionId != 0L) return s.questionId
+        val raw = EngineJson.encodeToJsonElement(Parsed.serializer(), p).toString()
+        val id = x.ledger.remember(s.draft, raw, p.premises.map { it.kc }, System.currentTimeMillis())
+        _state.update { it.copy(questionId = id) }
+        return id
     }
 
-    /** 复测按前提排期：取含这个前提的最近一道题。 */
+    /** 先保存：题面进账本，之后在账本里练。 */
+    fun save() =
+        work("存进账本") {
+            remember()
+            _state.update { it.copy(screen = Screen.HOME, notice = "已存进账本，有空时点它来练") }
+        }
+
+    /** 现在核验：引擎挑一处改，出第一张预测卡。 */
+    fun verify() =
+        work("符号引擎在出变式、过四道门控") {
+            remember()
+            next(generate(null), stopNotice = null)
+        }
+
+    /** 打开账本里的一道题进训练：用存下的读题结果。 */
+    fun open(q: Question) {
+        val parsed = EngineJson.decodeFromString(Parsed.serializer(), q.parsedJson)
+        _state.update {
+            UiState(screen = Screen.ENTRY, mode = Mode.TRAIN, parsed = parsed, questionId = q.id, draft = q.text, template = it.template)
+        }
+    }
+
+    /** 复测按前提排期：取含这个前提的最近一道题，按核验走（先预测）。 */
     fun review(kc: String) =
         work("取出账本里的题") {
-            x.ledger.latestWith(kc)?.let(::open) ?: _state.update { it.copy(notice = "账本里没有含「$kc」的题") }
+            val q = x.ledger.latestWith(kc) ?: return@work _state.update { it.copy(notice = "账本里没有含「$kc」的题") }
+            open(q)
+            _state.update { it.copy(mode = Mode.VERIFY) }
+            next(generate(null), stopNotice = null)
+        }
+
+    /** 训练里学生点一处前提：只改这一处。改了答案和方法都不变就不出题，告诉他换一处。 */
+    fun tapPremise(ids: List<String>) =
+        work("符号引擎在验算这一处") {
+            val g = generate(ids)
+            if (g.ok && g.wall == false) {
+                _state.update { it.copy(notWalls = it.notWalls + ids, notice = "改这一处答案和方法都不变，换一处试试") }
+            } else {
+                next(g, stopNotice = null)
+            }
         }
 
     private suspend fun generate(slots: List<String>?): Generated {
@@ -128,70 +213,86 @@ class SessionViewModel(
         return EngineJson.decodeFromJsonElement(Generated.serializer(), raw)
     }
 
-    /** 第 1 关：学生点一块积木。引擎只在这几处出题，四重门控全过才算承重墙。 */
-    fun tapWall(ids: List<String>) =
-        work("符号引擎在验算这块积木") {
-            val g = generate(ids)
-            when {
-                !g.ok -> _state.update { it.copy(notice = g.error) }
-                g.wall == false ->
-                    _state.update {
-                        it.copy(notWalls = it.notWalls + ids, notice = "这块不是承重墙：改了它答案不变，再找找")
-                    }
-                else -> startDefuse(g)
-            }
+    private fun next(
+        g: Generated,
+        stopNotice: String?,
+    ) = _state.update {
+        when {
+            !g.ok -> it.copy(notice = g.error)
+            g.variant == null -> it.copy(screen = Screen.HOME, notice = stopNotice ?: g.error ?: "这道题先不出变式，已记进账本")
+            else ->
+                it.copy(
+                    screen = Screen.PREDICT,
+                    round = g,
+                    guess = null,
+                    reason = null,
+                    hintLevel = 0,
+                    reference = false,
+                    graded = null,
+                    after = null,
+                )
         }
+    }
 
-    /** 找不到时让引擎按信息增益挑一处。 */
-    fun letEngineChoose() =
-        work("引擎在挑最能暴露盲区的一处") {
-            val g = generate(null)
-            if (!g.ok || g.variant == null) {
-                _state.update { it.copy(notice = g.error ?: "这道题先不出变式，已记进账本") }
-            } else {
-                startDefuse(g)
-            }
-        }
+    // ———————————————————— ② 预测卡 ————————————————————
 
-    private fun startDefuse(g: Generated) =
-        _state.update {
-            it.copy(screen = Screen.DEFUSE, round = g, hinted = false, graded = null, notice = null)
-        }
+    fun guess(g: Guess) = _state.update { it.copy(guess = g) }
 
-    fun hint() = _state.update { it.copy(hinted = true) }
+    fun reason(step: String?) = _state.update { it.copy(reason = step) }
 
-    /** 第 2 关交卷：choices > 0 表示点的是选项（猜中率按 1/选项数算）。 */
+    /** 三级提示：变化位置 → 相关规则 → 完整解释。看了任何一级，这题就记成辅助作答。 */
+    fun hint() = _state.update { it.copy(hintLevel = (it.hintLevel + 1).coerceAtMost(it.round?.variant?.hints?.size ?: 0)) }
+
+    /** 核验模式下翻开原题对照：这次作答标成「带参照」，单独计数。 */
+    fun showReference() = _state.update { it.copy(reference = true) }
+
+    /** 交卷（answer 为空且没预测「不变」就是跳过）。choices > 0 表示点的是选项，猜中率按 1/选项数算。 */
     fun submit(
         answer: String,
         choices: Int,
     ) = work("Math-Verify 判分中") {
         val s = _state.value
-        val v = s.round!!.variant!!
-        val before = x.ledger.mastery()
+        val g = s.round!!
+        val v = g.variant!!
         val raw =
             x.engine.call(
                 "grade",
                 buildJsonObject {
-                    put("original", s.round.original!!.problem)
+                    put("original", g.original!!.problem)
                     put("variant", v.problem)
                     put("answer", answer)
-                    putJsonObject("mastery") { before.forEach { (k, p) -> put(k, p) } }
+                    putJsonObject("mastery") { x.ledger.mastery().forEach { (k, p) -> put(k, p) } }
                     put("choices", choices)
-                    put("assisted", s.hinted)
+                    put("assisted", s.assisted)
+                    s.guess?.let { put("predict", it.api) }
+                    s.reason?.let { put("reason", it) }
+                    putJsonArray("methods") { s.parsed!!.methods.forEach { add(it) } }
                 },
             )
-        val g = EngineJson.decodeFromJsonElement(Graded.serializer(), raw)
-        if (!g.ok || g.verdict == "unparsed") {
-            _state.update { it.copy(notice = g.error ?: "没读懂这个答案，换个写法（如 -1、1/2、不存在、∞）") }
+        val r = EngineJson.decodeFromJsonElement(Graded.serializer(), raw)
+        if (!r.ok || r.verdict == "unparsed") {
+            _state.update { it.copy(notice = r.error ?: "没读懂这个答案，换个写法（如 -1、1/2、不存在、∞）") }
             return@work
         }
-        val kc = v.kc!!
-        val after = x.ledger.record(s.questionId, kc, g.verdict, g.correct, s.hinted, g.mastery, System.currentTimeMillis())
+        val attempt =
+            Attempt(
+                questionId = s.questionId,
+                kc = v.kc!!,
+                at = System.currentTimeMillis(),
+                verdict = r.verdict,
+                correct = r.correct,
+                assisted = s.assisted,
+                masteryAfter = 0.0,
+                hintLevel = s.hintLevel,
+                reference = s.reference,
+                predicted = r.predicted,
+                role = r.role,
+            )
+        val after = x.ledger.record(attempt, r.mastery)
         _state.update {
             it.copy(
-                screen = Screen.RESULT,
-                graded = g,
-                masteryBefore = before[kc] ?: 0.3,
+                screen = Screen.EVIDENCE,
+                graded = r,
                 after = after,
                 asked = it.asked + 1,
                 exclude = it.exclude + listOfNotNull(v.key),
@@ -199,14 +300,66 @@ class SessionViewModel(
         }
     }
 
+    /** 跳过：不预测、不作答，只记一笔，不判对错。 */
+    fun skip() {
+        _state.update { it.copy(guess = null, reason = null) }
+        submit("", 0)
+    }
+
     fun nextVariant() =
         work("出下一道变式") {
-            val g = generate(null)
-            if (!g.ok || g.stop || g.variant == null) {
-                _state.update { it.copy(screen = Screen.HOME, notice = "这一轮够了：再出题也看不出新东西，按复测时间再来") }
-            } else {
-                startDefuse(g)
+            next(generate(null), stopNotice = "这一轮够了：再出题也看不出新东西，按复测时间再来")
+        }
+
+    // ———————————————————— 规则与反例 ————————————————————
+
+    fun openRules() =
+        work("取规则模板") {
+            val t = _state.value.template ?: template()
+            _state.update { it.copy(screen = Screen.RULE, template = t, notice = null) }
+        }
+
+    private suspend fun template() =
+        EngineJson.decodeFromJsonElement(RuleTemplate.serializer(), x.engine.call("rule_template", JsonObject(emptyMap())))
+
+    fun editRule(f: RuleForm) = _state.update { it.copy(rule = f, checked = null) }
+
+    /** 大模型把学生的话整理成条件和结论，填进模板；学生核对后自己点确认。 */
+    fun organize() =
+        work("AI 在整理你的话（不判断对错）") {
+            val d = x.reader.rule(_state.value.rule.words)
+            val body = d.rule
+            if (!d.ok || body == null) return@work _state.update { it.copy(notice = d.error) }
+            _state.update {
+                it.copy(
+                    rule = it.rule.copy(conditions = body.conditions.toSet(), claim = body.then, iff = body.iff),
+                    checked = null,
+                    notice = "整理好了，核对一下条件和结论，没问题再找反例",
+                )
             }
+        }
+
+    /** 学生确认后检查这一版：找最短反例，把之前各版找到的反例全部回归一遍，查条件是不是空的。每版都存。 */
+    fun checkRule() =
+        work("在有界函数族里找最短反例") {
+            val body = EngineJson.encodeToJsonElement(RuleBody.serializer(), _state.value.rule.body)
+            val previous =
+                x.ledger.rules
+                    .first()
+                    .mapNotNull { EngineJson.decodeFromString(RuleCheck.serializer(), it.resultJson).counterexample }
+                    .distinctBy { Triple(it.f, it.a, it.b) }
+            val raw =
+                x.engine.call(
+                    "rule",
+                    buildJsonObject {
+                        put("rule", body)
+                        put("previous", JsonArray(previous.map { EngineJson.encodeToJsonElement(Example.serializer(), it) }))
+                    },
+                )
+            val c = EngineJson.decodeFromJsonElement(RuleCheck.serializer(), raw)
+            if (!c.ok) return@work _state.update { it.copy(notice = c.error) }
+            x.ledger.saveRule(body.toString(), c.text, raw.toString(), System.currentTimeMillis())
+            _state.update { it.copy(checked = c) }
         }
 
     fun saveSettings(

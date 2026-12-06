@@ -20,10 +20,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -33,14 +33,17 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import dev.xiwei.app.ui.DefuseScreen
+import dev.xiwei.app.ui.EntryScreen
+import dev.xiwei.app.ui.EvidenceScreen
+import dev.xiwei.app.ui.GlassBackdrop
 import dev.xiwei.app.ui.HomeScreen
-import dev.xiwei.app.ui.ImportScreen
-import dev.xiwei.app.ui.Prism
-import dev.xiwei.app.ui.ResultScreen
+import dev.xiwei.app.ui.LocalGlass
+import dev.xiwei.app.ui.PredictScreen
+import dev.xiwei.app.ui.RecordScreen
+import dev.xiwei.app.ui.RuleScreen
 import dev.xiwei.app.ui.SettingsScreen
-import dev.xiwei.app.ui.WallScreen
 import dev.xiwei.app.ui.XiweiTheme
+import dev.xiwei.app.ui.glass
 
 class MainActivity : ComponentActivity() {
     private val vm: SessionViewModel by viewModels()
@@ -58,7 +61,7 @@ class MainActivity : ComponentActivity() {
         receive(intent)
     }
 
-    /** 别的 App 分享过来的文字直接进读题页。 */
+    /** 别的 App 分享过来的文字直接进入口卡。 */
     private fun receive(intent: Intent?) {
         if (intent?.action == Intent.ACTION_SEND) intent.getStringExtra(Intent.EXTRA_TEXT)?.let(vm::importText)
     }
@@ -69,17 +72,23 @@ private fun App(vm: SessionViewModel) {
     val s by vm.state.collectAsStateWithLifecycle()
     val home by vm.home.collectAsStateWithLifecycle()
     BackHandler(enabled = s.screen != Screen.HOME) { vm.go(Screen.HOME) }
-    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+    Box(Modifier.fillMaxSize()) {
+        GlassBackdrop()
         Column(
-            Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(20.dp),
+            Modifier
+                .fillMaxSize()
+                .safeDrawingPadding()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 20.dp, vertical = 16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             when (s.screen) {
-                Screen.HOME -> HomeScreen(home, { vm.importText("") }, vm::review, vm::open) { vm.go(Screen.SETTINGS) }
-                Screen.IMPORT -> ImportScreen(s, vm::edit, vm::parse)
-                Screen.WALL -> WallScreen(s, vm::tapWall, vm::letEngineChoose)
-                Screen.DEFUSE -> DefuseScreen(s, vm::hint, vm::submit)
-                Screen.RESULT -> ResultScreen(s, vm::nextVariant) { vm.go(Screen.HOME) }
+                Screen.HOME -> HomeScreen(home, { vm.importText("") }, vm::openRules, vm::review, vm::open) { vm.go(Screen.SETTINGS) }
+                Screen.ENTRY -> EntryScreen(s, vm::edit, vm::parse, vm::verify, vm::save, vm::tapPremise)
+                Screen.PREDICT -> PredictScreen(s, vm::guess, vm::reason, vm::hint, vm::showReference, vm::submit, vm::skip)
+                Screen.EVIDENCE -> EvidenceScreen(s) { vm.go(Screen.RECORD) }
+                Screen.RECORD -> RecordScreen(s, home, vm::nextVariant, vm::openRules) { vm.go(Screen.HOME) }
+                Screen.RULE -> RuleScreen(s, home, vm::editRule, vm::organize, vm::checkRule)
                 Screen.SETTINGS -> SettingsScreen(vm.settings, vm::saveSettings)
             }
         }
@@ -94,31 +103,37 @@ private fun Notice(
     onDismiss: () -> Unit,
     modifier: Modifier,
 ) {
-    Surface(
-        color = MaterialTheme.colorScheme.inverseSurface,
-        shape = MaterialTheme.shapes.medium,
-        modifier = modifier.safeDrawingPadding().padding(16.dp).fillMaxWidth(),
+    Row(
+        modifier
+            .safeDrawingPadding()
+            .padding(16.dp)
+            .fillMaxWidth()
+            .glass(LocalGlass.current, RoundedCornerShape(24.dp), elevation = 16.dp)
+            .padding(start = 18.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Row(Modifier.padding(start = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(text, color = MaterialTheme.colorScheme.inverseOnSurface, modifier = Modifier.weight(1f))
-            TextButton(onClick = onDismiss) { Text("知道了", color = Prism.Amber) }
-        }
+        Text(text, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f).padding(vertical = 14.dp))
+        TextButton(onClick = onDismiss) { Text("知道了") }
     }
 }
 
-/** 引擎在算时盖一层，告诉学生它在干什么（SymPy 首次导入要几秒）。 */
+/** 引擎在算时盖一层磨砂，告诉学生它在干什么（SymPy 首次导入要几秒）。 */
 @Composable
 private fun Busy(label: String) {
     Box(
         Modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background.copy(alpha = 0.8f))
+            .background(MaterialTheme.colorScheme.background.copy(alpha = 0.55f))
             // 挡住下面的按钮，免得算到一半又点一次
             .pointerInput(Unit) {},
         contentAlignment = Alignment.Center,
     ) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            CircularProgressIndicator(color = Prism.Amber, modifier = Modifier.size(40.dp))
+        Column(
+            Modifier.padding(40.dp).glass(LocalGlass.current, RoundedCornerShape(28.dp), elevation = 20.dp).padding(28.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            CircularProgressIndicator(color = MaterialTheme.colorScheme.onSurface, strokeWidth = 3.dp, modifier = Modifier.size(36.dp))
             Text(label, style = MaterialTheme.typography.bodyLarge)
         }
     }

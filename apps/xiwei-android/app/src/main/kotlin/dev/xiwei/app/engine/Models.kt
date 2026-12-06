@@ -1,5 +1,6 @@
 package dev.xiwei.app.engine
 
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
@@ -42,6 +43,24 @@ data class Parsed(
     val llmError: String? = null,
 )
 
+/** 原方法的一条适用前提；变式上 ok 为 false 的就是不再成立的那一步。 */
+@Serializable
+data class MethodStep(
+    val id: String,
+    val text: String,
+    val ok: Boolean = true,
+)
+
+@Serializable
+data class Method(
+    val name: String,
+    val steps: List<MethodStep> = emptyList(),
+)
+
+/**
+ * 原题或变式。变式的 role：differ（结论变了）、reason（同答异理：答案不变但原方法有一步失效）、
+ * invariant（不变量对照：答案和方法都不变）。hints 是三级提示：变化位置 → 相关规则 → 完整解释。
+ */
 @Serializable
 data class Side(
     val problem: JsonObject,
@@ -53,6 +72,9 @@ data class Side(
     val kc: String? = null,
     val explain: String? = null,
     val options: List<Answer> = emptyList(),
+    val role: String? = null,
+    val method: Method? = null,
+    val hints: List<String> = emptyList(),
 )
 
 @Serializable
@@ -78,5 +100,67 @@ data class Graded(
     val missed: List<String> = emptyList(),
     val errors: List<String> = emptyList(),
     val why: List<String> = emptyList(),
+    val role: String? = null,
+    val predicted: Boolean? = null,
+    val reasonRight: Boolean? = null,
+    val broken: List<String> = emptyList(),
+    val error: String? = null,
+)
+
+/** 规则模板：可选的条件和结论（键 → 学生读得懂的说法）。 */
+@Serializable
+data class RuleTemplate(
+    val ok: Boolean,
+    val atoms: Map<String, String> = emptyMap(),
+    val claims: Map<String, String> = emptyMap(),
+)
+
+/** 大模型把学生的话整理成的规则草稿；学生确认前不拿去找反例。 */
+@Serializable
+data class RuleDraft(
+    val ok: Boolean,
+    val rule: RuleBody? = null,
+    val text: String? = null,
+    val error: String? = null,
+)
+
+@Serializable
+data class RuleBody(
+    @SerialName("if") val conditions: List<String>,
+    val then: String,
+    val iff: Boolean = false,
+)
+
+@Serializable
+data class Example(
+    val f: String,
+    val a: Int,
+    val b: Int,
+    val text: String,
+    val breaks: String? = null,
+    val value: String? = null,
+    val why: String? = null,
+    val fix: List<String> = emptyList(),
+    val still: Boolean? = null,
+)
+
+@Serializable
+data class Support(
+    val count: Int,
+    val enough: Boolean,
+    val trivial: Boolean,
+)
+
+/** 一版规则的检查结果：最短反例（没有就是 null）、查了多少、有没有查完、旧反例回归、条件是不是空的。 */
+@Serializable
+data class RuleCheck(
+    val ok: Boolean,
+    val text: String = "",
+    val counterexample: Example? = null,
+    val searched: Int = 0,
+    val complete: Boolean = false,
+    val family: String = "",
+    val regression: List<Example> = emptyList(),
+    val support: Support? = null,
     val error: String? = null,
 )

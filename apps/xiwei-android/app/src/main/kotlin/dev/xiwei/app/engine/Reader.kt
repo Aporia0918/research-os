@@ -13,36 +13,19 @@ import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 
 /**
- * 读题：有钥匙时让大模型按严格 JSON Schema 拆成 Q = <E, C, S>（请求体和校验都由引擎给），否则用规则读题。
- * 大模型超时、回的结构不合格，都退回规则读题；规则也读不出时页面让用户改写题面。钥匙只存在这台手机上。
+ * 大模型只做理解和整理：读题时按严格 JSON Schema 拆成 Q = <E, C, S>，写规则时把学生的话整理成「条件 ⇒ 结论」。
+ * 请求体和回包校验都由引擎给；没钥匙、超时、结构不合格都有退路。钥匙只存在这台手机上。
  */
 class Reader(
     private val engine: Engine,
     private val settings: Settings,
 ) {
     suspend fun parse(text: String): JsonObject {
-        val key = settings.llmKey
-        if (key.isBlank()) return engine.call("read", buildJsonObject { put("text", text) })
-        val body =
-            engine.call(
-                "llm_request",
-                buildJsonObject {
-                    put("text", text)
-                    put("model", settings.llmModel)
-                },
-            )["body"]!!
+        val read = suspend { engine.call("read", buildJsonObject { put("text", text) }) }
+        if (settings.llmKey.isBlank()) return read()
         val content =
-            runCatching {
-                withContext(Dispatchers.IO) {
-                    val reply =
-                        Json.parseToJsonElement(
-                            Http.post("${settings.llmBase.trimEnd('/')}/chat/completions", body.toString(), key),
-                        )
-                    reply.jsonObject["choices"]!!.jsonArray[0].jsonObject["message"]!!.jsonObject["content"]!!.jsonPrimitive.content
-                }
-            }.getOrElse { e ->
-                val fallback = engine.call("read", buildJsonObject { put("text", text) })
-                return JsonObject(fallback + ("llmError" to JsonPrimitive(e.message ?: e.javaClass.simpleName)))
+            runCatching { chat("llm_request", buildJsonObject { put("text", text) }) }.getOrElse { e ->
+                return JsonObject(read() + ("llmError" to JsonPrimitive(e.message ?: e.javaClass.simpleName)))
             }
         return engine.call(
             "llm_result",
@@ -51,5 +34,30 @@ class Reader(
                 put("content", content)
             },
         )
+    }
+
+    /** 学生的话 → 规则草稿。没钥匙或没整理成，页面就让学生在模板里自己选。 */
+    suspend fun rule(words: String): RuleDraft {
+        if (settings.llmKey.isBlank()) return RuleDraft(false, error = "没填大模型钥匙，请在下面的模板里自己选")
+        val content =
+            runCatching { chat("rule_request", buildJsonObject { put("words", words) }) }
+                .getOrElse { e -> return RuleDraft(false, error = "大模型这次没连上（${e.message}），请在模板里自己选") }
+        val raw = engine.call("rule_result", buildJsonObject { put("content", content) })
+        return EngineJson.decodeFromJsonElement(RuleDraft.serializer(), raw)
+    }
+
+    /** 引擎给请求体（带上模型名），发到 OpenAI 兼容接口，取回第一条回答的文本。 */
+    private suspend fun chat(
+        request: String,
+        args: JsonObject,
+    ): String {
+        val body = engine.call(request, JsonObject(args + ("model" to JsonPrimitive(settings.llmModel))))["body"]!!
+        return withContext(Dispatchers.IO) {
+            val reply =
+                Json.parseToJsonElement(
+                    Http.post("${settings.llmBase.trimEnd('/')}/chat/completions", body.toString(), settings.llmKey),
+                )
+            reply.jsonObject["choices"]!!.jsonArray[0].jsonObject["message"]!!.jsonObject["content"]!!.jsonPrimitive.content
+        }
     }
 }

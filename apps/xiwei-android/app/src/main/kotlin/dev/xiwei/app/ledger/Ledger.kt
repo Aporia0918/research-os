@@ -1,6 +1,7 @@
 package dev.xiwei.app.ledger
 
 import android.content.Context
+import androidx.room.ColumnInfo
 import androidx.room.Dao
 import androidx.room.Database
 import androidx.room.Entity
@@ -12,7 +13,9 @@ import androidx.room.Query
 import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.room.Upsert
+import androidx.room.migration.Migration
 import androidx.room.withTransaction
+import androidx.sqlite.db.SupportSQLiteDatabase
 import dev.xiwei.core.Fsrs
 import dev.xiwei.core.Seal
 import kotlinx.coroutines.flow.Flow
@@ -46,7 +49,10 @@ data class PremiseState(
     val seal get() = Seal.State(streak, lastSuccess, sealed)
 }
 
-/** 每次作答一条，封印审计用：看过提示的作答也记，但标成辅助事件。 */
+/**
+ * 每次作答一条，审计用：hintLevel 是看到第几级提示（0 = 没看），reference 是开着原题作答（带参照），
+ * 两者有一个就是辅助事件，单独计数、不抬掌握度。predicted 是「结论变不变」预测得对不对（没预测为空）。
+ */
 @Entity
 data class Attempt(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
@@ -57,6 +63,31 @@ data class Attempt(
     val correct: Boolean,
     val assisted: Boolean,
     val masteryAfter: Double,
+    @ColumnInfo(defaultValue = "0") val hintLevel: Int = 0,
+    @ColumnInfo(defaultValue = "0") val reference: Boolean = false,
+    val predicted: Boolean? = null,
+    val role: String? = null,
+)
+
+/** 一个前提的分层证据：不报没校准过的掌握度百分比，只数这几种作答各有几次。 */
+data class Evidence(
+    val kc: String,
+    val solo: Int,
+    val helped: Int,
+    val wrong: Int,
+    val skipped: Int,
+    val predictedRight: Int,
+    val predictions: Int,
+)
+
+/** 学生的一版规则和它的检查结果。每一版都留着，修复时把之前各版的反例全部回归一遍。 */
+@Entity
+data class RuleVersion(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val at: Long,
+    val ruleJson: String,
+    val text: String,
+    val resultJson: String,
 )
 
 @Dao
@@ -88,16 +119,46 @@ interface LedgerDao {
     @Insert
     suspend fun log(a: Attempt)
 
-    @Query("SELECT COUNT(*) FROM Attempt WHERE assisted")
-    fun assistedCount(): Flow<Int>
+    @Query(
+        """SELECT kc,
+           COALESCE(SUM(correct AND NOT assisted), 0) AS solo,
+           COALESCE(SUM(assisted AND verdict != 'skipped'), 0) AS helped,
+           COALESCE(SUM(NOT correct AND NOT assisted AND verdict != 'skipped'), 0) AS wrong,
+           COALESCE(SUM(verdict = 'skipped'), 0) AS skipped,
+           COALESCE(SUM(predicted = 1), 0) AS predictedRight,
+           COUNT(predicted) AS predictions
+           FROM Attempt GROUP BY kc""",
+    )
+    fun evidence(): Flow<List<Evidence>>
+
+    @Insert
+    suspend fun saveRule(r: RuleVersion)
+
+    @Query("SELECT * FROM RuleVersion ORDER BY at")
+    fun rules(): Flow<List<RuleVersion>>
 }
 
-@Database(entities = [Question::class, PremiseState::class, Attempt::class], version = 1, exportSchema = false)
+@Database(entities = [Question::class, PremiseState::class, Attempt::class, RuleVersion::class], version = 2, exportSchema = false)
 abstract class LedgerDb : RoomDatabase() {
     abstract fun dao(): LedgerDao
 
     companion object {
-        fun open(context: Context) = Room.databaseBuilder(context, LedgerDb::class.java, "ledger.db").build()
+        /** v1 → v2：作答加审计字段（提示级数、带参照、预测、角色），新增规则版本表。旧账本原样保留。 */
+        private val V2 =
+            object : Migration(1, 2) {
+                override fun migrate(db: SupportSQLiteDatabase) {
+                    db.execSQL("ALTER TABLE Attempt ADD COLUMN hintLevel INTEGER NOT NULL DEFAULT 0")
+                    db.execSQL("ALTER TABLE Attempt ADD COLUMN reference INTEGER NOT NULL DEFAULT 0")
+                    db.execSQL("ALTER TABLE Attempt ADD COLUMN predicted INTEGER")
+                    db.execSQL("ALTER TABLE Attempt ADD COLUMN role TEXT")
+                    db.execSQL(
+                        "CREATE TABLE IF NOT EXISTS `RuleVersion` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                            "`at` INTEGER NOT NULL, `ruleJson` TEXT NOT NULL, `text` TEXT NOT NULL, `resultJson` TEXT NOT NULL)",
+                    )
+                }
+            }
+
+        fun open(context: Context) = Room.databaseBuilder(context, LedgerDb::class.java, "ledger.db").addMigrations(V2).build()
     }
 }
 
@@ -107,13 +168,21 @@ class Ledger(
     private val dao = db.dao()
     val questions = dao.questions()
     val premises = dao.premises()
-    val assistedCount = dao.assistedCount()
+    val evidence = dao.evidence()
+    val rules = dao.rules()
 
     suspend fun mastery(): Map<String, Double> = dao.premisesNow().associate { it.kc to it.mastery }
 
     suspend fun dueCount(now: Long) = dao.dueCount(now)
 
     suspend fun latestWith(kc: String) = dao.latestWith(kc)
+
+    suspend fun saveRule(
+        ruleJson: String,
+        text: String,
+        resultJson: String,
+        now: Long,
+    ) = dao.saveRule(RuleVersion(at = now, ruleJson = ruleJson, text = text, resultJson = resultJson))
 
     /** 记一道题；题面去掉空白后取 SHA-256 去重，已有就返回原来那笔的编号。 */
     suspend fun remember(
@@ -136,44 +205,50 @@ class Ledger(
 
     /**
      * 一次作答落账（一个事务）：引擎算好的掌握度写回；被考的前提再走 FSRS 排期和封印判据。
-     * 看过提示的作答掌握度引擎已经不动，FSRS 记作「没记起来」（Again），封印状态不变。
+     * 辅助作答（看了提示或带参照）掌握度引擎已经不动，FSRS 记作「没记起来」（Again），封印状态不变。
+     * 跳过的只记一笔，不排期也不碰封印。
      */
     suspend fun record(
-        questionId: Long,
-        kc: String,
-        verdict: String,
-        correct: Boolean,
-        assisted: Boolean,
+        a: Attempt,
         mastery: Map<String, Double>,
-        now: Long,
     ): PremiseState =
         db.withTransaction {
             val old = dao.premisesNow().associateBy { it.kc }
             val updated =
                 mastery.map { (k, p) -> (old[k] ?: PremiseState(k, p)).copy(mastery = p) }.associateBy { it.kc }.toMutableMap()
-            val tested = updated[kc] ?: old[kc] ?: PremiseState(kc, mastery[kc] ?: 0.3)
-            val rating = if (correct && !assisted) Fsrs.Rating.GOOD else Fsrs.Rating.AGAIN
-            val outcome =
-                when {
-                    assisted -> Seal.Outcome.ASSISTED
-                    correct -> Seal.Outcome.SUCCESS
-                    else -> Seal.Outcome.FAILURE
-                }
-            val card = Fsrs.review(tested.card, rating, now)
-            val seal = Seal.next(tested.seal, outcome, tested.mastery, now)
-            val next =
-                tested.copy(
-                    stability = card.stability,
-                    difficulty = card.difficulty,
-                    lastReview = card.lastReviewMillis,
-                    due = card.dueMillis,
-                    streak = seal.streak,
-                    lastSuccess = seal.lastSuccessMillis,
-                    sealed = seal.sealed,
-                )
-            updated[kc] = next
+            val tested = updated[a.kc] ?: old[a.kc] ?: PremiseState(a.kc, mastery[a.kc] ?: 0.3)
+            val next = if (a.verdict == SKIPPED) tested else review(tested, a)
+            updated[a.kc] = next
             dao.save(updated.values.toList())
-            dao.log(Attempt(0, questionId, kc, now, verdict, correct, assisted, next.mastery))
+            dao.log(a.copy(masteryAfter = next.mastery))
             next
         }
+
+    private fun review(
+        s: PremiseState,
+        a: Attempt,
+    ): PremiseState {
+        val rating = if (a.correct && !a.assisted) Fsrs.Rating.GOOD else Fsrs.Rating.AGAIN
+        val outcome =
+            when {
+                a.assisted -> Seal.Outcome.ASSISTED
+                a.correct -> Seal.Outcome.SUCCESS
+                else -> Seal.Outcome.FAILURE
+            }
+        val card = Fsrs.review(s.card, rating, a.at)
+        val seal = Seal.next(s.seal, outcome, s.mastery, a.at)
+        return s.copy(
+            stability = card.stability,
+            difficulty = card.difficulty,
+            lastReview = card.lastReviewMillis,
+            due = card.dueMillis,
+            streak = seal.streak,
+            lastSuccess = seal.lastSuccessMillis,
+            sealed = seal.sealed,
+        )
+    }
+
+    companion object {
+        const val SKIPPED = "skipped"
+    }
 }

@@ -64,7 +64,7 @@ def api_generate(problem: dict, mastery: dict | None = None, methods: list | Non
         r = generate(p, mastery, methods, exclude, slots, invariant=not slots and asked == ROUNDS - 1)
     except (ValueError, IllDefined) as e:
         return {"ok": False, "error": f"这道题求解器算不出来（{e}），先手动出题或只复做原题"}
-    out = {"ok": True, "original": {**_view(p), "answer": r.original.to_json(), "method": r.method and r.method.name},
+    out = {"ok": True, "original": {**_view(p), "answer": r.original.to_json(), "method": _method(r.method)},
            "tried": r.tried}
     if claim:
         out["aiDisagrees"] = not same(parse_answer(claim, p.kind), r.original)
@@ -81,15 +81,14 @@ def api_generate(problem: dict, mastery: dict | None = None, methods: list | Non
     return {**out, "stop": False, **({"wall": True} if slots else {}), "variant": {
         **_view(q), "answer": v.answer.to_json(), "changed": sid, "key": key(v.change), "op": v.change.op.code,
         "kc": v.change.kc, "bits": round(v.bits, 3), "explain": explain(p, q, sid), "role": v.role,
-        "method": _method(r.method, v), "hints": _hints(p, r.original, r.method, v),
+        "method": _method(r.method, v.axes.broken) if v.axes.method != "unknown" else None,
+        "hints": _hints(p, r.original, r.method, v),
         "options": [a.to_json() for a in options(q, p, v.answer)]}}
 
 
-def _method(m: Method | None, v: Variant) -> dict | None:
-    """原方法在变式上逐条复查的结果，预测卡上「原来的做法哪一步不成立了」就从这里出选项。"""
-    if m is None or v.axes.method == "unknown":
-        return None
-    return {"name": m.name, "steps": [{"id": s.id, "text": s.text, "ok": s.id not in v.axes.broken} for s in m.steps]}
+def _method(m: Method | None, broken: tuple[str, ...] = ()) -> dict | None:
+    """原方法和它的适用前提；变式上逐条复查过的标出哪步不成立。预测卡上「哪一步不成立了」就从这里出选项。"""
+    return m and {"name": m.name, "steps": [{"id": s.id, "text": s.text, "ok": s.id not in broken} for s in m.steps]}
 
 
 def _hints(p: Problem, original, m: Method | None, v: Variant) -> list[str]:
@@ -113,7 +112,8 @@ def api_grade(original: dict, variant: dict, answer: str = "", mastery: dict | N
     """判对错、反推漏看前提，再对这道题看得出的所有知识成分做联合更新。choices>0 是选择题（猜中率取 1/选项数）。
 
     predict 是提交前的预测：change（结论会变）、same（不变，答案就照原题）、unsure 或空（跳过）。
-    同答异理题光答对数不算对，reason 还得指出原方法里不再成立的那一步。什么都没答就记跳过，不判对错。
+    同答异理题光答对数不算对，reason 还得指出原方法里不再成立的那一步（"none" 表示学生认为每步都还成立）。
+    什么都没答就记跳过，不判对错。
     AI 帮助隔离（计划书 2.2 核心算法二）：assisted 表示用了提示或开着原解答，这次只记辅助事件，掌握度一律不动。
     """
     p, q = Problem.from_json(original), Problem.from_json(variant)
@@ -135,11 +135,16 @@ def api_grade(original: dict, variant: dict, answer: str = "", mastery: dict | N
     predicted = None if predict not in ("change", "same") else (predict == "change") == (ax.result == DIFFER)
     return {"ok": True, **d, "correct": d["verdict"] == "correct", "assisted": assisted, "truth": truth.to_json(),
             "verifier": VERIFIER, "role": ax.role, "predicted": predicted,
-            "reasonRight": None if reason is None or m is None else reason in ax.broken,
+            "reasonRight": None if reason is None or m is None else reason in ax.broken if ax.broken else reason == "none",
             "broken": [step(m, b).text for b in ax.broken] if m else [],
             "mastery": {k: round(v, 4) for k, v in after.items()},
             "mastered": sorted(k for k, v in after.items() if v >= bkt.MASTERED),
             "missed": [explain(p, q, s) if s == sid else label(q, s) for s in d["slots"]]}
+
+
+def api_rule_template() -> dict:
+    """规则模板：学生不用大模型时直接在这些条件和结论里挑。"""
+    return {"ok": True, "atoms": rules.ATOMS, "claims": rules.CLAIMS}
 
 
 def api_rule_request(words: str, model: str) -> dict:
@@ -165,7 +170,8 @@ def api_rule(rule: dict, previous: list | None = None) -> dict:
 
 
 CALLS = {"read": api_read, "llm_request": api_llm_request, "llm_result": api_llm_result, "generate": api_generate,
-         "grade": api_grade, "rule_request": api_rule_request, "rule_result": api_rule_result, "rule": api_rule}
+         "grade": api_grade, "rule_template": api_rule_template, "rule_request": api_rule_request,
+         "rule_result": api_rule_result, "rule": api_rule}
 
 
 def call(name: str, args_json: str) -> str:

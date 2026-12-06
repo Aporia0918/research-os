@@ -8,8 +8,14 @@ import dev.xiwei.app.engine.Generated
 import dev.xiwei.app.engine.Graded
 import dev.xiwei.app.engine.LocalEngine
 import dev.xiwei.app.engine.Parsed
+import dev.xiwei.app.engine.RuleCheck
 import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.add
 import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
@@ -91,4 +97,83 @@ class EngineOnDeviceTest {
             assertEquals(made, graded)
             assertTrue("变式太少：$report", made >= items.size * 9 / 10)
         }
+
+    /** 同答异理：∫ 从 −π 到 π 的 sin x，下限改成 −3π，答案还是 0，但「区间对称」不成立了。光答数不算对，点中失效那一步才算。 */
+    @Test
+    fun sameAnswerNeedsTheBrokenStep() =
+        runBlocking {
+            val engine = LocalEngine()
+            val p =
+                EngineJson.decodeFromJsonElement(
+                    Parsed.serializer(),
+                    engine.call(
+                        "read",
+                        buildJsonObject {
+                            put("text", "∫ 从 -π 到 π，被积函数 sin(x) dx")
+                        },
+                    ),
+                )
+            val q = JsonObject(p.problem + ("slots" to rewrite(p.problem, "c1", "-3*pi")))
+
+            suspend fun grade(reason: String?) =
+                EngineJson.decodeFromJsonElement(
+                    Graded.serializer(),
+                    engine.call(
+                        "grade",
+                        buildJsonObject {
+                            put("original", p.problem)
+                            put("variant", q)
+                            put("predict", "same")
+                            reason?.let { put("reason", it) }
+                        },
+                    ),
+                )
+            assertEquals("reason", grade(null).verdict)
+            assertTrue(grade("sym").correct)
+        }
+
+    /** 规则与反例在手机上跑：「奇函数且区间对称 ⇒ 积分为 0」的最短反例是 1/x 在 [−1, 1]，补上可积后范围内查完没有反例。 */
+    @Test
+    fun ruleSearchRunsOnDevice() =
+        runBlocking {
+            val engine = LocalEngine()
+
+            suspend fun check(vararg conditions: String) =
+                EngineJson.decodeFromJsonElement(
+                    RuleCheck.serializer(),
+                    engine.call(
+                        "rule",
+                        buildJsonObject {
+                            putJsonObject("rule") {
+                                putJsonArray("if") { conditions.forEach { add(it) } }
+                                put("then", "zero")
+                                put("iff", false)
+                            }
+                        },
+                    ),
+                )
+            val t0 = System.nanoTime()
+            val broken = check("odd", "sym")
+            val t1 = System.nanoTime()
+            val fixed = check("odd", "sym", "integrable")
+            val t2 = System.nanoTime()
+            Log.i(
+                "XIWEI_EVAL",
+                "规则反例：${broken.counterexample?.text}，%.2fs；修复后查了 ${fixed.searched} 个，查完=${fixed.complete}，%.2fs"
+                    .format((t1 - t0) / 1e9, (t2 - t1) / 1e9),
+            )
+            assertEquals("1/x", broken.counterexample?.f)
+            assertEquals(null, fixed.counterexample)
+        }
+
+    /** 把题目 JSON 里编号为 id 的那一处改成 value（相当于引擎的 with_value）。 */
+    private fun rewrite(
+        problem: JsonObject,
+        id: String,
+        value: String,
+    ) = JsonArray(
+        problem["slots"]!!.jsonArray.map { s ->
+            if (s.jsonObject["id"]!!.jsonPrimitive.content == id) JsonObject(s.jsonObject + ("value" to JsonPrimitive(value))) else s
+        },
+    )
 }

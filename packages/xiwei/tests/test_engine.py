@@ -262,3 +262,10 @@ def test_variant_carries_three_hint_levels_and_the_method_check():
     v = api_generate(p.to_json(), exclude=[])["variant"]
     assert len(v["hints"]) == 3 and v["hints"][0].startswith("变化在")
     assert v["method"]["name"] == "对称区间上奇函数抵消"
+
+
+def test_saying_every_step_still_holds_is_right_for_an_invariant():
+    p, _ = read("∫ 从 -π 到 π，被积函数 sin(x) dx")
+    q = p.with_value("c1", "-2*pi").with_value("c2", "2*pi")
+    r = api_grade(p.to_json(), q.to_json(), predict="same", reason="none")
+    assert r["role"] == "invariant" and r["correct"] and r["reasonRight"]
