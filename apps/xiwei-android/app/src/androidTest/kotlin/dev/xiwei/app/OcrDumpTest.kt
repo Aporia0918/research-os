@@ -77,7 +77,14 @@ class OcrDumpTest {
                                                 .flatMap { it.elements }
                                                 .flatMap { it.symbols }
                                                 .filter { it.confidence < 0.8f }
-                                                .forEach { s -> add(buildJsonArray { add(s.text); add(s.confidence) }) }
+                                                .forEach { s ->
+                                                    add(
+                                                        buildJsonArray {
+                                                            add(s.text)
+                                                            add(s.confidence)
+                                                        },
+                                                    )
+                                                }
                                         },
                                     )
                                 }
