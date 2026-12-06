@@ -11,7 +11,7 @@ from .diagnose import diagnose, label, options
 from .engine import ROUNDS, STOP_BITS, Variant, explain, generate, key, sensitivity
 from .grade import VERIFIER, parse_answer, same
 from .method import DIFFER, REASON, Method, axes, primary, step
-from .ocr import clean
+from .ocr import clean, suspects
 from .operators import KC
 from .problem import Problem
 from .read import methods as methods_of
@@ -29,15 +29,43 @@ def _changed(p: Problem, q: Problem) -> str:
     return next(s.id for s, t in zip(p.slots, q.slots, strict=True) if s != t)
 
 
-def api_read(text: str, ocr: bool = False) -> dict:
-    """读题。ocr=True 表示文字来自截图识别：先按规则纠偏，读不出时把纠偏后的草稿和改动清单交回给学生手改。"""
-    fixed = clean(text) if ocr else {"text": text, "fixes": []}
-    extra = {"draft": fixed["text"], "fixes": fixed["fixes"]} if ocr else {}
+def api_read(text: str, ocr: bool = False, alts: list | None = None, low: list | None = None) -> dict:
+    """读题。ocr=True 表示文字来自截图识别：先按规则纠偏，读不出时把纠偏后的草稿和改动清单交回给学生手改。
+
+    alts 是同一张图预处理后再识别的文字，low 是识别器没把握的字符。几次读出的题不一样、或者识别文字里有
+    「趋近 8」这类常见误认，就在 check 里列出来，要学生对照原图核对（计划书 2.2 难点二第三级：不硬出题）。
+    """
+    if not ocr:
+        try:
+            p, claim = read(text)
+        except ValueError as e:
+            return {"ok": False, "error": str(e)}
+        return {"ok": True, **_view(p), "claim": claim, "methods": methods_of(text), "source": "rules"}
+    tries = [_attempt(t) for t in [text, *(alts or [])]]
+    got = [t for t in tries if t["problem"]]
+    keys = [key_of(t["problem"]) for t in got]
+    best = max(got, key=lambda t: keys.count(key_of(t["problem"])), default=tries[0])  # 多数票，平票取原图那次
+    check = suspects(text, [t["raw"] for t in tries[1:]], low or [])
+    if len({key_of(t["problem"]) if t["problem"] else None for t in tries}) > 1:
+        other = next(t for t in tries if t is not best)
+        check.insert(0, f"同一张图识别了 {len(tries)} 遍，读出来的不一样：另一遍读成「{other['draft']}」")
+    extra = {"draft": best["draft"], "fixes": best["fixes"], "check": check}
+    if not best["problem"]:
+        return {"ok": False, "error": best["error"], **extra}
+    p, claim = best["problem"]
+    return {"ok": True, **_view(p), "claim": claim, "methods": methods_of(best["draft"]), "source": "rules", **extra}
+
+
+def _attempt(raw: str) -> dict:
+    fixed = clean(raw)
     try:
-        p, claim = read(fixed["text"])
+        return {"raw": raw, "draft": fixed["text"], "fixes": fixed["fixes"], "problem": read(fixed["text"]), "error": None}
     except ValueError as e:
-        return {"ok": False, "error": str(e), **extra}
-    return {"ok": True, **_view(p), "claim": claim, "methods": methods_of(fixed["text"]), "source": "rules", **extra}
+        return {"raw": raw, "draft": fixed["text"], "fixes": fixed["fixes"], "problem": None, "error": str(e)}
+
+
+def key_of(read_result: tuple) -> str:
+    return json.dumps(read_result[0].to_json(), sort_keys=True, ensure_ascii=False)
 
 
 def api_llm_request(text: str, model: str) -> dict:

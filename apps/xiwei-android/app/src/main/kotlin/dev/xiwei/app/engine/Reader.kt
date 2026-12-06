@@ -1,9 +1,11 @@
 package dev.xiwei.app.engine
 
+import dev.xiwei.app.Reading
 import dev.xiwei.app.Settings
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
@@ -20,17 +22,24 @@ class Reader(
     private val engine: Engine,
     private val settings: Settings,
 ) {
-    /** ocr 为真表示文字来自截图识别：引擎先纠偏，大模型读的也是纠偏后的文字，改动清单随结果带回。 */
+    /**
+     * shot 不为空表示文字来自截图识别：引擎先纠偏，再拿几次识别结果互相比对，标出要核对的地方；
+     * 大模型读的也是纠偏后的文字，改动清单和核对清单随结果带回。
+     */
     suspend fun parse(
         text: String,
-        ocr: Boolean = false,
+        shot: Reading? = null,
     ): JsonObject {
         val rules =
             engine.call(
                 "read",
                 buildJsonObject {
                     put("text", text)
-                    put("ocr", ocr)
+                    put("ocr", shot != null)
+                    if (shot != null) {
+                        put("alts", JsonArray(shot.alts.map(::JsonPrimitive)))
+                        put("low", JsonArray(shot.low.map(::JsonPrimitive)))
+                    }
                 },
             )
         if (settings.llmKey.isBlank()) return rules
@@ -47,7 +56,7 @@ class Reader(
                     put("content", content)
                 },
             )
-        return JsonObject(llm + rules.filterKeys { it == "draft" || it == "fixes" })
+        return JsonObject(llm + rules.filterKeys { it == "draft" || it == "fixes" || it == "check" })
     }
 
     /** 学生的话 → 规则草稿。没钥匙或没整理成，页面就让学生在模板里自己选。 */

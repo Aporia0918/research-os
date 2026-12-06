@@ -200,6 +200,9 @@ fun EntryScreen(
     val p = state.parsed
     Steps(0)
     Title("入口", "这一步只核对题面读得对不对。AI 的答案和解法先放一边。")
+    if (state.check.isNotEmpty()) {
+        GlassCard("这几处可能认错了，请对照原图核对", Prism.Amber) { state.check.forEach { Muted("· $it") } }
+    }
     if (state.fixes.isNotEmpty()) {
         GlassCard("截图识别后自动改了这些", Prism.Sky) { state.fixes.forEach { Muted("· $it") } }
     }

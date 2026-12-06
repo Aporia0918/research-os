@@ -82,8 +82,11 @@ data class UiState(
     val busy: String? = null,
     val notice: String? = null,
     val draft: String = "",
-    val ocr: Boolean = false,
+    /** 刚从截图识别出来、还没读题的结果；学生一改题面就清掉，之后按普通文字读。 */
+    val shot: Reading? = null,
     val fixes: List<String> = emptyList(),
+    /** 截图读题里可能认错、要学生对照原图核对的地方。 */
+    val check: List<String> = emptyList(),
     val parsed: Parsed? = null,
     val questionId: Long = 0,
     val mode: Mode = Mode.VERIFY,
@@ -140,17 +143,18 @@ class SessionViewModel(
 
     fun importText(text: String) = _state.update { UiState(screen = Screen.ENTRY, draft = text.trim(), template = it.template) }
 
-    fun edit(text: String) = _state.update { it.copy(draft = text, parsed = null, ocr = false) }
+    fun edit(text: String) = _state.update { it.copy(draft = text, parsed = null, shot = null, check = emptyList()) }
 
     /** 截图或照片：先在手机上识别文字，再按 OCR 来源读题（引擎纠偏，读不出就把纠偏后的草稿交给学生改）。 */
-    fun importPhoto(recognize: suspend () -> String) =
+    fun importPhoto(recognize: suspend () -> Reading) =
         work("识别截图里的文字") {
-            val text = recognize().trim()
+            val shot = recognize()
+            val text = shot.text.trim()
             if (text.isBlank()) {
                 _state.update { UiState(screen = Screen.ENTRY, template = it.template, notice = "图里没认出文字，换一张清楚些的，或直接粘贴题面") }
                 return@work
             }
-            _state.update { UiState(screen = Screen.ENTRY, draft = text, ocr = true, template = it.template) }
+            _state.update { UiState(screen = Screen.ENTRY, draft = text, shot = shot, template = it.template) }
             read()
         }
 
@@ -171,15 +175,16 @@ class SessionViewModel(
 
     private suspend fun read() {
         val s = _state.value
-        val parsed = EngineJson.decodeFromJsonElement(Parsed.serializer(), x.reader.parse(s.draft, s.ocr))
+        val parsed = EngineJson.decodeFromJsonElement(Parsed.serializer(), x.reader.parse(s.draft, s.shot))
         val draft = parsed.draft ?: s.draft
-        val fixes = if (s.ocr) parsed.fixes else s.fixes
+        val fixes = if (s.shot != null) parsed.fixes else s.fixes
+        val check = if (s.shot != null) parsed.check else s.check
         if (!parsed.ok) {
-            val hint = if (s.ocr) "。已按截图常见错字改过一遍，请对照原图再改改" else ""
-            _state.update { it.copy(draft = draft, fixes = fixes, ocr = false, notice = (parsed.error ?: "认不出题目，请改写一下题面") + hint) }
+            val hint = if (s.shot != null) "。已按截图常见错字改过一遍，请对照原图再改改" else ""
+            _state.update { it.copy(draft = draft, fixes = fixes, check = check, shot = null, notice = (parsed.error ?: "认不出题目，请改写一下题面") + hint) }
             return
         }
-        _state.update { it.copy(draft = draft, fixes = fixes, ocr = false, parsed = parsed, questionId = 0) }
+        _state.update { it.copy(draft = draft, fixes = fixes, check = check, shot = null, parsed = parsed, questionId = 0) }
         if (s.mode == Mode.VERIFY) ahead = parsed.problem to viewModelScope.async { generate(null) }
     }
 

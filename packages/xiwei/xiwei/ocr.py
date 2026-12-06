@@ -77,3 +77,15 @@ def clean(text: str) -> dict:
             fixes.append("括号不配对，已补齐")
         lines.append(line)
     return {"ok": True, "text": "\n".join(lines).strip(), "fixes": fixes}
+
+
+# 识别文字里这些写法多半是认错了，但规则判断不了原图到底是什么，只能请学生核对。(规则, 说明)
+_SUSPECTS: tuple[tuple[re.Pattern[str], str], ...] = (
+    (re.compile(r"(?:→|[a-zA-Z]\s*-)\s*-?\s*[8oO]\s*[+-]?\s*\)"), "趋近的地方认成了 8 或字母 o，原图可能是 ∞ 或 0"),
+)
+
+
+def suspects(raw: str, others: list[str], low: list[str]) -> list[str]:
+    """要学生对照原图核对的地方。raw 是原图的识别文字，others 是预处理后再识别的文字，low 是没把握的字符。"""
+    out = [why for pattern, why in _SUSPECTS if any(pattern.search(t) for t in (raw, *others))]
+    return list(dict.fromkeys(out))

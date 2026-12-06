@@ -13,7 +13,6 @@ import com.google.mlkit.vision.text.Text
 import com.google.mlkit.vision.text.TextRecognition
 import com.google.mlkit.vision.text.TextRecognizer
 import com.google.mlkit.vision.text.chinese.ChineseTextRecognizerOptions
-import com.google.mlkit.vision.text.latin.TextRecognizerOptions
 import dev.xiwei.app.engine.EngineJson
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.suspendCancellableCoroutine
@@ -30,7 +29,7 @@ import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 
 /**
- * 只采数据、不断言：把题面按三种截图样式画出来，再按几种预处理交给 ML Kit，
+ * 只采数据、不断言：把题面按三种截图样式画出来，按 App 的两遍（原图、放大二值化）交给 ML Kit，
  * 每次识别的原始文字和逐字置信度打进日志（XIWEI_DUMP），给电脑上调纠偏规则用。
  */
 @RunWith(AndroidJUnit4::class)
@@ -41,7 +40,6 @@ class OcrDumpTest {
             val args = InstrumentationRegistry.getArguments()
             assumeTrue("只在点名跑这个类时才采数据", args.getString("class").orEmpty().contains("OcrDumpTest"))
             val chinese = TextRecognition.getClient(ChineseTextRecognizerOptions.Builder().build())
-            val latin = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
             var n = 0
             val sets = args.getString("sets")?.split(",") ?: DUMP_SETS
             for (set in sets) {
@@ -49,18 +47,8 @@ class OcrDumpTest {
                     val text = EngineJson.parseToJsonElement(line).jsonObject["text"]!!.jsonPrimitive.content
                     for (style in Style.entries) {
                         val shot = Shot.draw(text, style)
-                        val big = Shot.scale(shot)
-                        val passes =
-                            mutableListOf(
-                                Triple("x1", chinese, shot),
-                                Triple("x2bin", chinese, Shot.binarize(big)),
-                            )
-                        if (style == Style.PLAIN) {
-                            passes += Triple("x2", chinese, big)
-                            passes += Triple("latin", latin, big)
-                        }
-                        for ((pass, recognizer, image) in passes) {
-                            val seen = recognize(recognizer, image)
+                        for ((pass, image) in listOf("x1" to shot, "x2bin" to Shot.binarize(Shot.scale(shot)))) {
+                            val seen = recognize(chinese, image)
                             val out =
                                 buildJsonObject {
                                     put("n", n++)
@@ -70,13 +58,12 @@ class OcrDumpTest {
                                     put("pass", pass)
                                     put("text", seen.text)
                                     put(
-                                        "low",
+                                        "conf",
                                         buildJsonArray {
                                             seen.textBlocks
                                                 .flatMap { it.lines }
                                                 .flatMap { it.elements }
                                                 .flatMap { it.symbols }
-                                                .filter { it.confidence < 0.8f }
                                                 .forEach { s ->
                                                     add(
                                                         buildJsonArray {
@@ -95,7 +82,6 @@ class OcrDumpTest {
             }
             Log.i("XIWEI_DUMP", "{\"done\":$n}")
             chinese.close()
-            latin.close()
         }
 
     private suspend fun recognize(

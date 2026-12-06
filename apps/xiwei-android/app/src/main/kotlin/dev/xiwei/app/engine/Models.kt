@@ -44,6 +44,8 @@ data class Parsed(
     /** 截图读题：纠偏后的文字和逐条改动（读不出时学生就在这份草稿上手改）。 */
     val draft: String? = null,
     val fixes: List<String> = emptyList(),
+    /** 截图读题：几次识别对不上、或认得没把握的地方，要学生对照原图核对。 */
+    val check: List<String> = emptyList(),
 )
 
 /** 原方法的一条适用前提；变式上 ok 为 false 的就是不再成立的那一步。 */

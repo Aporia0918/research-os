@@ -321,3 +321,12 @@ def test_bare_roots_bind_only_the_next_term():
     assert to_expr("√2x", ("x",)) == sp.sqrt(2) * x
     assert to_expr("√(x+1)", ("x",)) == sp.sqrt(x + 1)
     assert _zeros(to_expr("∛x - 2", ("x",)), x) == [8]  # 实立方根带 sign：数值找零点，不再卡一分钟
+
+
+def test_screenshot_readings_vote_and_flag_what_disagrees():
+    """同一张图读两遍：两遍一致就不打扰；读得不一样或出现「趋近 8」这类常见误认，就标出来要学生核对。"""
+    same = api_read("求极限 lim(x→0) sin(x)/x", ocr=True, alts=["求极限 lim(x→0) sin(x)/x"])
+    assert same["ok"] and same["check"] == []
+    split = api_read("求极限 lim(x→1) (x^2-1)/(x-1)", ocr=True, alts=["求极限 lim(x→7) (x^2-1)/(x-1)"])
+    assert any("读出来的不一样" in c for c in split["check"])
+    assert any("8 或字母 o" in c for c in api_read("求极限 lim(x-8) e^x/x", ocr=True)["check"])
