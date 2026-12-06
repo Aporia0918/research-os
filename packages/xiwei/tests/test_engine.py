@@ -330,3 +330,10 @@ def test_screenshot_readings_vote_and_flag_what_disagrees():
     split = api_read("求极限 lim(x→1) (x^2-1)/(x-1)", ocr=True, alts=["求极限 lim(x→7) (x^2-1)/(x-1)"])
     assert any("读出来的不一样" in c for c in split["check"])
     assert any("8 或字母 o" in c for c in api_read("求极限 lim(x-8) e^x/x", ocr=True)["check"])
+
+
+def test_while_true_with_break_reads_its_if_as_the_bound():
+    """while True 配 if s > 30: break：那句比较就是循环边界；print (a) 中间带空格也认。"""
+    r = api_read("s = 0\ni = 0\n\nwhile True:\n    s += i*i + i\n    i += 1\n    if s > 30:\n        break\n\nprint(s)")
+    assert r["ok"] and [p["text"] for p in r["premises"]] == ["0", ">", "30"]
+    assert api_read("a = 0\nwhile a < 10:\n    a = a + 1\n    print (a)")["ok"]

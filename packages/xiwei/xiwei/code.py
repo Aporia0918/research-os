@@ -90,7 +90,7 @@ def given(source: str, text: str) -> str:
 
 
 _CODE = re.compile(r"```(?:python|py)?\s*\n(.+?)```", re.S)
-_LINE = re.compile(r"^\s*(?:[A-Za-z]\w*\s*(?:[-+*/]?=)|for |while |if |else|print\(|break|continue)")
+_LINE = re.compile(r"^\s*(?:[A-Za-z]\w*\s*(?:[-+*/]?=)|for |while |if |else|print\s*\(|break|continue)")
 
 
 def extract(text: str) -> str | None:
@@ -104,10 +104,21 @@ def extract(text: str) -> str | None:
     return "\n".join(lines[picked[0]: picked[-1] + 1])
 
 
+def _condition(loop: ast.While) -> ast.Compare | None:
+    """while 循环的边界比较：while v < b 的那个比较，或 while True 里第一句「if v > b: break」的比较。"""
+    test = loop.test
+    if isinstance(test, ast.Constant) and test.value is True:
+        test = next((n.test for n in loop.body if isinstance(n, ast.If) and isinstance(n.body[0], ast.Break)), None)
+    ok = isinstance(test, ast.Compare) and len(test.ops) == 1 and isinstance(test.left, ast.Name) \
+        and isinstance(test.ops[0], ast.Lt | ast.LtE | ast.Gt | ast.GtE)
+    return test if ok else None
+
+
 def template(source: str) -> tuple[str, str, list[tuple[str, str]]] | None:
     """代码 → （模板，循环变量，[(前提类型, 原值)…]）。只认第一个循环。
 
     for v in range(a, b)：起点 a、终点 b；while v < b：比较符和终点 b，起点取循环前最后一次给 v 赋的值。
+    while True 配 if v > b: break 时，那句 if 的比较就是循环的边界。
     """
     tree = ast.parse(source)
     loop = next((n for n in ast.walk(tree) if isinstance(n, ast.For | ast.While)), None)
@@ -120,9 +131,8 @@ def template(source: str) -> tuple[str, str, list[tuple[str, str]]] | None:
             spans.append((args[0].lineno, args[0].col_offset, args[0].end_col_offset, "start"))
         stop = args[1] if len(args) >= 2 else args[0]
         spans.append((stop.lineno, stop.col_offset, stop.end_col_offset, "stop"))
-    elif isinstance(loop, ast.While) and isinstance(loop.test, ast.Compare) and len(loop.test.ops) == 1 \
-            and isinstance(loop.test.left, ast.Name) and isinstance(loop.test.ops[0], ast.Lt | ast.LtE | ast.Gt | ast.GtE):
-        var, left, right = loop.test.left.id, loop.test.left, loop.test.comparators[0]
+    elif isinstance(loop, ast.While) and (test := _condition(loop)) is not None:
+        var, left, right = test.left.id, test.left, test.comparators[0]
         line = lines[left.lineno - 1]
         gap = line[left.end_col_offset: right.col_offset]
         op = gap.strip()
