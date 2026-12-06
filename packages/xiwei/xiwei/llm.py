@@ -9,6 +9,7 @@ from __future__ import annotations
 import json
 
 from .problem import KINDS, SLOT_TYPES, Problem, Slot
+from .rule import ATOMS, CLAIMS
 
 _PREMISE = {
     "type": "object",
@@ -65,7 +66,7 @@ def request(text: str, model: str) -> dict:
 def _check(value: object, schema: dict, path: str = "") -> None:
     """Schema 里用到的那几条规则自己查一遍：不依赖服务商真的执行了 strict。"""
     kind = schema["type"]
-    ok = {"object": dict, "array": list, "string": str, "integer": int}[kind]
+    ok = {"object": dict, "array": list, "string": str, "integer": int, "boolean": bool}[kind]
     if not isinstance(value, ok) or (kind == "integer" and isinstance(value, bool)):
         raise ValueError(f"{path or '根'} 应为 {kind}")
     if "enum" in schema and value not in schema["enum"]:
@@ -103,3 +104,32 @@ def result(content: str) -> dict:
     k = data["load_bearing"]
     return {"problem": p, "claim": data["claim"] or None, "steps": data["steps"][:6],
             "key": slots[k].id if 0 <= k < len(slots) else None}
+
+
+# ---- 学生的理解规则（v14 2.3 ①）：AI 只把学生的原话整理成 对象/条件/结论，条件和结论只能从固定清单里挑 ---------
+RULE_SCHEMA = {
+    "type": "object",
+    "additionalProperties": False,
+    "required": ["if", "then", "iff"],
+    "properties": {
+        "if": {"type": "array", "items": {"type": "string", "enum": list(ATOMS)}},
+        "then": {"type": "string", "enum": list(CLAIMS)},
+        "iff": {"type": "boolean"},
+    },
+}
+
+RULE_PROMPT = ("把学生用自己的话写的定积分规则整理成结构，不要补充学生没说的条件，也不要判断对错。\n"
+               "if：学生说的条件，只能从这些里挑：" + "；".join(f"{k}={v}" for k, v in ATOMS.items()) + "。\n"
+               "then：学生说的结论，只能是：" + "；".join(f"{k}={v}" for k, v in CLAIMS.items()) + "。\n"
+               "iff：学生说的是「当且仅当」「反过来也对」时为 true，只说「如果…那么…」时为 false。\n学生的话：")
+
+
+def rule_request(words: str, model: str) -> dict:
+    return {"model": model, "temperature": 0, "messages": [{"role": "user", "content": RULE_PROMPT + words}],
+            "response_format": {"type": "json_schema", "json_schema": {"name": "rule", "strict": True, "schema": RULE_SCHEMA}}}
+
+
+def rule_result(content: str) -> dict:
+    data = json.loads(content)
+    _check(data, RULE_SCHEMA)
+    return data

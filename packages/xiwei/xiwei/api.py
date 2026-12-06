@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 
 from . import bkt, llm
+from . import rule as rules
 from .diagnose import diagnose, label, options
 from .engine import ROUNDS, STOP_BITS, Variant, explain, generate, key
 from .grade import VERIFIER, parse_answer, same
@@ -141,8 +142,30 @@ def api_grade(original: dict, variant: dict, answer: str = "", mastery: dict | N
             "missed": [explain(p, q, s) if s == sid else label(q, s) for s in d["slots"]]}
 
 
+def api_rule_request(words: str, model: str) -> dict:
+    """学生的原话 → 大模型请求体，让它整理成 对象/条件/结论（钥匙只在调用方手里）。"""
+    return {"ok": True, "body": llm.rule_request(words, model)}
+
+
+def api_rule_result(content: str) -> dict:
+    """整理结果先过 Schema；不合格就让学生在固定模板里自己选。整理出来的规则要学生点确认后才拿去找反例。"""
+    try:
+        r = llm.rule_result(content)
+    except Exception as e:  # 模型回的是不可信文本
+        return {"ok": False, "error": f"没整理出来（{str(e) or type(e).__name__}），请在模板里自己选条件和结论"}
+    return {"ok": True, "rule": r, "text": rules.Rule.from_json(r).text()}
+
+
+def api_rule(rule: dict, previous: list | None = None) -> dict:
+    """一版规则：找最短反例、回归之前的反例、查条件是否被收窄成空集（v14 2.3 ②③④）。"""
+    try:
+        return rules.check(rule, previous)
+    except ValueError as e:
+        return {"ok": False, "error": str(e)}
+
+
 CALLS = {"read": api_read, "llm_request": api_llm_request, "llm_result": api_llm_result, "generate": api_generate,
-         "grade": api_grade}
+         "grade": api_grade, "rule_request": api_rule_request, "rule_result": api_rule_result, "rule": api_rule}
 
 
 def call(name: str, args_json: str) -> str:
