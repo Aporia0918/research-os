@@ -9,6 +9,7 @@ import re
 
 import sympy as sp
 
+from .code import Unsafe, extract, given, run, template
 from .problem import UNKNOWNS, Problem, Slot, to_expr
 
 _PARAM = re.compile(r"(?:设|令|其中|已知)\s*((?:[A-Za-z]\s*=\s*[-+]?[\d./]+\s*[,，、和及]?\s*)+)")
@@ -25,7 +26,8 @@ _CLAIM = re.compile(r"\\boxed\{([^{}]+)\}|(?:答案|结果|极限|积分|最大�
 METHODS = {"等价无穷小": "equivalent", "sinx~x": "equivalent", "洛必达": "lhopital", "L'Hôpital": "lhopital",
            "直接代入": "substitute", "代入": "substitute", "奇函数": "odd_symmetry", "对称": "odd_symmetry",
            "牛顿-莱布尼茨": "newton_leibniz", "原函数": "newton_leibniz", "驻点": "critical", "导数为零": "critical",
-           "端点": "endpoint", "逆矩阵": "inverse", "克拉默": "cramer", "Cramer": "cramer", "消元": "elimination"}
+           "端点": "endpoint", "逆矩阵": "inverse", "克拉默": "cramer", "Cramer": "cramer", "消元": "elimination",
+           "求和公式": "arith", "等差": "arith", "n(n+1)/2": "arith"}
 
 
 def methods(text: str) -> list[str]:
@@ -130,8 +132,27 @@ def _tidy(text: str) -> str:
     return text.translate(str.maketrans({"−": "-", "×": "*", "÷": "/", "（": "(", "）": ")"}))
 
 
+def _from_code(text: str) -> Problem | None:
+    """程序题：取出代码，循环边界挖成前提槽。代码先在沙箱里跑通才算读出来。"""
+    source = extract(text)
+    found = source and template(given(source, text))
+    if not found:
+        return None
+    expr, var, slots = found
+    p = Problem("loop", expr, var, tuple(Slot(f"c{i}", t, v) for i, (t, v) in enumerate(slots, 1)))
+    run(p.source())
+    return p
+
+
 def read(text: str) -> tuple[Problem, str | None]:
     """返回（题目结构，AI 给的答案原文或 None）。认不出抛 ValueError。"""
+    try:
+        code = _from_code(text)
+    except (SyntaxError, Unsafe):
+        code = None
+    if code:
+        claims = re.findall(r"(?:输出|结果|答案)(?:是|为|等于)[:：]?\s*`?(-?[\d.]+)", text)
+        return code, (claims[-1] if claims else None)
     text = _tidy(text)
     params, rest = _params(text)
     blocks = [next(g for g in m.groups() if g) for m in _LATEX.finditer(rest)]

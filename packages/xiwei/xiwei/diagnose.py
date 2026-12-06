@@ -9,6 +9,7 @@ from dataclasses import dataclass
 import sympy as sp
 
 from .bkt import CORRECT, OTHER, Probe
+from .code import FLIP
 from .grade import same
 from .operators import KC
 from .problem import Problem
@@ -17,7 +18,7 @@ from .solve import DIVERGE, DNE, FINITE, MANY, NEG_INF, NONE, POS_INF, Answer, I
 
 _NUMS = tuple(Answer(FINITE, (sp.Integer(v),)) for v in (0, 1, -1))
 _FILL = {"limit": (Answer(POS_INF), Answer(NEG_INF), Answer(DNE), *_NUMS), "integral": (Answer(DIVERGE), *_NUMS),
-         "extremum": _NUMS, "linear_system": (Answer(NONE), Answer(MANY))}  # 选项凑不满时按题型补
+         "extremum": _NUMS, "linear_system": (Answer(NONE), Answer(MANY)), "loop": _NUMS}  # 选项凑不满时按题型补
 
 
 @dataclass(frozen=True)
@@ -43,6 +44,8 @@ def _readings(q: Problem, p: Problem) -> list[tuple[str, str, Problem]]:
             out.append((s.id, "没看见绝对值", q.with_value(s.id, False)))
         elif s.type == "param":
             out.append((s.id, f"{s.name} 的符号看反", q.with_value(s.id, sp.sstr(-sp.sympify(s.value)))))
+        elif s.type == "cmp":
+            out.append((s.id, f"把 {s.value} 看成 {FLIP[str(s.value)]}", q.with_value(s.id, FLIP[str(s.value)])))
         elif s.type == "interval":
             out.append((s.id, "没看见区间限制", q.with_value(s.id, ["-oo", "oo"])))
     return out

@@ -1,0 +1,142 @@
+"""程序线（计划书 2.3 第六类算子）：Python 循环边界。
+
+题目是一段代码模板，循环的起点、终点和比较符挖成前提槽（⟨c1⟩ 这样的占位符），其余代码一字不动。
+答案只由受限沙箱实际运行得到：只放行少数语法和内置函数，每走一步循环计一次数，超过上限按不良定义处理。
+"""
+
+from __future__ import annotations
+
+import ast
+import re
+
+STEPS = 100_000
+FUNCS = {"range": range, "len": len, "abs": abs, "min": min, "max": max, "sum": sum}
+_NODES = (ast.Module, ast.Assign, ast.AugAssign, ast.For, ast.While, ast.If, ast.Expr, ast.Call, ast.Name, ast.Constant,
+          ast.BinOp, ast.UnaryOp, ast.Compare, ast.BoolOp, ast.Break, ast.Continue, ast.Pass, ast.Load, ast.Store,
+          ast.operator, ast.unaryop, ast.cmpop, ast.boolop)
+MARK = re.compile(r"⟨(c\d+)⟩")
+FLIP = {"<": "<=", "<=": "<", ">": ">=", ">=": ">"}
+
+
+class Unsafe(ValueError):
+    """代码里有沙箱不放行的东西，或者跑不完、没有输出。"""
+
+
+def fill(template: str, values: dict[str, object]) -> str:
+    return MARK.sub(lambda m: str(values[m.group(1)]), template)
+
+
+def _check(tree: ast.AST) -> None:
+    for n in ast.walk(tree):
+        if not isinstance(n, _NODES):
+            raise Unsafe(f"沙箱不支持 {type(n).__name__}")
+        if isinstance(n, ast.Call) and not (isinstance(n.func, ast.Name) and n.func.id in (*FUNCS, "print")):
+            raise Unsafe("只能调用 range、len、abs、min、max、sum 和 print")
+        if isinstance(n, ast.Name) and n.id.startswith("_"):
+            raise Unsafe("变量名不能以下划线开头")
+
+
+class _Tick(ast.NodeTransformer):
+    """每个循环体开头插一句 _tick()：数步数，超过上限就停。"""
+
+    def _loop(self, n: ast.For | ast.While) -> ast.AST:
+        self.generic_visit(n)
+        n.body.insert(0, ast.Expr(ast.Call(ast.Name("_tick", ast.Load()), [], [])))
+        return n
+
+    visit_For = visit_While = _loop
+
+
+def trace(source: str, var: str = "") -> tuple[int | float, list[object]]:
+    """跑一段代码，返回（最后一次 print 的那个数，每走一步循环时 var 的值）。"""
+    try:
+        tree = ast.parse(source)
+    except SyntaxError as e:
+        raise Unsafe(f"代码有语法错误（第 {e.lineno} 行）") from None
+    _check(tree)
+    tree = ast.fix_missing_locations(_Tick().visit(tree))
+    out: list[object] = []
+    seen: list[object] = []
+
+    def tick() -> None:
+        seen.append(env.get(var))
+        if len(seen) > STEPS:
+            raise Unsafe(f"循环超过 {STEPS} 步还没结束")
+
+    env = {"__builtins__": {}, **FUNCS, "print": lambda *a: out.append(a[0] if len(a) == 1 else a), "_tick": tick}
+    try:
+        exec(compile(tree, "<题目>", "exec"), env)  # noqa: S102  语法和函数都已按白名单查过
+    except Unsafe:
+        raise
+    except Exception as e:  # 题目代码本身出错（除零、未定义变量）：这道变式不良定义
+        raise Unsafe(f"运行出错：{type(e).__name__}") from None
+    if not out or isinstance(out[-1], bool) or not isinstance(out[-1], int | float):
+        raise Unsafe("代码没有用 print 输出一个数")
+    return out[-1], seen
+
+
+def run(source: str) -> int | float:
+    return trace(source)[0]
+
+
+def given(source: str, text: str) -> str:
+    """代码用到却没赋值的变量（如 n），在题面文字里找「n = 10」补到代码开头。"""
+    tree = ast.parse(source)
+    stored = {n.id for n in ast.walk(tree) if isinstance(n, ast.Name) and isinstance(n.ctx, ast.Store)}
+    loose = sorted({n.id for n in ast.walk(tree) if isinstance(n, ast.Name) and isinstance(n.ctx, ast.Load)} - stored - set(FUNCS)
+                   - {"print"})
+    found = [(v, m.group(1)) for v in loose if (m := re.search(rf"\b{v}\s*=\s*(-?\d+)", text.replace(source, "")))]
+    return "\n".join([*(f"{v} = {x}" for v, x in found), source])
+
+
+_CODE = re.compile(r"```(?:python|py)?\s*\n(.+?)```", re.S)
+_LINE = re.compile(r"^\s*(?:[A-Za-z]\w*\s*(?:[-+*/]?=)|for |while |if |else|print\(|break|continue)")
+
+
+def extract(text: str) -> str | None:
+    """从 AI 回答里取出代码：优先 ``` 代码块，否则取看起来是 Python 的连续行。"""
+    if m := _CODE.search(text):
+        return m.group(1).strip("\n")
+    lines = text.splitlines()
+    picked = [i for i, ln in enumerate(lines) if _LINE.match(ln)]
+    if not picked or not any(re.match(r"\s*(for|while) ", lines[i]) for i in picked):
+        return None
+    return "\n".join(lines[picked[0]: picked[-1] + 1])
+
+
+def template(source: str) -> tuple[str, str, list[tuple[str, str]]] | None:
+    """代码 → （模板，循环变量，[(前提类型, 原值)…]）。只认第一个循环。
+
+    for v in range(a, b)：起点 a、终点 b；while v < b：比较符和终点 b，起点取循环前最后一次给 v 赋的值。
+    """
+    tree = ast.parse(source)
+    loop = next((n for n in ast.walk(tree) if isinstance(n, ast.For | ast.While)), None)
+    lines = source.split("\n")
+    spans: list[tuple[int, int, int, str]] = []  # (行, 起列, 止列, 前提类型)
+    if isinstance(loop, ast.For) and isinstance(loop.target, ast.Name) and isinstance(loop.iter, ast.Call) \
+            and getattr(loop.iter.func, "id", "") == "range" and 1 <= len(loop.iter.args) <= 3:
+        var, args = loop.target.id, loop.iter.args
+        if len(args) >= 2:
+            spans.append((args[0].lineno, args[0].col_offset, args[0].end_col_offset, "start"))
+        stop = args[1] if len(args) >= 2 else args[0]
+        spans.append((stop.lineno, stop.col_offset, stop.end_col_offset, "stop"))
+    elif isinstance(loop, ast.While) and isinstance(loop.test, ast.Compare) and len(loop.test.ops) == 1 \
+            and isinstance(loop.test.left, ast.Name) and isinstance(loop.test.ops[0], ast.Lt | ast.LtE | ast.Gt | ast.GtE):
+        var, left, right = loop.test.left.id, loop.test.left, loop.test.comparators[0]
+        line = lines[left.lineno - 1]
+        gap = line[left.end_col_offset: right.col_offset]
+        op = gap.strip()
+        start = left.end_col_offset + gap.index(op)
+        init = [n for n in tree.body if isinstance(n, ast.Assign) and n.lineno < loop.lineno
+                and any(isinstance(t, ast.Name) and t.id == var for t in n.targets)]
+        if init:
+            v = init[-1].value
+            spans.append((v.lineno, v.col_offset, v.end_col_offset, "start"))
+        spans += [(left.lineno, start, start + len(op), "cmp"), (right.lineno, right.col_offset, right.end_col_offset, "stop")]
+    else:
+        return None
+    order = sorted(spans)
+    slots = [(t, lines[ln - 1][a:b]) for ln, a, b, t in order]
+    for k, (ln, a, b, _) in reversed(list(enumerate(order, 1))):
+        lines[ln - 1] = f"{lines[ln - 1][:a]}⟨c{k}⟩{lines[ln - 1][b:]}"
+    return "\n".join(lines), var, slots

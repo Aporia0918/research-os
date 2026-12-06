@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 
 from . import bkt, llm
+from . import null as zero
 from . import rule as rules
 from .diagnose import diagnose, label, options
 from .engine import ROUNDS, STOP_BITS, Variant, explain, generate, key
@@ -169,9 +170,19 @@ def api_rule(rule: dict, previous: list | None = None) -> dict:
         return {"ok": False, "error": str(e)}
 
 
+def api_null(split: str = "group", model: str = "knn", csv: str | None = None, signal: float = 0.0, worlds: int = 100) -> dict:
+    """平行零世界审计。没给 csv 就用内置的脑电式合成数据（signal 是真实效应量，0 表示没有）。"""
+    try:
+        data = zero.load(csv) if csv else zero.demo(signal)
+        return {**zero.audit(data, split, model, worlds), "source": "csv" if csv else "demo"}
+    except zero.Refuse as e:
+        return {"ok": False, "error": str(e)}
+
+
 CALLS = {"read": api_read, "llm_request": api_llm_request, "llm_result": api_llm_result, "generate": api_generate,
          "grade": api_grade, "rule_template": api_rule_template, "rule_request": api_rule_request,
-         "rule_result": api_rule_result, "rule": api_rule}
+         "rule_result": api_rule_result, "rule": api_rule,
+         "null": api_null}
 
 
 def call(name: str, args_json: str) -> str:

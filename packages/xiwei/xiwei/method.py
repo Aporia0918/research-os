@@ -13,6 +13,7 @@ from dataclasses import dataclass
 import sympy as sp
 from sympy.calculus.util import continuous_domain, maximum, minimum
 
+from .code import trace
 from .grade import same
 from .problem import Problem
 from .solve import Answer, deadline
@@ -220,7 +221,32 @@ _LINEAR = (
     Method("elimination", "高斯消元", frozenset({"elimination"}), ()),
 )
 
-CATALOG = {"integral": _INTEGRAL, "limit": _LIMIT, "extremum": _EXTREMUM, "linear_system": _LINEAR}
+# ---- 程序：循环 --------------------------------------------------------------------------------------------
+def _walk(p: Problem) -> tuple[object, list[object]]:
+    return trace(p.source(), p.var)
+
+
+def _from_one(p: Problem) -> bool:
+    return _walk(p)[1][:1] == [1]
+
+
+def _by_one(p: Problem) -> bool:
+    seen = _walk(p)[1]
+    return all(isinstance(a, int) and b == a + 1 for a, b in zip(seen, seen[1:], strict=False))
+
+
+def _adds_up(p: Problem) -> bool:
+    value, seen = _walk(p)
+    return all(isinstance(v, int) for v in seen) and value == sum(seen)
+
+
+_LOOP = (
+    Method("arith", "从 1 加到 n，用 n(n+1)/2", frozenset({"arith"}),
+           (Step("from1", "循环变量从 1 开始", _from_one), Step("by1", "每次加 1，一个不跳", _by_one),
+            Step("sum", "输出就是循环变量逐个相加的和", _adds_up))),
+)
+
+CATALOG = {"integral": _INTEGRAL, "limit": _LIMIT, "extremum": _EXTREMUM, "linear_system": _LINEAR, "loop": _LOOP}
 
 
 def primary(p: Problem, tags: list[str] | None = None) -> Method | None:

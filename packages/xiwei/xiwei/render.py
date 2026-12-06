@@ -6,12 +6,13 @@ import re
 
 import sympy as sp
 
+from .code import MARK
 from .problem import UNKNOWNS, Problem, Slot, to_expr
 
 Segment = tuple[str, str | None]  # (文字, 前提编号或 None)
 
 LABELS = {"point": "趋近点", "side": "单侧方向", "lower": "积分下限", "upper": "积分上限", "interval": "取值区间",
-          "abs": "绝对值与符号", "param": "参数取值", "entry": "系数"}
+          "abs": "绝对值与符号", "param": "参数取值", "entry": "系数", "start": "循环起点", "stop": "循环终点", "cmp": "边界比较"}
 RULES = {"point": "极限只看趋近点附近：趋近点一换，代入得到什么、还是不是未定式都要重看",
          "side": "单侧极限只看一侧：x→a⁺ 时 x>a，x→a⁻ 时 x<a，双侧要两侧相等",
          "lower": "定积分由上下限决定：限换了要重新代入原函数，区间是否对称也要重看",
@@ -19,7 +20,10 @@ RULES = {"point": "极限只看趋近点附近：趋近点一换，代入得到�
          "interval": "闭区间上的最值在驻点、折点或端点取到：区间一换，候选点要重新比较",
          "abs": "绝对值要按里面式子的正负拆开：先看在这段范围里它是正还是负",
          "param": "参数换号会改变式子的符号或单调性，用到它的每一步都要重看",
-         "entry": "系数一换，行列式可能变成 0，解的情况（唯一、无解、无穷多）随之改变"}  # 三级提示的第二级
+         "entry": "系数一换，行列式可能变成 0，解的情况（唯一、无解、无穷多）随之改变",
+         "start": "循环从哪开始决定走几次：range(a, b) 走 b−a 次，起点挪一格就多走或少走一次",
+         "stop": "range(a, b) 不含 b，while i < b 也不含 b：终点挪一格，最后一次是否执行就变了",
+         "cmp": "< 和 <= 只差终点那一次：先数清最后一次循环到底跑没跑"}  # 三级提示的第二级
 
 
 def pretty(s: str, names: tuple[str, ...] = ()) -> str:
@@ -62,6 +66,8 @@ def slot_text(p: Problem, s: Slot) -> str:
             w = pretty(s.name, p.names)
             return f"|{w}|" if v else w
         return f"|{body(p)}|" if v else body(p)
+    if s.type in ("start", "stop", "cmp"):
+        return str(v)
     if s.type == "param":
         return f"{s.name}={pretty(str(v))}"
     return pretty(str(v), p.names)
@@ -92,9 +98,20 @@ def _equations(p: Problem) -> list[Segment]:
     return out
 
 
+def _code(p: Problem) -> list[Segment]:
+    out: list[Segment] = [("这段代码输出什么？\n", None)]
+    at = 0
+    for m in MARK.finditer(p.expr):
+        out += [(p.expr[at: m.start()], None), (str(p.slot(m.group(1)).value), m.group(1))]
+        at = m.end()
+    return [*out, (p.expr[at:], None)]
+
+
 def segments(p: Problem) -> list[Segment]:
     if p.kind == "linear_system":
         return _equations(p)
+    if p.kind == "loop":
+        return _code(p)
     out: list[Segment] = []
     params = p.of("param")
     if params:

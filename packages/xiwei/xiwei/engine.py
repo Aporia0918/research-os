@@ -10,6 +10,7 @@ from dataclasses import dataclass, field
 import sympy as sp
 
 from . import bkt
+from .code import FLIP
 from .diagnose import Miss, misses, probe
 from .method import DIFFER, INVARIANT, REASON, Axes, Method, axes, primary
 from .operators import Change, changes
@@ -73,7 +74,8 @@ def cost(p: Problem, c: Change) -> float:
     a, b = tok(text(p)), tok(text(c.apply(p)))
     edits = sum(max(i2 - i1, j2 - j1) for op, i1, i2, j1, j2 in difflib.SequenceMatcher(a=a, b=b).get_opcodes()
                 if op != "equal")
-    nums = [sp.sympify(v) for v in (c.new if isinstance(c.new, list) else [c.new]) if isinstance(v, str) and v not in "+-"]
+    news = c.new if isinstance(c.new, list) else [c.new]
+    nums = [sp.sympify(v) for v in news if isinstance(v, str) and v not in FLIP and v not in "+-"]  # 比较符、方向不是数
     messy = sum(1 for v in nums if v.is_number and v.is_finite and (not v.is_integer or abs(v) > 100))
     return edits + ALPHA * messy + BETA * abs(len(b) - len(a)) / 4
 

@@ -1,4 +1,4 @@
-"""数学线五类前提扰动算子（计划书 2.4.2）。算子只提议「改哪个前提槽、改成什么」，答案一律由求解器算。"""
+"""五类数学算子加一类程序算子（计划书 2.3）。算子只提议「改哪个前提槽、改成什么」，答案一律由求解器算。"""
 
 from __future__ import annotations
 
@@ -7,11 +7,12 @@ from dataclasses import dataclass
 
 import sympy as sp
 
+from .code import FLIP
 from .problem import Problem, Slot, to_expr
 
 # 前提类型 → 知识成分：掌握追踪按这个粒度更新（计划书 2.6 ①）
 KC = {"point": "趋近点", "side": "单侧方向", "interval": "取值范围", "abs": "绝对值与符号", "param": "绝对值与符号",
-      "lower": "积分区间", "upper": "积分区间", "entry": "矩阵秩"}
+      "lower": "积分区间", "upper": "积分区间", "entry": "矩阵秩", "start": "循环边界", "stop": "循环边界", "cmp": "循环边界"}
 
 
 @dataclass(frozen=True)
@@ -98,12 +99,21 @@ def _matrix(p: Problem, s: Slot) -> list[object]:
     return [_s(r) for r in sorted(roots, key=lambda r: (not r.is_integer, abs(r)))]
 
 
+def _loop(p: Problem, s: Slot) -> list[object]:
+    """O6：循环边界差一——起点、终点各挪一格，< 与 <= 互换（只改这一处，代码其余部分不动）。"""
+    if s.type == "cmp":
+        return [FLIP[str(s.value)]]
+    v = to_expr(str(s.value), p.names)
+    return [_s(v + 1), _s(v - 1)]
+
+
 OPERATORS = (
     Operator("O1", ("point", "side"), frozenset({"equivalent", "lhopital", "substitute"}), _approach),
     Operator("O2", ("interval",), frozenset({"critical", "endpoint"}), _interval),
     Operator("O3", ("abs", "param"), frozenset({"odd_symmetry", "newton_leibniz"}), _sign),
     Operator("O4", ("lower", "upper"), frozenset({"newton_leibniz", "odd_symmetry"}), _bounds),
     Operator("O5", ("entry",), frozenset({"inverse", "cramer"}), _matrix),
+    Operator("O6", ("start", "stop", "cmp"), frozenset({"count"}), _loop),
 )
 
 

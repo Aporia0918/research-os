@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import ast
 import ctypes
 import signal
 import threading
@@ -12,6 +13,7 @@ import mpmath as mp
 import sympy as sp
 from sympy.calculus.util import maximum, minimum
 
+from .code import Unsafe, run
 from .problem import UNKNOWNS, Problem
 
 SECONDS = 2  # 每次 SymPy 调用的时限（计划书 2.4.4）
@@ -137,7 +139,14 @@ def _linear(p: Problem) -> Answer:
     return Answer(UNIQUE, tuple(sp.nsimplify(v) for v in a.LUsolve(b)))
 
 
-SOLVERS = {"limit": _limit, "integral": _integral, "extremum": _extremum, "linear_system": _linear}
+def _loop(p: Problem) -> Answer:
+    try:
+        return Answer(FINITE, (sp.nsimplify(run(p.source())),))
+    except Unsafe as e:
+        raise IllDefined(str(e)) from None
+
+
+SOLVERS = {"limit": _limit, "integral": _integral, "extremum": _extremum, "linear_system": _linear, "loop": _loop}
 
 
 def solve(p: Problem) -> Answer:
@@ -262,7 +271,13 @@ def _check_linear(p: Problem, ans: Answer) -> bool:
     return ra == m.rows and all(_close(sol[i], _num(v)) for i, v in enumerate(ans.value))
 
 
-CHECKS = {"limit": _check_limit, "integral": _check_integral, "extremum": _check_extremum, "linear_system": _check_linear}
+def _check_loop(p: Problem, ans: Answer) -> bool:
+    """程序题的门控 4：学生看到的代码（AST 规范化后重新生成的源码）再跑一遍，输出要和答案一致。"""
+    return _close(mp.mpf(run(ast.unparse(ast.parse(p.source())))), _num(ans.value[0]))
+
+
+CHECKS = {"limit": _check_limit, "integral": _check_integral, "extremum": _check_extremum, "linear_system": _check_linear,
+          "loop": _check_loop}
 
 
 def numeric_agrees(p: Problem, ans: Answer) -> bool:

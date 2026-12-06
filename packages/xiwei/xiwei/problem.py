@@ -13,8 +13,10 @@ from sympy.parsing.sympy_parser import (
     standard_transformations,
 )
 
-KINDS = ("limit", "integral", "extremum", "linear_system")
-SLOT_TYPES = ("point", "side", "lower", "upper", "interval", "abs", "param", "entry")
+from .code import MARK, fill
+
+KINDS = ("limit", "integral", "extremum", "linear_system", "loop")
+SLOT_TYPES = ("point", "side", "lower", "upper", "interval", "abs", "param", "entry", "start", "stop", "cmp")
 UNKNOWNS = "xyzw"  # 线性方程组的未知数，最多四元
 
 _T = standard_transformations + (implicit_multiplication_application, convert_xor)
@@ -63,6 +65,8 @@ class Problem:
 
     @property
     def names(self) -> tuple[str, ...]:
+        if self.kind == "loop":  # 程序题：代码里出现的变量名都可能出现在循环边界里
+            return tuple(sorted(set(re.findall(r"\b[A-Za-z]\w*\b", self.expr)) - {"range", "print", "for", "in", "while"}))
         return (self.var, *(s.name for s in self.of("param")))
 
     @property
@@ -98,6 +102,10 @@ class Problem:
         a = sp.Matrix(n, n, lambda i, j: cells.get((i, j), 0))
         return a, sp.Matrix([to_expr(b) for b in self.rhs])
 
+    def source(self) -> str:
+        """程序题：把前提槽的值填回代码模板。"""
+        return fill(self.expr, {s.id: s.value for s in self.slots})
+
     def to_json(self) -> dict:
         return {"kind": self.kind, "expr": self.expr, "var": self.var, "ask": self.ask, "rhs": list(self.rhs),
                 "slots": [{"id": s.id, "type": s.type, "value": s.value, "name": s.name} for s in self.slots]}
@@ -121,6 +129,10 @@ class Problem:
             problems.append("缺少式子")
         if problems:
             raise ValueError("结构不对：" + "、".join(problems))
-        if p.expr:
+        if p.kind == "loop":
+            if set(MARK.findall(p.expr)) != {s.id for s in p.slots}:
+                raise ValueError("结构不对：代码里的占位符和前提槽对不上")
+            compile(fill(p.expr, {s.id: s.value for s in p.slots}), "<题目>", "exec", dont_inherit=True)
+        elif p.expr:
             to_expr(p.expr, p.names)  # 解析不了就在这里失败
         return p

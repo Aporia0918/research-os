@@ -1,0 +1,10 @@
+{"id": "c01", "text": "s = 0\nfor i in range(1, 11):\n    s += i\nprint(s)", "given": "55"}
+{"id": "c02", "text": "这里 n = 5\n```python\ns = 0\nfor i in range(1, n + 1):\n    s += i * i\nprint(s)\n```\n输出是 55", "given": "55"}
+{"id": "c03", "text": "count = 0\nfor i in range(0, 10):\n    count += 1\nprint(count)", "given": "10"}
+{"id": "c04", "text": "i = 1\ns = 0\nwhile i <= 100:\n    s += i\n    i += 1\nprint(s)", "given": "5050"}
+{"id": "c05", "text": "i = 0\ntotal = 0\nwhile i < 5:\n    total += i * i\n    i += 1\nprint(total)", "given": "30"}
+{"id": "c06", "text": "p = 1\nfor k in range(1, 6):\n    p *= k\nprint(p)", "given": "120"}
+{"id": "c07", "text": "s = 0\nfor i in range(2, 21, 2):\n    s += i\nprint(s)", "given": "110"}
+{"id": "c08", "text": "n = 0\nx = 1\nwhile x < 1000:\n    x *= 2\n    n += 1\nprint(n)", "given": "10"}
+{"id": "c09", "text": "i = 10\ns = 0\nwhile i > 0:\n    s += i\n    i -= 3\nprint(s)", "given": "22"}
+{"id": "c10", "text": "s = 0\nfor i in range(5):\n    s += 2 * i + 1\nprint(s)", "given": "25"}
