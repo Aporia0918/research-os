@@ -376,6 +376,19 @@ def test_screenshot_repairs_read_and_ask_to_check_when_unsure(raw, want, ask):
     assert json.dumps(r["problem"], sort_keys=True) == json.dumps(api_read(want)["problem"], sort_keys=True)
 
 
+@pytest.mark.parametrize("raw, want", [
+    ("S=0\nfor i in range(2, 21, 2):\n    S t=i\nprint(s)", "s=0\nfor i in range(2, 21, 2):\n    s +=i\nprint(s)"),
+    ("    i= 10\nS=0\n    while i > 0:\n        S +=j\n        i -=3\n    print(s)",
+     "i= 10\ns=0\nwhile i > 0:\n    s +=i\n    i -=3\nprint(s)"),
+    ("S=0\nfor i in range(5):\n    s +=2*ị+1\nprint(s)", "s=0\nfor i in range(5):\n    s +=2*i+1\nprint(s)"),
+])
+def test_code_screenshot_repairs_case_dotted_i_plus_and_indent(raw, want):
+    """代码截图：S/s 大小写、带点的 i、+= 认成 t=、缩进错位、没赋值的 j。拿不准的几处要学生核对。"""
+    r = api_read(raw, ocr=True)
+    assert r["ok"] and r["draft"] == want and r["check"]
+    assert not api_read("# Print 1 to 10\nfor i in range(10):\n    print(i + 1)", ocr=True)["check"]  # 注释里的大写不算
+
+
 def test_clean_typed_problems_are_not_flagged():
     for text in ["求极限 lim(x→3+) (x^2-1)/(x^2-x-6)", "∫ 从 1 到 9，被积函数 sqrt(x)+x^2 dx",
                  "求 f(x) = x^2 sqrt(4-x^2) 在 [-2, 2] 上的最大值", "for n in range(5, 11):\n    print(n)"]:

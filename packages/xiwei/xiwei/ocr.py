@@ -7,6 +7,7 @@
 
 from __future__ import annotations
 
+import ast
 import re
 
 # (规则, 替换, 给学生看的说明)。顺序有讲究：先统一写法，再修绝对值，最后补括号。
@@ -58,6 +59,8 @@ def _head(text: str) -> tuple[str, bool]:
         return f"{m.group(1)} f({letters.pop()}) = {m.group(3)}" if len(letters) == 1 else m.group(0)
     new = _HEAD.sub(fix, text)
     return new, new != text
+
+
 def _balance(line: str) -> tuple[str, bool]:
     """一行里的圆括号配平：少右括号就补在行尾，多出来的右括号删掉。"""
     out, depth, fixed = [], 0, False
@@ -89,9 +92,67 @@ def _case(text: str) -> tuple[str, bool]:
     return new, new != text
 
 
+_DOTTED_I = str.maketrans("ịįİıìíï", "iiiiiii")
+_LOOP = re.compile(r"^\s*(?:for|while)\b.*:\s*$")
+_PROSE = re.compile(r"[\u4e00-\u9fff“”]|```|python\s*$")  # 题面文字、代码块标记：代码段到这里为止
+_WORDS = {"for", "in", "while", "if", "elif", "else", "and", "or", "not", "break", "continue", "pass", "True", "False",
+          "range", "len", "abs", "min", "max", "sum", "print"}
+_CODE_ASK = ("变量名大小写不一致，已统一，请核对",
+             "变量 j 没赋过值，多半是 i 认错，已改成 i，请核对", "缩进错位，已按循环重新排过，请核对")
+
+
+def _code(text: str) -> tuple[str, list[str]]:
+    """截图里的 Python 循环：带点的 i、+= 认成 t=、同一变量大小写不一、缩进错位。只动循环所在的那段代码。"""
+    lines = text.split("\n")
+    head = next((k for k, ln in enumerate(lines) if _LOOP.match(ln.translate(_DOTTED_I))), None)
+    if head is None:
+        return text, []
+    a, b = head, head
+    while a > 0 and not _PROSE.search(lines[a - 1]):
+        a -= 1
+    while b + 1 < len(lines) and not _PROSE.search(lines[b + 1]):
+        b += 1
+    old = lines[a:b + 1]
+    code, fixes = [ln.translate(_DOTTED_I) for ln in old], []
+    if code != old:
+        fixes.append("循环变量 i 被认成了带点的字母")
+    plus = [re.sub(r"^(\s*[A-Za-z_]\w*)\s+t\s*=", r"\1 +=", ln) for ln in code]
+    if plus != code:
+        code, fixes = plus, [*fixes, "+= 的加号被认成 t"]
+    names: dict[str, set[str]] = {}
+    for w in re.findall(r"\b[A-Za-z_]\w*\b", "\n".join(ln.split("#")[0] for ln in code)):  # 注释里的大写不算
+        if w not in _WORDS:
+            names.setdefault(w.lower(), set()).add(w)
+    for low, forms in names.items():
+        if len(forms) > 1:  # S 和 s、Count 和 COunt：截图里大小写最容易认混
+            code = [re.sub(rf"\b(?:{'|'.join(forms)})\b", low, ln) for ln in code]
+            fixes.append(_CODE_ASK[0])
+    src = "\n".join(code)
+    try:
+        ast.parse(src)
+    except SyntaxError:  # 循环前几行顶格，循环头顶格，后面的行整体左移循环头原来的缩进
+        h, shift = head - a, len(code[head - a]) - len(code[head - a].lstrip())
+        moved = [ln.lstrip() for ln in code[:h + 1]] + [ln[min(shift, len(ln) - len(ln.lstrip())):] for ln in code[h + 1:]]
+        try:
+            ast.parse("\n".join(moved))
+            code, fixes = moved, [*fixes, _CODE_ASK[2]]
+        except SyntaxError:
+            pass
+    try:
+        tree = ast.parse("\n".join(code))
+        stored = {n.id for n in ast.walk(tree) if isinstance(n, ast.Name) and isinstance(n.ctx, ast.Store)}
+        loaded = {n.id for n in ast.walk(tree) if isinstance(n, ast.Name) and isinstance(n.ctx, ast.Load)}
+        if "i" in stored and "j" in loaded - stored:
+            code = [re.sub(r"\bj\b", "i", ln) for ln in code]
+            fixes.append(_CODE_ASK[1])
+    except SyntaxError:
+        pass
+    return "\n".join([*lines[:a], *code, *lines[b + 1:]]), fixes
+
+
 def clean(text: str) -> dict:
     """返回纠偏后的文字和逐条改动说明。没改动时 fixes 为空，原样交给读题。"""
-    fixes: list[str] = []
+    text, fixes = _code(text)
     text, lower = _case(text)
     if lower:
         fixes.append("变量的大写 X、Y、Z 改回小写")
@@ -160,6 +221,7 @@ def suspects(raw: str, fixes: list[str], problem: object = None) -> list[str]:
             out.append("出现了题目里不该有的符号")
     if _HEAD_FIX in fixes:
         out.append(_HEAD_FIX + "，请核对")
+    out += [f for f in fixes if f in _CODE_ASK]
     if "括号不配对，已补齐" in fixes or raw.count("|") % 2:
         out.append("括号或绝对值竖线不配对，自动补的位置不一定对")
     if problem is not None:
