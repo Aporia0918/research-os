@@ -363,6 +363,18 @@ def test_screenshot_misreads_are_flagged(raw):
     assert api_read(raw, ocr=True)["check"]
 
 
+@pytest.mark.parametrize("raw, want, ask", [
+    ("求= sin(x)在[0,3]上的最大值", "求 f(x) = sin(x) 在 [0,3] 上的最大值", True),   # 函数名丢了，按式子里的字母补
+    ("求f(x)= x^2在1,2]上的最最大值", "求 f(x) = x^2 在 [1,2] 上的最大值", True),   # 方括号丢了，端点的负号可能也丢了
+    ("求极限 im(x」-3) (x+3)/x", "求极限 lim(x→-3) (x+3)/x", False),        # lim 丢了 l、箭头认成 」：这两处补得稳，不打扰
+])
+def test_screenshot_repairs_read_and_ask_to_check_when_unsure(raw, want, ask):
+    """认坏的地方补出来能读；补得没把握的地方要学生核对。"""
+    r = api_read(raw, ocr=True)
+    assert r["ok"] and bool(r["check"]) == ask
+    assert json.dumps(r["problem"], sort_keys=True) == json.dumps(api_read(want)["problem"], sort_keys=True)
+
+
 def test_clean_typed_problems_are_not_flagged():
     for text in ["求极限 lim(x→3+) (x^2-1)/(x^2-x-6)", "∫ 从 1 到 9，被积函数 sqrt(x)+x^2 dx",
                  "求 f(x) = x^2 sqrt(4-x^2) 在 [-2, 2] 上的最大值", "for n in range(5, 11):\n    print(n)"]:

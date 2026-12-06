@@ -19,8 +19,9 @@ _FIXES: tuple[tuple[re.Pattern[str], str, str], ...] = (
     (re.compile(r"^[|丨]\s*(?=[\u4e00-\u9fff$])", re.M), "", "行首多出来的竖线删掉"),
     (re.compile(r"板限"), "极限", "「极」被认成「板」"),
     (re.compile(r"(?<![a-zA-Z])(?!lim)(?:[1lI|][il1|]m|l[il1]rm|l?inm|lirn)(?=\s*[(_]|\s+[a-z]→)"), "lim", "lim 认错"),
+    (re.compile(r"(?<=极限)\s*(?:im|irm|imn|rm)(?=\s*\()"), " lim", "lim 认错"),
     (re.compile(r"[一—–]\s*>|->"), "→", "箭头统一成 →"),
-    (re.compile(r"(?<=lim\()\s*([a-zA-Z])\s*[-一—]\s*"), r"\1→", "极限里的箭头被认成减号"),
+    (re.compile(r"(?<=lim\()\s*([a-zA-Z])\s*(?:」|[-一—])\s*"), r"\1→", "极限里的箭头被认成减号"),
     (re.compile(r"(?<=→)\s*(-?[\d.]+|oo|∞)\s*(?:t|十|\+)(?=[\s)])"), r"\1+", "右极限的加号被认成 t 或「十」"),
     (re.compile(r"(?<=→)\s*(-?[\d.]+)\s*[一—](?=[\s)])"), r"\1-", "左极限的减号被认成「一」"),
     (re.compile(r"(?<=→)\s*(-?)\s*(?:8|c8|co|o8|0o|o|O)(?=\s*[+-]?\))"), r"\1∞",
@@ -35,10 +36,26 @@ _FIXES: tuple[tuple[re.Pattern[str], str, str], ...] = (
     (re.compile(r"[被彼][积枳]{1,2}[函国医困]?[数教數]"), "被积函数", "「被积函数」有字认错"),
     (re.compile(r"(?<=从)\s*-\s*(?=到)"), "-∞", "积分上下限的 ∞ 多半被认成了 8 或 o，已改成 ∞，请核对"),
     (re.compile(r"(?<=\s)d[kK«](?=\s*$)", re.M), "dx", "dx 认错"),
+    (re.compile(r"(?<=[a-z)])A(?=\d)"), "^", "乘方号 ^ 被认成 A"),
     (re.compile(r"(?<=[{^_])pi(?=})"), r"\\pi", "LaTeX 的 \\pi 丢了反斜杠"),
-    (re.compile(r"(?<=求)\s*(?:f?x\)|«\)|f«\)|fx\))\s*=\s*"), " f(x) = ", "f(x) 的括号或 f 丢了"),
+    (re.compile(r"(?<=求)\s*(?:f?x\)|«\)|f«\)|fx\)|f\))\s*=\s*"), " f(x) = ", "f(x) 的括号或 f 丢了"),
     (re.compile(r"(?<=[\d.])\s*}(?=\s*上)"), "]", "区间右括号被认成 }"),
+    (re.compile(r"在\s*\[?\s*(-?[\d.]+\s*,\s*-?[\d.]+)\s*\]?\s*(?=上)"), r"在 [\1] ", "区间的方括号没认出来，已补上"),
+    (re.compile(r"[最量嚴]{1,2}([大小])[值信]"), r"最\1值", "「最大值」「最小值」有字认错"),
 )
+_HEAD = re.compile(r"^(\s*求)\s*([^=\n在]{0,5}?)\s*=\s*([^\n]*?)(?=\s*在)", re.M)
+_NAMES = re.compile(r"sin|cos|tan|sec|csc|cot|ln|log|sqrt|exp|e(?=\^)|pi")
+
+
+def _head(text: str) -> tuple[str, bool]:
+    """「求 f(x) =」的函数名认坏了（求= / 求(x) = / 求fK=）：按式子里唯一的字母补成 f(字母)。"""
+    def fix(m: re.Match) -> str:
+        if re.fullmatch(r"[A-Za-z]\s*\(\s*[a-z]\s*\)", m.group(2)):
+            return m.group(0)
+        letters = set(re.findall(r"[a-z]", _NAMES.sub(" ", m.group(3))))
+        return f"{m.group(1)} f({letters.pop()}) = {m.group(3)}" if len(letters) == 1 else m.group(0)
+    new = _HEAD.sub(fix, text)
+    return new, new != text
 def _balance(line: str) -> tuple[str, bool]:
     """一行里的圆括号配平：少右括号就补在行尾，多出来的右括号删掉。"""
     out, depth, fixed = [], 0, False
@@ -79,6 +96,9 @@ def clean(text: str) -> dict:
     text, merged = _lim_lines(text)
     if merged:
         fixes.append("lim 和下面的趋近写法被拆成两行，已并回一行")
+    text, head = _head(text)
+    if head:
+        fixes.append(_HEAD_FIX)
     for pattern, repl, why in _FIXES:
         text, n = pattern.subn(repl, text)
         if n and why not in fixes:
@@ -92,6 +112,8 @@ def clean(text: str) -> dict:
     return {"ok": True, "text": "\n".join(lines).strip(), "fixes": fixes}
 
 
+_HEAD_FIX = "函数名 f(x) 没认全，已按式子里的字母补上"
+
 # 识别文字里这些写法多半是认错了，但规则判断不了原图到底是什么，只能请学生核对。(规则, 说明)
 # 每一条都来自截图读错的实例，只用调参用的那批题的截图，留出的新题不看。
 _INF = r"(?:8|o|O|co|o8|0o)"
@@ -101,20 +123,21 @@ _SUSPECTS: tuple[tuple[re.Pattern[str], str], ...] = (
     (re.compile(r"\(\s*\)|[*/^]\s*\)|[-+]\s*\)|\(\s*[+*/^]|\[\s*[,.]"), "括号里少了东西，可能有字没认出来"),
     (re.compile(r"(?<=[到从\[,(])\s*(?:[TLM元]|n(?=\s*/))\s*(?=[/,\]到上)x])|\b[Tn]\s*/\s*[a-z\d]|[到从\[,(]\s*/\s*\d|\d\s*[元司可]|\(\s*r\s*/|\bT\d"),
      "π 可能没认出来（读成了 T、n 或丢了）"),
-    (re.compile(r"(?<![A-Za-z])[a-z]\d|e'\s*\(|[a-z]\s*\*\s*\d"), "字母后面紧跟数字，可能丢了 ^ 或减号"),
+    (re.compile(r"(?<![A-Za-z])[a-z]\d|e'\s*\(|[a-z]\s*\*\s*\d|[a-z)]A\d"), "字母后面紧跟数字，可能丢了 ^ 或减号"),
     (re.compile(r"\^\d+(?!d[a-zθ]\b|sin|cos|tan|sec|csc|cot|ln|log|sqrt|e\^)[a-zA-Z]|(?<![A-Za-z])([a-z])\1(?![A-Za-z])"),
      "两项挨在一起，中间的加号或减号可能丢了"),
     (re.compile(r"[+\-]\s*\d*2\s*="), "方程里的 z 可能被认成了 2"),
     (re.compile(rf"(?<=[(\[,^/\d])\s*(?![{_WORDS}])[\u4e00-\u9fff]\s*(?=[)\]^/上x]|\d)"),
      "式子里混进了汉字，原图这里多半是 π、x 或别的符号"),
     (re.compile(r"[«»§¥!]|[/*+\-]\s*[A-Z]\("), "出现了题目里不该有的符号"),
-    (re.compile(r"(?<!si)(?<!ta)(?<![lI])n\s*\("), "ln 可能少认了 l"),
+    (re.compile(r"(?<!si)(?<!ta)(?<![lIm])n\s*\("), "ln 可能少认了 l"),
     (re.compile(r"\sd\s*$", re.M), "dx 只剩一个 d，积分变量没认出来"),
     (re.compile(r"在\s*-?[\d.]+\s*,|,\s*-?[\d.]+\s*上"), "区间的方括号没认出来，端点前的负号可能也丢了"),
     (re.compile(r"(?<!\^)\(\s*[-+]\s*\d+\s*\)"), "括号里只剩一个带符号的数，可能丢了字母"),
+    (re.compile(r"\)\s*\d"), "右括号后面直接跟数字，中间的加减号可能丢了"),
     (re.compile(r"(?<![\d.])1(?=\s*(?:sin|cos|tan|ln|sqrt|e\^)\s*\()"), "函数前面的 1 可能是绝对值竖线"),
 )
-_INFINITY = re.compile(rf"(?:→|m\s*\(\s*[^\W\d_]\s*[-一—]+)\s*-?\s*{_INF}\s*[+-]?\s*\)"
+_INFINITY = re.compile(rf"(?:→|m\s*\(\s*[^\W\d_]\s*」?\s*[-一—]+)\s*-?\s*{_INF}\s*[+-]?\s*\)"
                        rf"|从\s*-?\s*(?!O){_INF}\s*到|到\s*[。.]?\s*-?\s*{_INF}\s*[,;，；]")
 
 
@@ -127,6 +150,8 @@ def suspects(raw: str, fixes: list[str], problem: object = None) -> list[str]:
         out += [why for pattern, why in _SUSPECTS if pattern.search(body)]
         if "%" in body or ("{" in body and "\\" not in body):
             out.append("出现了题目里不该有的符号")
+    if _HEAD_FIX in fixes:
+        out.append(_HEAD_FIX + "，请核对")
     if "括号不配对，已补齐" in fixes or raw.count("|") % 2:
         out.append("括号或绝对值竖线不配对，自动补的位置不一定对")
     if problem is not None:
