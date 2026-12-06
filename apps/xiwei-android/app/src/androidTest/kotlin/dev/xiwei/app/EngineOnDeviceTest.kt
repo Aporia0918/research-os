@@ -2,7 +2,6 @@ package dev.xiwei.app
 
 import android.util.Log
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import androidx.test.platform.app.InstrumentationRegistry
 import dev.xiwei.app.engine.EngineJson
 import dev.xiwei.app.engine.Generated
 import dev.xiwei.app.engine.Graded
@@ -36,68 +35,81 @@ class EngineOnDeviceTest {
     @Test
     fun frozenSetRunsOnDevice() =
         runBlocking {
-            val engine = LocalEngine()
-            val t0 = System.nanoTime()
-            engine.warmUp()
-            val coldStart = (System.nanoTime() - t0) / 1e9
-            val items =
-                InstrumentationRegistry
-                    .getInstrumentation()
-                    .context.assets
-                    .open("frozen-46.jsonl")
-                    .bufferedReader()
-                    .readLines()
-                    .filter { it.isNotBlank() }
-            val times = mutableListOf<Double>()
-            var read = 0
-            var made = 0
-            var graded = 0
-            var blindSpot = 0
-            for (line in items) {
-                val text = EngineJson.parseToJsonElement(line).jsonObject["text"]!!.jsonPrimitive.content
-                val start = System.nanoTime()
-                val raw = engine.call("read", buildJsonObject { put("text", text) })
-                val parsed = EngineJson.decodeFromJsonElement(Parsed.serializer(), raw)
-                if (!parsed.ok) continue
-                read++
-                val args =
-                    buildJsonObject {
-                        put("problem", parsed.problem)
-                        putJsonObject("mastery") {}
-                        putJsonArray("methods") {}
-                        putJsonArray("exclude") {}
-                        put("asked", 0)
-                    }
-                val g = EngineJson.decodeFromJsonElement(Generated.serializer(), engine.call("generate", args))
-                times += (System.nanoTime() - start) / 1e9
-                val v = g.variant ?: continue
-                made++
-                val grade =
-                    buildJsonObject {
-                        put("original", g.original!!.problem)
-                        put("variant", v.problem)
-                        put("answer", g.original!!.answer.text)
-                        putJsonObject("mastery") {}
-                        put("choices", 0)
-                    }
-                val r = EngineJson.decodeFromJsonElement(Graded.serializer(), engine.call("grade", grade))
-                if (r.ok) graded++
-                if (r.verdict == "missed" || r.verdict == "review") blindSpot++
-            }
-            times.sort()
-            val report =
-                "题 ${items.size}，读出 $read，出变式 $made，判分成功 $graded，原题答案被判为漏看/待复核 $blindSpot；" +
-                    "冷启动 %.2fs，中位 %.2fs，P95 %.2fs，最长 %.2fs".format(
-                        coldStart,
-                        times[times.size / 2],
-                        times[minOf(times.size - 1, (0.95 * times.size).toInt())],
-                        times.last(),
-                    )
-            Log.i("XIWEI_EVAL", report)
-            assertEquals(items.size, read)
-            assertEquals(made, graded)
-            assertTrue("变式太少：$report", made >= items.size * 9 / 10)
+            val r = runSet("frozen-46.jsonl")
+            assertEquals(r.size, r.read)
+            assertEquals(r.made, r.graded)
+            assertTrue("变式太少：${r.report}", r.made >= r.size * 9 / 10)
         }
+
+    /** 留出集：从公开教材新找的题，引擎写完以后才收进来，读不出的就照实记，不做断言。 */
+    @Test
+    fun heldOutSetRunsOnDevice() =
+        runBlocking {
+            HELD_OUT.forEach { runSet(it) }
+        }
+
+    private class SetRun(
+        val size: Int,
+        val read: Int,
+        val made: Int,
+        val graded: Int,
+        val report: String,
+    )
+
+    private suspend fun runSet(name: String): SetRun {
+        val engine = LocalEngine()
+        val t0 = System.nanoTime()
+        engine.warmUp()
+        val coldStart = (System.nanoTime() - t0) / 1e9
+        val items = assetLines(name)
+        val times = mutableListOf<Double>()
+        var read = 0
+        var made = 0
+        var graded = 0
+        var blindSpot = 0
+        for (line in items) {
+            val text = EngineJson.parseToJsonElement(line).jsonObject["text"]!!.jsonPrimitive.content
+            val start = System.nanoTime()
+            val raw = engine.call("read", buildJsonObject { put("text", text) })
+            val parsed = EngineJson.decodeFromJsonElement(Parsed.serializer(), raw)
+            if (!parsed.ok) continue
+            read++
+            val args =
+                buildJsonObject {
+                    put("problem", parsed.problem)
+                    putJsonObject("mastery") {}
+                    putJsonArray("methods") {}
+                    putJsonArray("exclude") {}
+                    put("asked", 0)
+                }
+            val g = EngineJson.decodeFromJsonElement(Generated.serializer(), engine.call("generate", args))
+            times += (System.nanoTime() - start) / 1e9
+            val v = g.variant ?: continue
+            made++
+            val grade =
+                buildJsonObject {
+                    put("original", g.original!!.problem)
+                    put("variant", v.problem)
+                    put("answer", g.original!!.answer.text)
+                    putJsonObject("mastery") {}
+                    put("choices", 0)
+                }
+            val r = EngineJson.decodeFromJsonElement(Graded.serializer(), engine.call("grade", grade))
+            if (r.ok) graded++
+            if (r.verdict == "missed" || r.verdict == "review") blindSpot++
+        }
+        times.sort()
+        val report =
+            "$name：题 ${items.size}，读出 $read，出变式 $made，判分成功 $graded，原题答案被判为漏看/待复核 $blindSpot；" +
+                "冷启动 %.2fs，中位 %.2fs，P95 %.2fs，最长 %.2fs".format(
+                    coldStart,
+                    times[times.size / 2],
+                    times[minOf(times.size - 1, (0.95 * times.size).toInt())],
+                    times.last(),
+                )
+        Log.i("XIWEI_EVAL", report)
+        return SetRun(items.size, read, made, graded, report)
+    }
 
     /** 同答异理：∫ 从 −π 到 π 的 sin x，下限改成 −3π，答案还是 0，但「区间对称」不成立了。光答数不算对，点中失效那一步才算。 */
     @Test

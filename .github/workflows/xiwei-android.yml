@@ -18,7 +18,7 @@ concurrency:
 jobs:
   apk:
     runs-on: ubuntu-24.04
-    timeout-minutes: 40
+    timeout-minutes: 70
     defaults:
       run:
         working-directory: apps/xiwei-android
@@ -47,7 +47,7 @@ jobs:
           retention-days: 14
 
       - name: Run the frozen set inside an Android emulator (the app's own engine path, real Chaquopy)
-        timeout-minutes: 25
+        timeout-minutes: 55
         # x86_64 emulator with KVM on the runner. Prints counts and on-device timings from the XIWEI_EVAL log line.
         run: |
           set -eu
