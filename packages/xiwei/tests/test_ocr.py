@@ -43,3 +43,18 @@ def test_api_read_returns_draft_when_unreadable():
     assert not r["ok"] and r["draft"] == "这张图里是一只猫" and r["fixes"] == []
     ok = api.api_read("求极限 lim(x→0t) 1x1/x", ocr=True)
     assert ok["ok"] and ok["fixes"]
+
+
+def test_real_mlkit_errors_from_the_emulator():
+    """模拟器上 ML Kit 识别冻结题集截图时真实出的错（42 道没读对的）。纠偏规则是看了这批错写的，这是回归测试，不是泛化结论。"""
+    rows = [json.loads(line) for line in (SETS / "ocr-mlkit-42.jsonl").open()]
+    original = {json.loads(line)["id"]: json.loads(line)["text"] for line in (SETS / "frozen-46.jsonl").open()}
+
+    def right(text: str, rid: str) -> bool:
+        try:
+            return read(text)[0] == read(original[rid[1:]])[0]
+        except ValueError:
+            return False
+
+    assert sum(right(r["text"], r["id"]) for r in rows) == 0
+    assert sum(right(clean(r["text"])["text"], r["id"]) for r in rows) >= 18

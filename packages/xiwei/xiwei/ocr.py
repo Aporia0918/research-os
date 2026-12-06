@@ -14,15 +14,22 @@ _FIXES: tuple[tuple[re.Pattern[str], str, str], ...] = (
     (re.compile(r"\\left\s*\||\\right\s*\||\\[lr]vert|\\mid"), "|", "LaTeX 绝对值写法统一成 |"),
     (re.compile(r"[（]"), "(", "全角括号改成半角"),
     (re.compile(r"[）]"), ")", "全角括号改成半角"),
+    (re.compile(r"[，]"), ",", "全角逗号改成半角"),
     (re.compile(r"[×·]"), "*", "乘号统一成 *"),
+    (re.compile(r"^[|丨]\s*(?=[\u4e00-\u9fff$])", re.M), "", "行首多出来的竖线删掉"),
+    (re.compile(r"板限"), "极限", "「极」被认成「板」"),
+    (re.compile(r"(?<![a-zA-Z])(?!lim)(?:[1lI|][il1|]m|l[il1]rm|inm|lirn)(?=\s*[(_]|\s+[a-z]→)"), "lim", "lim 认错"),
     (re.compile(r"[一—–]\s*>|->"), "→", "箭头统一成 →"),
+    (re.compile(r"(?<=lim\()\s*([a-zA-Z])\s*[-一—]\s*"), r"\1→", "极限里的箭头被认成减号"),
     (re.compile(r"(?<=→)\s*(-?[\d.]+|oo|∞)\s*(?:t|十|\+)(?=[\s)])"), r"\1+", "右极限的加号被认成 t 或「十」"),
     (re.compile(r"(?<=→)\s*(-?[\d.]+)\s*[一—](?=[\s)])"), r"\1-", "左极限的减号被认成「一」"),
+    (re.compile(r"(?<=→)8(?=\))"), "∞", "趋近 8 多半是 ∞ 认错了，请核对"),
     (re.compile(r"(?<![\w.|])[1lI]([a-z](?:\s*[-+]\s*\d+)?)[1lI](?![\w|])"), r"|\1|", "绝对值竖线被认成 1、l 或 I"),
-    (re.compile(r"(?<![a-zA-Z])1im(?=\s*[(_]|\s+[a-z]→)"), "lim", "lim 的 l 被认成 1"),
+    (re.compile(r"(?<![\w|])\|([a-z])(?=\s*/)"), r"|\1|", "绝对值少了右边那条竖线"),
+    (re.compile(r"^[「了」]\s*(?=从)", re.M), "∫ ", "积分号被认成「或「了」"),
+    (re.compile(r"(?<=求)\s*(?:f?x\)|«\)|f«\)|fx\))\s*=\s*"), " f(x) = ", "f(x) 的括号或 f 丢了"),
+    (re.compile(r"(?<=[\d.])\s*}(?=\s*上)"), "]", "区间右括号被认成 }"),
 )
-
-
 def _balance(line: str) -> tuple[str, bool]:
     """一行里的圆括号配平：少右括号就补在行尾，多出来的右括号删掉。"""
     out, depth, fixed = [], 0, False
@@ -41,9 +48,21 @@ def _lim_lines(text: str) -> tuple[str, bool]:
     return new, new != text
 
 
+_UPPER = re.compile(r"(?<![A-Za-z\\])([XYZ])(?![A-Za-z])")
+
+
+def _case(text: str) -> tuple[str, bool]:
+    """公式里单独的大写 X、Y、Z 多半是小写认错：题里已经用了对应的小写字母时才改。"""
+    new = _UPPER.sub(lambda m: m.group(1).lower() if m.group(1).lower() in text else m.group(1), text)
+    return new, new != text
+
+
 def clean(text: str) -> dict:
     """返回纠偏后的文字和逐条改动说明。没改动时 fixes 为空，原样交给读题。"""
     fixes: list[str] = []
+    text, lower = _case(text)
+    if lower:
+        fixes.append("变量的大写 X、Y、Z 改回小写")
     text, merged = _lim_lines(text)
     if merged:
         fixes.append("lim 和下面的趋近写法被拆成两行，已并回一行")

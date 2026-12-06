@@ -37,6 +37,20 @@
 | V14-4 | 卡住问题 | `xiwei/solve.py` | 后台线程限时（异步异常），开不了线程的环境不限时 | `test_deadline_works_off_the_main_thread` | 待核验 |
 | V14-5 | 手机界面重做 | `apps/xiwei-android/app/.../ui`、`SessionViewModel.kt`、`ledger/Ledger.kt` | 入口 / 预测 / 证据 / 记录四张卡、规则页、液态玻璃材质；账本 v1 → v2 迁移；分层证据代替百分比 | ktlint；CI 编译；模拟器测试 | 待核验，未上真机 |
 
+### 完整 v14（2026-12-06）
+
+- 需求单：析微项目计划书 v14 全部功能（含零世界）。
+- 核心提示词（团队原话）：「完整计划书，幽灵世界这些吗」（语音输入，「幽灵世界」指零世界）、「全部做完再交给我」。
+- 约束同上。
+
+| 需求编号 | 模块 | 位置 | AI 做了什么 | 测试 | 人工核验 |
+| --- | --- | --- | --- | --- | --- |
+| V14-6 | 平行零世界 | `xiwei/null.py`、App `ui/Zero.kt` | 组间置换、样本级 / 按组切分、折内 / 切分前挑特征、双判据、缺组号拒跑；光谱图和审计徽章分享；桌面命令行 | `tests/test_null.py`；模拟器 `zeroWorldOnDevice` | 待核验 |
+| V14-7 | 程序线（Python 循环边界） | `xiwei/code.py` 及 problem / operators / solve / render / method / diagnose / read | 从 AI 回答里取循环代码、挖起点 / 终点 / 比较符为前提槽，受限沙箱运行求答案，算子 O6 | `tests/test_code.py`；`sets/code-10.jsonl`；模拟器 `codeLineOnDevice` | 待核验 |
+| V14-8 | 截图读题与纠偏 | `xiwei/ocr.py`、App `Photo.kt` | ML Kit 中文离线识别；OCR 常见错字按规则纠偏并逐条列出；读不出交回草稿手改 | `tests/test_ocr.py`；`sets/ocr-synthetic-31.jsonl`；模拟器 `PhotoOnDeviceTest` | 待核验，未用真实截图 |
+| V14-9 | 条件依赖图敏感度排序 | `xiwei/engine.py` `sensitivity` | 每个前提的改动过门控，按「结论变或方法失效」比例排序，留一个干扰项；训练模式只亮这些 | `tests/test_engine.py` | 待核验 |
+| V14-10 | 两阶段预计算 | App `SessionViewModel.kt` | 读题核对期间后台先出第一道变式，点「现在核验」直接用 | CI 编译；模拟器测试 | 待核验 |
+
 ## 真实测试输出
 
 见同目录 `TEST_REPORT.md`，数字都是 CI 和云端机器实际跑出来的，没有手填。
