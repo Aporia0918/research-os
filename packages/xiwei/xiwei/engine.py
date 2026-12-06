@@ -96,8 +96,7 @@ def generate(p: Problem, mastery: dict[str, float] | None = None, methods: list[
     """
     mastery, used = mastery or {}, set(methods or [])
     original = solve(p)  # 原题本身算不出就整题转手动，异常交给调用方
-    if original.kind == DNE or not numeric_agrees(p, original):
-        raise IllDefined("原题的符号解和数值复核对不上")
+    _trusted(p, original)
     m = primary(p, methods)
     result, passed, t0 = Result(original, m, None), [], time.perf_counter()
     for c in candidates(p, mastery, used, set(exclude or []), slots):
@@ -120,6 +119,14 @@ def generate(p: Problem, mastery: dict[str, float] | None = None, methods: list[
     return result
 
 
+def _trusted(p: Problem, original) -> None:
+    """原题要先站得住才出变式：左右极限不等的题只拿来反推错答；符号解和数值复核对不上的整题转手动。"""
+    if original.kind == DNE:
+        raise IllDefined("原题左右极限不相等（极限不存在），这类题先不出变式")
+    if not numeric_agrees(p, original):
+        raise IllDefined("原题的符号解和数值复核对不上")
+
+
 PER_SLOT = 4  # 每个前提最多试 4 种改法（按改动成本从小到大）
 
 
@@ -129,8 +136,7 @@ def sensitivity(p: Problem, methods: list[str] | None = None) -> list[dict]:
     高敏感的进「承重墙」候选；再留一个最不敏感的当干扰项，学生点中它时门控解释为什么它不是承重墙。
     """
     original = solve(p)
-    if original.kind == DNE or not numeric_agrees(p, original):
-        raise IllDefined("原题的符号解和数值复核对不上")
+    _trusted(p, original)
     m, t0 = primary(p, methods), time.perf_counter()
     rows = []
     for s in p.slots:

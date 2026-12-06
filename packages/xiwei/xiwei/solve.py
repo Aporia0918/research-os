@@ -117,16 +117,45 @@ def _limit(p: Problem) -> Answer:
 
 def _integral(p: Problem) -> Answer:
     lo, hi = (p.value(str(p.first(t).value)) for t in ("lower", "upper"))
-    v = sp.integrate(p.function().rewrite(sp.Piecewise), (p.x, lo, hi))  # 绝对值先改写成分段，x|x| 这类才积得出
+    f = p.function()
+    v = sp.integrate(f.rewrite(sp.Piecewise), (p.x, lo, hi))  # 绝对值先改写成分段，x|x| 这类才积得出
+    if v is sp.nan and _poles(f, p.x, lo, hi):  # 区间里有奇点、正负两边抵消不掉，SymPy 给 nan：反常积分发散
+        return Answer(DIVERGE)
     return Answer(DIVERGE) if v in (sp.oo, -sp.oo, sp.zoo) else as_answer(v)
+
+
+def _poles(f: sp.Expr, x: sp.Symbol, lo: sp.Expr, hi: sp.Expr) -> list[sp.Expr]:
+    """区间内（含端点）函数没有定义的点。"""
+    found = sp.singularities(f, x, sp.Interval(sp.Min(lo, hi), sp.Max(lo, hi)))
+    return sorted((s for s in found if s.is_real), key=float) if isinstance(found, sp.FiniteSet) else []
 
 
 def _extremum(p: Problem) -> Answer:
     a, b = (p.value(str(t)) for t in p.first("interval").value)
     if not a < b:
         raise IllDefined("区间为空")
+    f, x = p.function(), p.x
+    if bad := _poles(f, x, a, b):
+        raise IllDefined(f"函数在 {show(bad[0])} 处没有定义，闭区间上的最值无从谈起")
     find = maximum if p.ask == "max" else minimum
-    return as_answer(find(p.function(), p.x, sp.Interval(a, b)))
+    cuts = [a, *_kinks(f, x, a, b), b]  # 有绝对值时在折点处切段，每段里去掉绝对值，SymPy 才找得到驻点
+    best = [find(_unabs(f, x, (lo + hi) / 2), x, sp.Interval(lo, hi)) for lo, hi in zip(cuts, cuts[1:], strict=False)]
+    return as_answer(sp.Max(*best) if p.ask == "max" else sp.Min(*best))
+
+
+def _kinks(f: sp.Expr, x: sp.Symbol, a: sp.Expr, b: sp.Expr) -> list[sp.Expr]:
+    out: set[sp.Expr] = set()
+    for u in f.atoms(sp.Abs):
+        found = sp.solveset(u.args[0], x, sp.Interval.open(a, b))
+        if not isinstance(found, sp.FiniteSet):
+            raise IllDefined("绝对值里的式子求不出零点")
+        out |= {r for r in found if r.is_real}
+    return sorted(out, key=float)
+
+
+def _unabs(f: sp.Expr, x: sp.Symbol, at: sp.Expr) -> sp.Expr:
+    """在不含折点的一段上，|u| 换成 ±u（符号取段中点处 u 的正负）。"""
+    return f.replace(lambda e: isinstance(e, sp.Abs), lambda e: e.args[0] * sp.sign(e.args[0].subs(x, at)))
 
 
 def _linear(p: Problem) -> Answer:
@@ -216,10 +245,11 @@ def _check_integral(p: Problem, ans: Answer) -> bool:
     def cut(eps: mp.mpf) -> mp.mpf:
         a = _num(lo) + eps if lo.is_finite else -1 / eps
         b = _num(hi) - eps if hi.is_finite else 1 / eps
-        pts = [a, *(q for s in inner for q in (mp.mpf(s) - eps, mp.mpf(s) + eps)), b]
+        pts = [a, *(q for s in inner for q in (mp.mpf(s) - eps, mp.mpf(s) + 2 * eps)), b]
         return mp.fsum(mp.quad(g, [pts[i], pts[i + 1]]) for i in range(0, len(pts), 2))
 
-    if ans.kind == DIVERGE:
+    if ans.kind == DIVERGE:  # 奇点两侧不对称地截掉（右侧截两倍宽），奇函数型的奇点才不会正负抵消成主值
+        inner = [float(s) for s in _poles(f, x, lo, hi) if lo < s < hi]
         small, big = abs(cut(mp.mpf(10) ** -3)), abs(cut(mp.mpf(10) ** -7))
         return big > 2 * small and big > 10
     if inner:

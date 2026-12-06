@@ -278,3 +278,33 @@ def test_sensitivity_ranks_walls_and_keeps_one_distractor():
     assert rows[0]["label"] == "单侧方向" and rows[0]["wall"] and rows[0]["score"] == 1.0
     assert sum(r["distractor"] for r in rows) == 1
     assert all(not r["wall"] for r in rows if r["distractor"])
+
+
+@pytest.mark.parametrize(("text", "answer"), [
+    ("求 f(θ) = 4sin(θ)-3cos(θ) 在 [0, 2π] 上的最大值", "5"),  # 希腊字母当变量
+    ("∫ 从 π/4 到 π/2，被积函数 csc^2(θ) dθ", "1"),  # 教材写法 csc^2(θ)
+    ("求 f(x) = |x+1|+|x-1| 在 [-3, 2] 上的最小值", "2"),  # 绝对值在折点处切段再求最值
+    ("∫ 从 -3 到 4，被积函数 cos(x)-3/x^5 dx", "发散"),  # 奇函数型奇点：不对称截断才看得出发散
+    ("求 R(t) = 1+80t^3+5t^4-2t^5 在 [0, 7] 上的最大值", "8209"),  # 函数名不是 f
+    ("求极限 lim(t→-∞) cbrt(t)+12t-2t^2", "-∞"),  # 立方根取实根，负数也有定义
+    ("∫ 从 1 到 e^7，被积函数 1/x dx", "7"),  # 上限里的 ^ 是乘方，不是单侧记号
+    ("求极限 lim(x→1/2) x^2 sin(πx)", "1/4"),  # πx 是 π 乘 x
+])
+def test_public_textbook_forms(text, answer):
+    """留出集（OpenStax / Lamar / APEX 公开习题）里暴露的写法和题型。"""
+    p, _ = read(text)
+    a = solve(p)
+    assert same(parse_answer(answer, p.kind), a) and numeric_agrees(p, a)
+
+
+def test_endpoint_where_function_is_undefined_is_refused_with_a_reason():
+    p, _ = read("求 f(x) = 1/(x-x^2) 在 [0, 1] 上的最小值")
+    with pytest.raises(IllDefined, match="没有定义"):
+        solve(p)
+
+
+def test_two_sided_dne_says_why_no_variant():
+    p, _ = read("求极限 lim(x→1) (x^2-1)/|x-1|")
+    assert solve(p).kind == DNE
+    with pytest.raises(IllDefined, match="不存在"):
+        generate(p)

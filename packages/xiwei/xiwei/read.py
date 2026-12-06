@@ -15,8 +15,8 @@ from .problem import UNKNOWNS, Problem, Slot, to_expr
 _PARAM = re.compile(r"(?:设|令|其中|已知)\s*((?:[A-Za-z]\s*=\s*[-+]?[\d./]+\s*[,，、和及]?\s*)+)")
 _LIM = re.compile(r"lim\s*[({_]?\s*\{?\s*([a-zα-ω])\s*(?:→|->|\\to)\s*([^)}\s]+?)\s*\}?\s*[)}]?\s+(.+)", re.S)
 _INT = re.compile(r"∫\s*(?:从\s*)?[_(]?\s*\{?([^\s^到→{}()]+)\}?\s*(?:\^|到|→)\s*\{?([^\s，,{}()]+)\}?\s*\)?\s*[，,]?\s*"
-                  r"(?:被积函数\s*)?(.+?)\s*d([a-z])\b")
-_EXT = re.compile(r"f\(([a-z])\)\s*=\s*(.+?)\s*在\s*[\[［]\s*([^,，\]]+)\s*[,，]\s*([^\]］]+?)\s*[\]］]\s*"
+                  r"(?:被积函数\s*)?(.+?)\s*d([a-zα-ω])\b")
+_EXT = re.compile(r"(?<![A-Za-z])[A-Za-z]\(([a-zα-ω])\)\s*=\s*(.+?)\s*在\s*[\[［]\s*([^,，\]]+)\s*[,，]\s*([^\]］]+?)\s*[\]］]\s*"
                   r"上的?\s*(最大值|最小值)")
 _EQ = re.compile(r"[-+]?\s*\d*\s*[xyzw](?:\s*[-+]\s*\d*\s*[xyzw])+\s*=\s*[-+]?\s*[\d./]+")
 _LATEX = re.compile(r"\$\$(.+?)\$\$|\\\[(.+?)\\\]|\$(.+?)\$|\\\((.+?)\\\)", re.S)
@@ -49,7 +49,8 @@ def _slots(slots: list[Slot], params: list[Slot]) -> tuple[Slot, ...]:
 
 def _point(raw: str) -> tuple[str, str]:
     """「0⁺」「0^{+}」「+∞」→（趋近点，方向）。方向是 "+"、"-" 或 ""。"""
-    raw = re.sub(r"[\^{}\s]", "", raw.replace("∞", "oo").replace("⁺", "+").replace("⁻", "-")).removeprefix("+")
+    raw = raw.replace("∞", "oo").replace("⁺", "+").replace("⁻", "-")
+    raw = re.sub(r"\^\{?([+-])\}?$|[{}\s]", r"\1", raw).removeprefix("+")  # 0^{+} 的 ^ 是方向记号，e^7 的 ^ 是乘方
     m = re.fullmatch(r"(.+?)([+-])", raw)
     return (m.group(1), m.group(2)) if m else (raw, "")
 

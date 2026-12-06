@@ -21,7 +21,7 @@ SLOT_TYPES = ("point", "side", "lower", "upper", "interval", "abs", "param", "en
 UNKNOWNS = "xyzw"  # 线性方程组的未知数，最多四元
 
 _T = standard_transformations + (implicit_multiplication_application, convert_xor)
-_WORDS = {"π": "pi", "∞": "oo", "√": "sqrt", "ln": "log", "arctan": "atan", "arcsin": "asin", "²": "^2", "³": "^3"}
+_WORDS = {"π": " pi ", "∞": "oo", "∛": "cbrt", "√": "sqrt", "ln": "log", "arctan": "atan", "arcsin": "asin", "²": "^2", "³": "^3"}
 
 
 def to_expr(s: str, names: tuple[str, ...] = (), evaluate: bool = True) -> sp.Expr:
@@ -29,7 +29,8 @@ def to_expr(s: str, names: tuple[str, ...] = (), evaluate: bool = True) -> sp.Ex
     for a, b in _WORDS.items():
         s = s.replace(a, b)
     s = re.sub(r"sqrt(\d+)", r"sqrt(\1)", s.replace("−", "-"))
-    local = {"e": sp.E, "E": sp.E, **{n: sp.Symbol(n, real=True) for n in names}}
+    s = re.sub(r"\b(sin|cos|tan|sec|csc|cot)\^(\d+)\(([^()]*)\)", r"(\1(\3))^\2", s)  # 教材写法 csc^2(x) = (csc x)^2
+    local = {"e": sp.E, "E": sp.E, "cbrt": lambda u: sp.real_root(u, 3), **{n: sp.Symbol(n, real=True) for n in names}}
     try:
         return parse_expr(s, local_dict=local, transformations=_T, evaluate=evaluate)
     except (SyntaxError, TokenError):  # 括号缺半边之类：按读不懂处理，交给上层退回或纠偏
