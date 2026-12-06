@@ -53,6 +53,16 @@
 | V14-11 | 留出集测试 | `packages/xiwei/sets/heldout-public*.jsonl`、`HELDOUT_REPORT.md`、`xiwei/read.py` / `problem.py` / `solve.py` / `engine.py`，App `androidTest/Sets.kt` | 从公开教材找 275 道新题分四批，每批先冻结再跑；按暴露的问题修读题和求解（希腊字母、任意函数名、实立方根、e^7 上限、πx、积分奇点判发散、端点没定义拒答），下一批新题复测；模拟器跑四批引擎和截图 | `tests/test_engine.py` 新增 9 条；`eval.py`；模拟器 `heldOutSetRunsOnDevice`、`screenshotsOfHeldOutSet` | 待核验（题面由 AI 抄写、大部分答案由 AI 用 SymPy 推导） |
 | V14-12 | 截图读题修复 | `packages/xiwei/xiwei/ocr.py` / `api.py` / `problem.py`、`sets/heldout-public-5.jsonl`、`sets/heldout-code-6.jsonl`、`bench/screenshots.py`、`bench/ocr/`，App `Photo.kt` / `Reader.kt` / `OcrDumpTest.kt` / `PhotoOnDeviceTest.kt` | 先冻结两批新题（79 道数学、20 段代码），再照 275 道旧题的截图补纠偏规则、加「需核对」标记，App 改成每张认两遍比对；去掉没用的逐字置信度；识别乱码让解析器崩溃改成按读不出处理；代码截图照 code-10 补大小写、带点的 i、t= 当 +=、缩进 | `tests/test_engine.py` 新增误认、修补、代码修补测试（共 128 条）；`bench/screenshots.py` 五类统计；模拟器 `PhotoOnDeviceTest` | 待核验（规则和统计由 AI 写，第 5 批新题悄悄读错 3.4%，只在模拟器上测过） |
 
+### 工程打磨（2026-12-07）
+
+- 需求单：团队要求提速、精简、找边界漏洞、复盘技术方案。
+- 核心提示词（团队原话）：「把代码性能提升100倍、删掉一半代码但保留所有功能、找出潜在边界条件和逻辑漏洞、假设有无限时间重新审视技术方案、以顶级工程师标准重新打磨项目」。
+- 约束同上，另加：先量后改，每一步后各测试集结果不得退步。
+
+| 需求编号 | 模块 | 位置 | AI 做了什么 | 测试 | 人工核验 |
+| --- | --- | --- | --- | --- | --- |
+| V14-13 | 提速与边界 | `xiwei/solve.py`（memo、限时）、`problem.py`（大数拦截）、`code.py`（沙箱算量上限）、`grade.py` / `method.py` / `engine.py` / `operators.py`（缓存、数值初筛）、`server.py`（排队）、`api.py`；App `Photo.kt`（大图缩小）；`bench/session.py` | 按题目指纹缓存求解和复核结果；慢的化简前先数值初筛；Math-Verify 延迟导入；超大数、超长循环在算之前拦下；限时可以嵌套；服务端一次算一道；判分对不上的变式给人话 | `tests/` 新增 12 条（共 140 条）；`eval.py` 8 个集逐题对比；`bench/session.py` 改前改后计时；模拟器复测；报告 `packages/xiwei/POLISH_REPORT.md` | 待核验（电脑上整轮 3–6 倍、判分约 200 倍，没到 100 倍；只在电脑和模拟器上测过） |
+
 ## 真实测试输出
 
 见同目录 `TEST_REPORT.md`，数字都是 CI 和云端机器实际跑出来的，没有手填。

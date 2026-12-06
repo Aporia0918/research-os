@@ -1,4 +1,4 @@
-"""手机端（Pyodide / Chaquopy）、服务端和测试调用的唯一入口：JSON 进，JSON 出。每个函数都只读入参，不存任何状态。"""
+"""手机端（Pyodide / Chaquopy）、服务端和测试调用的唯一入口：JSON 进，JSON 出。不存会话状态，只缓存算过的结果（solve.memo）。"""
 
 from __future__ import annotations
 
