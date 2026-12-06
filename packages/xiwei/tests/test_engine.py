@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import json
+import threading
+import time
 
 import pytest
 import sympy as sp
@@ -10,12 +12,13 @@ import sympy as sp
 from xiwei import bkt
 from xiwei.api import api_generate, api_grade, api_read, call
 from xiwei.diagnose import diagnose
-from xiwei.engine import ROUNDS, changed, gate, generate
+from xiwei.engine import ROUNDS, gate, generate
 from xiwei.grade import parse_answer, same
+from xiwei.method import axes, primary
 from xiwei.operators import changes
 from xiwei.problem import Problem
 from xiwei.read import read
-from xiwei.solve import DNE, FINITE, numeric_agrees, solve
+from xiwei.solve import DNE, FINITE, IllDefined, deadline, numeric_agrees, solve
 
 SAMPLES = [
     "求极限 lim(x→0) sin(x)/x",
@@ -98,14 +101,15 @@ def test_every_variant_passes_all_four_gates(text):
     assert v is not None, text
     diff = [s.id for s, t in zip(p.slots, v.problem.slots, strict=True) if s != t]
     assert diff == [v.change.slot] and v.problem.expr == p.expr
-    assert changed(solve(p), v.answer) and numeric_agrees(v.problem, v.answer)
+    assert v.role in ("differ", "reason") and numeric_agrees(v.problem, v.answer)
     assert v.answer.kind != DNE
 
 
-def test_gate1_rejects_unchanged_answer():
+def test_unchanged_answer_with_method_still_valid_is_an_invariant_control():
     p, _ = read("求极限 lim(x→0⁺) |x|/x")
     c = next(c for c in changes(p) if c.type == "point" and c.new == "1")
-    assert gate(p, c, solve(p))[0] == 1
+    failed, _, ax = gate(p, c, solve(p), primary(p))
+    assert failed == 0 and ax.role == "invariant"
 
 
 def test_exclude_never_repeats():
@@ -177,3 +181,84 @@ def test_read_typeset_integrals(text):
     p, _ = read(text)
     assert [(s.type, s.value) for s in p.slots] == [("lower", "0"), ("upper", "2"), ("abs", True)]
     assert solve(p).text() == "1"
+
+
+# ---- 门控 ③′ 双轴（v14）--------------------------------------------------------------------------------
+def _gate(text: str, slot_type: str, new: object):
+    p, _ = read(text)
+    c = next(c for c in changes(p) if c.type == slot_type and c.new == new)
+    return gate(p, c, solve(p), primary(p))
+
+
+def test_same_limit_but_no_longer_indeterminate_is_same_answer_new_reason():
+    failed, a, ax = _gate("求极限 lim(x→0⁺) x ln x", "point", "1")  # 原题 0·∞ 型，x→1⁺ 直接代入也是 0
+    assert failed == 0 and a.text() == "0" and ax.role == "reason" and ax.broken == ("form",)
+
+
+def test_odd_cancellation_fails_when_interval_is_no_longer_symmetric():
+    failed, a, ax = _gate("∫ 从 -π 到 π，被积函数 sin(x) dx", "lower", "-3*pi")  # 积分仍为 0，靠的是整周期而不是奇函数
+    assert failed == 0 and a.text() == "0" and ax.role == "reason" and ax.broken == ("sym",)
+
+
+def test_v14_example_odd_integrand_replaced_by_even_one():
+    p, _ = read("∫ 从 -1 到 1，被积函数 x^3 dx")
+    q, _ = read("∫ 从 -1 到 1，被积函数 x^2 - 1/3 dx")
+    m = primary(p)
+    ax = axes(q, solve(p), solve(q), m)
+    assert m.code == "odd" and ax.result == "same" and ax.role == "reason" and ax.broken == ("odd",)
+
+
+def test_either_axis_unknown_is_not_sent():
+    p, _ = read("∫ 从 -1 到 1，被积函数 x^3 dx")
+    assert axes(p, solve(p), solve(p), None).role is None
+
+
+def test_ill_posed_side_is_caught_by_numeric_gate():
+    assert _gate("求极限 lim(x→0⁺) x ln x", "side", "-")[0] == 4  # x<0 时 ln x 在实数里没定义
+
+
+def test_invariant_controls_only_when_asked():
+    p, _ = read("求极限 lim(x→0⁺) |x|/x")
+    assert generate(p).variant.role != "invariant"
+    assert generate(p, invariant=True).variant.role == "invariant"
+
+
+def test_deadline_works_off_the_main_thread():
+    out: list[str] = []
+
+    def spin():
+        t0 = time.perf_counter()
+        try:
+            with deadline(1):
+                while True:
+                    pass
+        except IllDefined:
+            out.append(f"{time.perf_counter() - t0:.1f}")
+
+    t = threading.Thread(target=spin)
+    t.start()
+    t.join(5)
+    assert out and float(out[0]) < 2
+
+
+def test_same_answer_needs_the_broken_step_to_count():
+    p, _ = read("∫ 从 -π 到 π，被积函数 sin(x) dx")
+    q = p.with_value("c1", "-3*pi")
+    only_number = api_grade(p.to_json(), q.to_json(), "0")
+    with_reason = api_grade(p.to_json(), q.to_json(), predict="same", reason="sym")
+    assert only_number["role"] == "reason" and only_number["verdict"] == "reason" and not only_number["correct"]
+    assert with_reason["correct"] and with_reason["predicted"] and with_reason["reasonRight"]
+
+
+def test_skipping_the_prediction_is_not_marked_wrong():
+    p, _ = read("求极限 lim(x→0⁺) |x|/x")
+    g = api_generate(p.to_json())
+    r = api_grade(p.to_json(), g["variant"]["problem"], predict="unsure", mastery={g["variant"]["kc"]: 0.3})
+    assert r["verdict"] == "skipped" and r["mastery"][g["variant"]["kc"]] == 0.3 and r["predicted"] is None
+
+
+def test_variant_carries_three_hint_levels_and_the_method_check():
+    p, _ = read("∫ 从 -π 到 π，被积函数 sin(x) dx")
+    v = api_generate(p.to_json(), exclude=[])["variant"]
+    assert len(v["hints"]) == 3 and v["hints"][0].startswith("变化在")
+    assert v["method"]["name"] == "对称区间上奇函数抵消"

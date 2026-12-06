@@ -6,14 +6,15 @@ import json
 
 from . import bkt, llm
 from .diagnose import diagnose, label, options
-from .engine import ROUNDS, STOP_BITS, explain, generate, key
+from .engine import ROUNDS, STOP_BITS, Variant, explain, generate, key
 from .grade import VERIFIER, parse_answer, same
+from .method import DIFFER, REASON, Method, axes, primary, step
 from .operators import KC
 from .problem import Problem
 from .read import methods as methods_of
 from .read import read
-from .render import LABELS, segments, slot_text
-from .solve import IllDefined
+from .render import LABELS, RULES, segments, slot_text
+from .solve import IllDefined, solve
 
 
 def _view(p: Problem) -> dict:
@@ -52,16 +53,18 @@ def api_generate(problem: dict, mastery: dict | None = None, methods: list | Non
                  exclude: list | None = None, asked: int = 0, slots: list | None = None) -> dict:
     """出下一道变式。exclude 是这一轮出过的改动（不重复出）；asked 是这一轮已出的题数，到 ROUNDS 或信息增益太小就停。
 
-    slots 是学生点的「承重墙」：只改这几处。一个都过不了门控时 wall 为 False（这处改了答案不变，不是承重墙），不出题。
+    每轮最后一题有不变量对照题就出它（v14「少量下发」）。slots 是学生点的「承重墙」：只改这几处，
+    一个都出不了（改了答案和方法都不变）时 wall 为 False，不出题。
     """
     if asked >= ROUNDS:
         return {"ok": True, "stop": True, "variant": None}
     try:
         p = Problem.from_json(problem)
-        r = generate(p, mastery, methods, exclude, slots)
+        r = generate(p, mastery, methods, exclude, slots, invariant=not slots and asked == ROUNDS - 1)
     except (ValueError, IllDefined) as e:
         return {"ok": False, "error": f"这道题求解器算不出来（{e}），先手动出题或只复做原题"}
-    out = {"ok": True, "original": {**_view(p), "answer": r.original.to_json()}, "tried": r.tried}
+    out = {"ok": True, "original": {**_view(p), "answer": r.original.to_json(), "method": r.method and r.method.name},
+           "tried": r.tried}
     if claim:
         out["aiDisagrees"] = not same(parse_answer(claim, p.kind), r.original)
     v = r.variant
@@ -69,33 +72,70 @@ def api_generate(problem: dict, mastery: dict | None = None, methods: list | Non
         return {**out, "stop": False, "variant": None, "wall": False}
     if v is None:
         return {**out, "stop": True, "variant": None,
-                "error": None if asked else "候选都没过四道检查，这道题先不出变式（记为待人工出题）"}
-    if asked and v.bits < STOP_BITS:
+                "error": None if asked else "候选都没过门控，这道题先不出变式（记为待人工出题）"}
+    if asked and v.bits < STOP_BITS and v.role == DIFFER:
         return {**out, "stop": True, "variant": None}
     q, sid = v.problem, v.change.slot
     out["original"]["premises"] = [{**x, "key": x["id"] == sid} for x in out["original"]["premises"]]
     return {**out, "stop": False, **({"wall": True} if slots else {}), "variant": {
         **_view(q), "answer": v.answer.to_json(), "changed": sid, "key": key(v.change), "op": v.change.op.code,
-        "kc": v.change.kc, "bits": round(v.bits, 3), "explain": explain(p, q, sid),
+        "kc": v.change.kc, "bits": round(v.bits, 3), "explain": explain(p, q, sid), "role": v.role,
+        "method": _method(r.method, v), "hints": _hints(p, r.original, r.method, v),
         "options": [a.to_json() for a in options(q, p, v.answer)]}}
 
 
-def api_grade(original: dict, variant: dict, answer: str, mastery: dict | None = None, choices: int = 0,
-              assisted: bool = False) -> dict:
+def _method(m: Method | None, v: Variant) -> dict | None:
+    """原方法在变式上逐条复查的结果，预测卡上「原来的做法哪一步不成立了」就从这里出选项。"""
+    if m is None or v.axes.method == "unknown":
+        return None
+    return {"name": m.name, "steps": [{"id": s.id, "text": s.text, "ok": s.id not in v.axes.broken} for s in m.steps]}
+
+
+def _hints(p: Problem, original, m: Method | None, v: Variant) -> list[str]:
+    """三级按需提示（v14 2.5）：① 变化位置 → ② 相关规则 → ③ 完整解释。"""
+    q, sid = v.problem, v.change.slot
+    where = f"变化在「{LABELS[q.slot(sid).type]}」这一处"
+    rule = f"原来用「{m.name}」，它要求：" + "；".join(s.text for s in m.steps) if m and m.steps else RULES[q.slot(sid).type]
+    change = explain(p, q, sid)
+    if v.role == REASON:
+        full = f"{change}。答案还是 {original.text()}，但「{step(m, v.axes.broken[0]).text}」不成立了，「{m.name}」不能照搬"
+    elif v.role == DIFFER:
+        full = f"{change}，答案从 {original.text()} 变成 {v.answer.text()}"
+    else:
+        full = f"{change}。答案还是 {original.text()}，「{m.name}」照样能用，这次结论本来就不该变"
+    return [where, rule, full]
+
+
+def api_grade(original: dict, variant: dict, answer: str = "", mastery: dict | None = None, choices: int = 0,
+              assisted: bool = False, predict: str | None = None, reason: str | None = None,
+              methods: list | None = None) -> dict:
     """判对错、反推漏看前提，再对这道题看得出的所有知识成分做联合更新。choices>0 是选择题（猜中率取 1/选项数）。
 
-    AI 帮助隔离（计划书 2.2 核心算法二）：assisted 表示作答前看过提示或原解析，这次只记辅助事件，掌握度一律不动。
+    predict 是提交前的预测：change（结论会变）、same（不变，答案就照原题）、unsure 或空（跳过）。
+    同答异理题光答对数不算对，reason 还得指出原方法里不再成立的那一步。什么都没答就记跳过，不判对错。
+    AI 帮助隔离（计划书 2.2 核心算法二）：assisted 表示用了提示或开着原解答，这次只记辅助事件，掌握度一律不动。
     """
     p, q = Problem.from_json(original), Problem.from_json(variant)
-    sid = _changed(p, q)
-    d = diagnose(q, p, parse_answer(answer, q.kind))
+    sid, before = _changed(p, q), solve(p)
+    written = answer.strip()
+    given = parse_answer(written, q.kind) if written else before if predict == "same" else None
+    d = diagnose(q, p, given)
     truth, probe = d.pop("truth"), d.pop("probe")
+    m = primary(p, methods)
+    ax = axes(q, before, truth, m)
+    if given is None and not written:
+        d.update(verdict="skipped", obs=None)
+    elif ax.role == REASON and d["verdict"] == "correct" and reason not in ax.broken:
+        d.update(verdict="reason", obs=bkt.OTHER)
     readings = {KC[q.slot(sid).type]: (), **probe.readings}  # 改动处的知识成分总要更新，哪怕没有可区分的错答
-    before = {k: (mastery or {}).get(k, bkt.P0) for k in readings}
-    after = before if assisted or d["obs"] is None else bkt.update(bkt.Probe(readings), before, d["obs"],
-                                                       1 / choices if choices else bkt.GUESS)
+    before_m = {k: (mastery or {}).get(k, bkt.P0) for k in readings}
+    after = before_m if assisted or d["obs"] is None else bkt.update(bkt.Probe(readings), before_m, d["obs"],
+                                                         1 / choices if choices else bkt.GUESS)
+    predicted = None if predict not in ("change", "same") else (predict == "change") == (ax.result == DIFFER)
     return {"ok": True, **d, "correct": d["verdict"] == "correct", "assisted": assisted, "truth": truth.to_json(),
-            "verifier": VERIFIER,
+            "verifier": VERIFIER, "role": ax.role, "predicted": predicted,
+            "reasonRight": None if reason is None or m is None else reason in ax.broken,
+            "broken": [step(m, b).text for b in ax.broken] if m else [],
             "mastery": {k: round(v, 4) for k, v in after.items()},
             "mastered": sorted(k for k, v in after.items() if v >= bkt.MASTERED),
             "missed": [explain(p, q, s) if s == sid else label(q, s) for s in d["slots"]]}

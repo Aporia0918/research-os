@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import ctypes
 import signal
+import threading
 from contextlib import contextmanager
 from dataclasses import dataclass
 
@@ -12,7 +14,7 @@ from sympy.calculus.util import maximum, minimum
 
 from .problem import UNKNOWNS, Problem
 
-SECONDS = 2  # 每次 SymPy 调用的时限（计划书 2.4.4）；手机端由网页线程看门狗兜底
+SECONDS = 2  # 每次 SymPy 调用的时限（计划书 2.4.4）
 FINITE, POS_INF, NEG_INF, DIVERGE, DNE = "num", "oo", "-oo", "diverge", "dne"
 UNIQUE, NONE, MANY = "unique", "none", "many"
 WORDS = {POS_INF: "∞", NEG_INF: "-∞", DIVERGE: "发散", DNE: "不存在", NONE: "无解", MANY: "无穷多解"}
@@ -47,22 +49,45 @@ def show(e: sp.Expr) -> str:
 
 @contextmanager
 def deadline(seconds: int = SECONDS):
-    """CPython 主线程用 SIGALRM 限时；手机里的 Pyodide 没有信号，交给网页那边的看门狗。"""
-    try:
+    """限时。CPython 主线程用 SIGALRM；手机里引擎跑在后台线程，收不到信号，改由计时线程往本线程里抛 IllDefined。
+
+    抛进去的异常要等这条线程执行下一条 Python 字节码才生效，SymPy 基本是纯 Python，最多多等一个 C 调用。
+    """
+    if threading.current_thread() is threading.main_thread() and hasattr(signal, "SIGALRM"):
         old = signal.signal(signal.SIGALRM, _timeout)
         signal.alarm(seconds)
-    except (AttributeError, ValueError, OSError):
-        yield
+        try:
+            yield
+        finally:
+            signal.alarm(0)
+            signal.signal(signal.SIGALRM, old)
         return
+    me, lock, armed = ctypes.c_ulong(threading.get_ident()), threading.Lock(), [True]
+
+    def fire():
+        with lock:
+            if armed[0]:
+                ctypes.pythonapi.PyThreadState_SetAsyncExc(me, ctypes.py_object(Timeout))
+
+    timer = threading.Timer(seconds, fire)
+    timer.daemon = True
+    timer.start()
     try:
         yield
     finally:
-        signal.alarm(0)
-        signal.signal(signal.SIGALRM, old)
+        with lock:
+            armed[0] = False
+        timer.cancel()
+        ctypes.pythonapi.PyThreadState_SetAsyncExc(me, None)  # 计时线程刚好在收尾时抛进来的，清掉，不让它漏到外面
+
+
+class Timeout(IllDefined):
+    def __init__(self):
+        super().__init__("超时")
 
 
 def _timeout(*_):
-    raise IllDefined("超时")
+    raise Timeout
 
 
 def as_answer(v: sp.Expr) -> Answer:

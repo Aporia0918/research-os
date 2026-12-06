@@ -13,8 +13,9 @@ import time
 from pathlib import Path
 
 from xiwei.diagnose import diagnose, errors
-from xiwei.engine import generate
+from xiwei.engine import TRIES, candidates, gate, generate
 from xiwei.grade import parse_answer, same
+from xiwei.method import SAME, UNKNOWN, primary, result_axis
 from xiwei.read import read
 from xiwei.solve import IllDefined, as_answer, solve
 
@@ -29,11 +30,41 @@ def given(p, text: str):
         return parse_answer(text, p.kind)
 
 
+def census(p, original) -> list[dict]:
+    """把出题时会试的前 8 个候选全部过一遍新门控，不提前停；同时按旧规则（门控 ③ 只要答案变）记一遍结果。"""
+    m, out = primary(p), []
+    for c in candidates(p, {}, set(), set(), None):
+        failed, a, ax = gate(p, c, original, m)
+        result = ax.result if ax else None
+        if failed == 4:  # 新顺序先做数值复核，旧规则是先比答案，这里补算一次答案好还原旧口径
+            try:
+                result = result_axis(original, solve(c.apply(p)))
+            except IllDefined:
+                result = UNKNOWN
+        old = failed if failed in (1, 2) else 3 if result in (SAME, UNKNOWN) else failed if failed == 4 else 0
+        out.append({"change": f"{c.slot}={c.new}", "gate": failed, "role": ax and ax.role, "old": old})
+    return out
+
+
+def replay(rows: list[dict]) -> list[dict]:
+    """旧规则会试到哪里：按同一顺序，凑够 TRIES 个旧口径通过就停。返回这段前缀。"""
+    passed, out = 0, []
+    for r in rows:
+        if passed == TRIES:
+            break
+        out.append(r)
+        passed += r["old"] == 0
+    return out
+
+
 def run(path: Path) -> dict:
     n = read_ok = solved = agree = made = 0
     located = review = wrong = slips = slip_as_miss = 0
     times: list[float] = []
     gates = [0, 0, 0, 0, 0]  # 过门控的候选按卡住的门控号计数，下标 0 是通过
+    passed: dict[str, int] = {}  # 过门控的候选按角色计数
+    roles: dict[str, int] = {}  # 真正出出来的变式按角色计数
+    old_gates, regated = [0, 0, 0, 0, 0], {}  # 旧规则重放：各门控计数；旧门控 ③ 拒掉的按新规则重新归类
     rows = []
     for line in path.read_text(encoding="utf-8").splitlines():
         item = json.loads(line)
@@ -51,13 +82,21 @@ def run(path: Path) -> dict:
             v = r.variant
             for t in r.tried:
                 gates[t["gate"]] += 1
+                if t["gate"] == 0:
+                    passed[t["role"]] = passed.get(t["role"], 0) + 1
         except (ValueError, IllDefined) as e:
             rows.append({**row, "error": str(e)})
             continue
         times.append(time.perf_counter() - t0)
+        for c in replay(census(p, truth)):
+            old_gates[c["old"]] += 1
+            if c["old"] == 3:
+                k = c["role"] or f"gate{c['gate']}"
+                regated[k] = regated.get(k, 0) + 1
         row.update(agree=ok, variant=None)
         if v is not None:
             made += 1
+            roles[v.role] = roles.get(v.role, 0) + 1
             row["variant"] = {"change": f"{v.change.slot}={v.change.new}", "answer": v.answer.text(), "readings": len(v.misses)}
             for m in v.misses:  # 漏看前提 m.slot 的学生会答 m.answer
                 d = diagnose(v.problem, p, m.answer)
@@ -76,6 +115,9 @@ def run(path: Path) -> dict:
             "simulated_misses": sims, "located": located, "review": review, "mislocated": wrong,
             "library_errors": slips, "library_errors_judged_missed": slip_as_miss,
             "candidates": sum(gates), "passed": gates[0], "rejected_by_gate": dict(zip("1234", gates[1:], strict=True)),
+            "passed_roles": passed, "variant_roles": roles, "old_rule": {"candidates": sum(old_gates), "passed": old_gates[0],
+                                                 "rejected_by_gate": dict(zip("1234", old_gates[1:], strict=True))},
+            "old_gate3_now": regated,
             "median_seconds": round(times[len(times) // 2], 3) if times else None,
             "p95_seconds": round(times[min(len(times) - 1, int(0.95 * len(times)))], 3) if times else None,
             "max_seconds": round(times[-1], 3) if times else None, "rows": rows}
@@ -90,7 +132,9 @@ def main(argv: list[str]) -> None:
         print(f"{r['set']}: 题 {r['questions']}，读出 {r['read']}，答案一致 {r['answer_agrees']}，出变式 {r['variants']}；"
               f"模拟漏看 {r['simulated_misses']} 条：定位正确 {r['located']}、待复核 {r['review']}、定位错 {r['mislocated']}；"
               f"错因库答案 {r['library_errors']} 条，误判为漏看 {r['library_errors_judged_missed']}；"
-              f"候选 {r['candidates']} 个，过门控 {r['passed']}，各门控拒发 {r['rejected_by_gate']}；"
+              f"候选 {r['candidates']} 个，过门控 {r['passed']} {r['passed_roles']}，各门控拒发 {r['rejected_by_gate']}；"
+              f"出的变式按角色 {r['variant_roles']}；"
+              f"旧规则重放 {r['old_rule']}，其中旧门控 ③ 拒掉的按双轴重标 {r['old_gate3_now']}；"
               f"单题耗时中位 {r['median_seconds']}s，P95 {r['p95_seconds']}s，最长 {r['max_seconds']}s")
         for row in r["rows"]:
             if row.get("error") or not row.get("agree") or not row.get("variant"):
