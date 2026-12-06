@@ -332,7 +332,7 @@ def test_screenshot_readings_vote_and_flag_what_disagrees():
     assert same["ok"] and same["check"] == []
     split = api_read("求极限 lim(x→1) (x^2-1)/(x-1)", ocr=True, alts=["求极限 lim(x→7) (x^2-1)/(x-1)"])
     assert any("读出来的不一样" in c for c in split["check"])
-    assert any("8 或字母 o" in c for c in api_read("求极限 lim(x-8) e^x/x", ocr=True)["check"])
+    assert any("原图可能是 ∞" in c for c in api_read("求极限 lim(x-8) e^x/x", ocr=True)["check"])
     noise = api_read("求极限 lim(x→0) sin(x)/x", ocr=True, alts=["求极限 lim(x→0) sin(/"])  # 另一遍读不出不算矛盾
     assert noise["ok"] and noise["check"] == []
     rescue = api_read("求极限 lim(x→0) sin(/", ocr=True, alts=["求极限 lim(x→0) sin(x)/x"])  # 只有放大那遍读出，要核对

@@ -45,7 +45,8 @@ def api_read(text: str, ocr: bool = False, alts: list | None = None) -> dict:
     keys = [key_of(t["problem"]) for t in tries if t["problem"]]
     # 多数票；平票时取可疑处少的那次，再平取原图那次
     best = min(tries, key=lambda t: (-keys.count(key_of(t["problem"])) if t["problem"] else 1, len(t["check"])))
-    check = list(best["check"])
+    same = [t for t in tries if t["problem"] and key_of(t["problem"]) == key_of(best["problem"])] if best["problem"] else [best]
+    check = list(dict.fromkeys(c for t in same for c in t["check"]))  # 读成同一道题的几遍，哪一遍看出的可疑处都要核对
     if len(set(keys)) > 1:  # 只算读成了题的几遍：另一遍根本读不出，不算矛盾
         other = next(t for t in tries if t["problem"] and key_of(t["problem"]) != key_of(best["problem"]))
         check.insert(0, f"同一张图识别了 {len(tries)} 遍，读出来的不一样：另一遍读成「{other['draft']}」")

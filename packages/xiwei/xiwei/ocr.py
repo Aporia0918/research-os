@@ -24,7 +24,9 @@ _FIXES: tuple[tuple[re.Pattern[str], str, str], ...] = (
     (re.compile(r"(?<=lim\()\s*([a-zA-Z])\s*(?:」|[-一—])\s*"), r"\1→", "极限里的箭头被认成减号"),
     (re.compile(r"(?<=→)\s*(-?[\d.]+|oo|∞)\s*(?:t|十|\+)(?=[\s)])"), r"\1+", "右极限的加号被认成 t 或「十」"),
     (re.compile(r"(?<=→)\s*(-?[\d.]+)\s*[一—](?=[\s)])"), r"\1-", "左极限的减号被认成「一」"),
-    (re.compile(r"(?<=→)\s*(-?)\s*(?:8|c8|co|o8|0o|o|O)(?=\s*[+-]?\))"), r"\1∞",
+    (re.compile(r"(lim\([^()]*\))(?=[^\s(])"), r"\1 ", "lim(…) 和后面的式子之间补个空格"),
+    (re.compile(r"(?<=→)\s*(-?)\s*(?:8|c8|co|o8|0o|o|O)(?=\s*[+-]?\))|(?<=→)\s*(-)\s*0(?=\s*\))"),
+     lambda m: (m.group(1) or m.group(2) or "") + "∞",
      "趋近的 ∞ 多半被认成了 8 或 o，已改成 ∞，请核对"),
     (re.compile(r"(?<=从)\s*(-?)\s*(?:8|c8|co|o8|0o|oo|o)(?=\s*到)|(?<=到)\s*[。.]?\s*(-?)\s*(?:8|c8|co|o8|0o|oo|o)(?=\s*[,，;；])"),
      lambda m: (m.group(1) or m.group(2) or "") + "∞", "积分上下限的 ∞ 多半被认成了 8 或 o，已改成 ∞，请核对"),
@@ -135,15 +137,17 @@ _SUSPECTS: tuple[tuple[re.Pattern[str], str], ...] = (
     (re.compile(r"在\s*-?[\d.]+\s*,|,\s*-?[\d.]+\s*上"), "区间的方括号没认出来，端点前的负号可能也丢了"),
     (re.compile(r"(?<!\^)\(\s*[-+]\s*\d+\s*\)"), "括号里只剩一个带符号的数，可能丢了字母"),
     (re.compile(r"\)\s*\d"), "右括号后面直接跟数字，中间的加减号可能丢了"),
+    (re.compile(r"\(\s*\d+\s*[-+]\s*\d+\s*\)"), "括号里两个数相加减，可能有字母被认成了数字"),
     (re.compile(r"(?<![\d.])1(?=\s*(?:sin|cos|tan|ln|sqrt|e\^)\s*\()"), "函数前面的 1 可能是绝对值竖线"),
 )
 _INFINITY = re.compile(rf"(?:→|m\s*\(\s*[^\W\d_]\s*」?\s*[-一—]+)\s*-?\s*{_INF}\s*[+-]?\s*\)"
-                       rf"|从\s*-?\s*(?!O){_INF}\s*到|到\s*[。.]?\s*-?\s*{_INF}\s*[,;，；]")
+                       rf"|从\s*-?\s*(?!O){_INF}\s*到|到\s*[。.]?\s*-?\s*{_INF}\s*[,;，；]"
+                       r"|(?:→\s*-|[-一—]{2})\s*[03]\s*\)")  # 趋近 -∞ 也常被认成 -0、-3
 
 
 def suspects(raw: str, fixes: list[str], problem: object = None) -> list[str]:
     """要学生对照原图核对的地方。raw 是识别出的原始文字，fixes 是纠偏时改了什么，problem 是读出的题（没读出为 None）。"""
-    out = ["趋近点或积分上下限读成了 8 或字母 o，原图可能是 ∞"] if _INFINITY.search(raw) else []
+    out = ["趋近点或积分上下限读成了 8、o 或 -3，原图可能是 ∞"] if _INFINITY.search(raw) else []
     code = problem is not None and problem.kind == "loop"
     if not code:
         body = _APPROACH.sub(" ", raw)
