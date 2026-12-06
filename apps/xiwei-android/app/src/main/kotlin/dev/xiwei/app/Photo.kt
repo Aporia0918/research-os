@@ -78,7 +78,9 @@ object Photo {
                     }
                 }
             }.getOrDefault(0f)
-        return if (degrees == 0f) bmp else Bitmap.createBitmap(bmp, 0, 0, bmp.width, bmp.height, Matrix().apply { postRotate(degrees) }, true)
+        if (degrees == 0f) return bmp
+        val turn = Matrix().apply { postRotate(degrees) }
+        return Bitmap.createBitmap(bmp, 0, 0, bmp.width, bmp.height, turn, true)
     }
 
     /** 置信度低于 0.8 的字符（ML Kit 逐字给的把握）。 */

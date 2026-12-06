@@ -181,7 +181,8 @@ class SessionViewModel(
         val check = if (s.shot != null) parsed.check else s.check
         if (!parsed.ok) {
             val hint = if (s.shot != null) "。已按截图常见错字改过一遍，请对照原图再改改" else ""
-            _state.update { it.copy(draft = draft, fixes = fixes, check = check, shot = null, notice = (parsed.error ?: "认不出题目，请改写一下题面") + hint) }
+            val notice = (parsed.error ?: "认不出题目，请改写一下题面") + hint
+            _state.update { it.copy(draft = draft, fixes = fixes, check = check, shot = null, notice = notice) }
             return
         }
         _state.update { it.copy(draft = draft, fixes = fixes, check = check, shot = null, parsed = parsed, questionId = 0) }
