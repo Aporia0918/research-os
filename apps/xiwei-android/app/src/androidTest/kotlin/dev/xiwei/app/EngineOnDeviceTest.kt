@@ -7,6 +7,7 @@ import dev.xiwei.app.engine.EngineJson
 import dev.xiwei.app.engine.Generated
 import dev.xiwei.app.engine.Graded
 import dev.xiwei.app.engine.LocalEngine
+import dev.xiwei.app.engine.NullAudit
 import dev.xiwei.app.engine.Parsed
 import dev.xiwei.app.engine.RuleCheck
 import kotlinx.coroutines.runBlocking
@@ -164,6 +165,50 @@ class EngineOnDeviceTest {
             )
             assertEquals("1/x", broken.counterexample?.f)
             assertEquals(null, fixed.counterexample)
+        }
+
+    /** 零世界在手机上跑：内置的脑电式数据没有真实效应，按样本切分会报泄漏，按被试切分不会。 */
+    @Test
+    fun zeroWorldOnDevice() =
+        runBlocking {
+            val engine = LocalEngine()
+
+            suspend fun audit(split: String): Pair<NullAudit, Double> {
+                val t0 = System.nanoTime()
+                val raw = engine.call("null", buildJsonObject { put("split", split) })
+                return EngineJson.decodeFromJsonElement(NullAudit.serializer(), raw) to (System.nanoTime() - t0) / 1e9
+            }
+            val (sample, ts) = audit("sample")
+            val (group, tg) = audit("group")
+            Log.i(
+                "XIWEI_EVAL",
+                "零世界：按样本切分 真实 AUC %.2f、零世界均值 %.2f → ${sample.verdict}，%.2fs；按被试切分 真实 %.2f、零世界 %.2f → ${group.verdict}，%.2fs"
+                    .format(sample.real, sample.nullMean, ts, group.real, group.nullMean, tg),
+            )
+            assertEquals("leak", sample.verdict)
+            assertTrue(group.verdict != "leak")
+        }
+
+    /** 程序线：AI 给的循环代码读成题，引擎改循环边界出变式，答案由沙箱实际运行得到。 */
+    @Test
+    fun codeLineOnDevice() =
+        runBlocking {
+            val engine = LocalEngine()
+            val text = "下面代码输出什么？\n```python\ns = 0\nfor i in range(1, 11):\n    s += i\nprint(s)\n```\n答案是 55"
+            val parsed = EngineJson.decodeFromJsonElement(Parsed.serializer(), engine.call("read", buildJsonObject { put("text", text) }))
+            assertTrue(parsed.error ?: "", parsed.ok)
+            val args =
+                buildJsonObject {
+                    put("problem", parsed.problem)
+                    putJsonObject("mastery") {}
+                    putJsonArray("methods") {}
+                    putJsonArray("exclude") {}
+                    put("asked", 0)
+                }
+            val g = EngineJson.decodeFromJsonElement(Generated.serializer(), engine.call("generate", args))
+            Log.i("XIWEI_EVAL", "程序线：原题答案 ${g.original?.answer?.text}，变式答案 ${g.variant?.answer?.text}")
+            assertEquals("55", g.original?.answer?.text)
+            assertTrue(g.variant != null)
         }
 
     /** 把题目 JSON 里编号为 id 的那一处改成 value（相当于引擎的 with_value）。 */

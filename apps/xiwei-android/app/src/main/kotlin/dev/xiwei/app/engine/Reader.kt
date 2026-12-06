@@ -20,20 +20,34 @@ class Reader(
     private val engine: Engine,
     private val settings: Settings,
 ) {
-    suspend fun parse(text: String): JsonObject {
-        val read = suspend { engine.call("read", buildJsonObject { put("text", text) }) }
-        if (settings.llmKey.isBlank()) return read()
+    /** ocr 为真表示文字来自截图识别：引擎先纠偏，大模型读的也是纠偏后的文字，改动清单随结果带回。 */
+    suspend fun parse(
+        text: String,
+        ocr: Boolean = false,
+    ): JsonObject {
+        val rules =
+            engine.call(
+                "read",
+                buildJsonObject {
+                    put("text", text)
+                    put("ocr", ocr)
+                },
+            )
+        if (settings.llmKey.isBlank()) return rules
+        val cleaned = rules["draft"]?.jsonPrimitive?.content ?: text
         val content =
-            runCatching { chat("llm_request", buildJsonObject { put("text", text) }) }.getOrElse { e ->
-                return JsonObject(read() + ("llmError" to JsonPrimitive(e.message ?: e.javaClass.simpleName)))
+            runCatching { chat("llm_request", buildJsonObject { put("text", cleaned) }) }.getOrElse { e ->
+                return JsonObject(rules + ("llmError" to JsonPrimitive(e.message ?: e.javaClass.simpleName)))
             }
-        return engine.call(
-            "llm_result",
-            buildJsonObject {
-                put("text", text)
-                put("content", content)
-            },
-        )
+        val llm =
+            engine.call(
+                "llm_result",
+                buildJsonObject {
+                    put("text", cleaned)
+                    put("content", content)
+                },
+            )
+        return JsonObject(llm + rules.filterKeys { it == "draft" || it == "fixes" })
     }
 
     /** 学生的话 → 规则草稿。没钥匙或没整理成，页面就让学生在模板里自己选。 */

@@ -41,6 +41,9 @@ data class Parsed(
     val source: String = "rules",
     val error: String? = null,
     val llmError: String? = null,
+    /** 截图读题：纠偏后的文字和逐条改动（读不出时学生就在这份草稿上手改）。 */
+    val draft: String? = null,
+    val fixes: List<String> = emptyList(),
 )
 
 /** 原方法的一条适用前提；变式上 ok 为 false 的就是不再成立的那一步。 */

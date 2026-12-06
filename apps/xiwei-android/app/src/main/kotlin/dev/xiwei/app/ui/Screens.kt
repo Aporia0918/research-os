@@ -194,11 +194,20 @@ fun EntryScreen(
     onVerify: () -> Unit,
     onSave: () -> Unit,
     onTap: (List<String>) -> Unit,
+    onAlbum: () -> Unit,
+    onCamera: () -> Unit,
 ) {
     val p = state.parsed
     Steps(0)
     Title("入口", "这一步只核对题面读得对不对。AI 的答案和解法先放一边。")
+    if (state.fixes.isNotEmpty()) {
+        GlassCard("截图识别后自动改了这些", Prism.Sky) { state.fixes.forEach { Muted("· $it") } }
+    }
     if (p == null) {
+        PillRow {
+            Pill("从相册选截图", onAlbum, Modifier.weight(1f), enabled = state.busy == null)
+            Pill("拍题目", onCamera, Modifier.weight(1f), enabled = state.busy == null)
+        }
         GlassField(
             state.draft,
             onEdit,

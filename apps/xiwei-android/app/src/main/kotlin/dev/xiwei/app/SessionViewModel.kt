@@ -78,6 +78,8 @@ data class UiState(
     val busy: String? = null,
     val notice: String? = null,
     val draft: String = "",
+    val ocr: Boolean = false,
+    val fixes: List<String> = emptyList(),
     val parsed: Parsed? = null,
     val questionId: Long = 0,
     val mode: Mode = Mode.VERIFY,
@@ -132,7 +134,19 @@ class SessionViewModel(
 
     fun importText(text: String) = _state.update { UiState(screen = Screen.ENTRY, draft = text.trim(), template = it.template) }
 
-    fun edit(text: String) = _state.update { it.copy(draft = text, parsed = null) }
+    fun edit(text: String) = _state.update { it.copy(draft = text, parsed = null, ocr = false) }
+
+    /** 截图或照片：先在手机上识别文字，再按 OCR 来源读题（引擎纠偏，读不出就把纠偏后的草稿交给学生改）。 */
+    fun importPhoto(recognize: suspend () -> String) =
+        work("识别截图里的文字") {
+            val text = recognize().trim()
+            if (text.isBlank()) {
+                _state.update { UiState(screen = Screen.ENTRY, template = it.template, notice = "图里没认出文字，换一张清楚些的，或直接粘贴题面") }
+                return@work
+            }
+            _state.update { UiState(screen = Screen.ENTRY, draft = text, ocr = true, template = it.template) }
+            read()
+        }
 
     private fun work(
         label: String,
@@ -147,16 +161,20 @@ class SessionViewModel(
 
     // ———————————————————— ① 入口：只核对题面 ————————————————————
 
-    fun parse() =
-        work("读题中：拆出表达式和前提") {
-            val raw = x.reader.parse(_state.value.draft)
-            val parsed = EngineJson.decodeFromJsonElement(Parsed.serializer(), raw)
-            if (!parsed.ok) {
-                _state.update { it.copy(notice = parsed.error ?: "认不出题目，请改写一下题面") }
-                return@work
-            }
-            _state.update { it.copy(parsed = parsed, questionId = 0) }
+    fun parse() = work("读题中：拆出表达式和前提") { read() }
+
+    private suspend fun read() {
+        val s = _state.value
+        val parsed = EngineJson.decodeFromJsonElement(Parsed.serializer(), x.reader.parse(s.draft, s.ocr))
+        val draft = parsed.draft ?: s.draft
+        val fixes = if (s.ocr) parsed.fixes else s.fixes
+        if (!parsed.ok) {
+            val hint = if (s.ocr) "。已按截图常见错字改过一遍，请对照原图再改改" else ""
+            _state.update { it.copy(draft = draft, fixes = fixes, ocr = false, notice = (parsed.error ?: "认不出题目，请改写一下题面") + hint) }
+            return
         }
+        _state.update { it.copy(draft = draft, fixes = fixes, ocr = false, parsed = parsed, questionId = 0) }
+    }
 
     private suspend fun remember(): Long {
         val s = _state.value

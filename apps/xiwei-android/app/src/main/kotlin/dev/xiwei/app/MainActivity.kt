@@ -13,6 +13,7 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.compose.foundation.background
@@ -34,6 +35,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
@@ -73,9 +75,20 @@ class MainActivity : ComponentActivity() {
         receive(intent)
     }
 
-    /** 别的 App 分享过来的文字直接进入口卡。 */
+    /** 别的 App 分享过来的文字直接进入口卡；分享来的截图先在手机上识别文字。 */
     private fun receive(intent: Intent?) {
-        if (intent?.action == Intent.ACTION_SEND) intent.getStringExtra(Intent.EXTRA_TEXT)?.let(vm::importText)
+        if (intent?.action != Intent.ACTION_SEND) return
+        val image =
+            if (Build.VERSION.SDK_INT >= 33) {
+                intent.getParcelableExtra(Intent.EXTRA_STREAM, Uri::class.java)
+            } else {
+                @Suppress("DEPRECATION")
+                intent.getParcelableExtra(Intent.EXTRA_STREAM)
+            }
+        when {
+            intent.type?.startsWith("image/") == true && image != null -> vm.importPhoto { Photo.read(this, image) }
+            else -> intent.getStringExtra(Intent.EXTRA_TEXT)?.let(vm::importText)
+        }
     }
 }
 
@@ -89,6 +102,15 @@ private fun App(vm: SessionViewModel) {
             uri?.let { readCsv(context, it)?.let { (name, text) -> vm.loadCsv(name, text) } ?: vm.notify("这个文件读不了（超过 2 MB 或不是文本）") }
         }
     val share: (NullAudit) -> Unit = { shareBadge(context, it) }
+    val album =
+        rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+            uri?.let { vm.importPhoto { Photo.read(context, it) } }
+        }
+    val shot = remember { photoUri(context) }
+    val camera =
+        rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { taken ->
+            if (taken) vm.importPhoto { Photo.read(context, shot) }
+        }
     BackHandler(enabled = s.screen != Screen.HOME) { vm.go(Screen.HOME) }
     Box(Modifier.fillMaxSize()) {
         GlassBackdrop()
@@ -105,7 +127,16 @@ private fun App(vm: SessionViewModel) {
                     HomeScreen(home, { vm.importText("") }, vm::openRules, vm::review, vm::open, { vm.go(Screen.ZERO) }) {
                         vm.go(Screen.SETTINGS)
                     }
-                Screen.ENTRY -> EntryScreen(s, vm::edit, vm::parse, vm::verify, vm::save, vm::tapPremise)
+                Screen.ENTRY ->
+                    EntryScreen(
+                        s,
+                        vm::edit,
+                        vm::parse,
+                        vm::verify,
+                        vm::save,
+                        vm::tapPremise,
+                        { album.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
+                    ) { camera.launch(shot) }
                 Screen.PREDICT -> PredictScreen(s, vm::guess, vm::reason, vm::hint, vm::showReference, vm::submit, vm::skip)
                 Screen.EVIDENCE -> EvidenceScreen(s) { vm.go(Screen.RECORD) }
                 Screen.RECORD -> RecordScreen(s, home, vm::nextVariant, vm::openRules) { vm.go(Screen.HOME) }
@@ -130,6 +161,12 @@ private fun readCsv(
         } ?: "数据.csv"
     val bytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() } ?: return null
     return if (bytes.size > 2_000_000) null else name to bytes.decodeToString()
+}
+
+/** 相机把照片写进缓存目录里这个固定文件，经 FileProvider 给相机写入权限；识别完就没用了，下次覆盖。 */
+private fun photoUri(context: Context): Uri {
+    val file = File(context.cacheDir, "photos").apply { mkdirs() }.resolve("题目.jpg")
+    return FileProvider.getUriForFile(context, "${context.packageName}.files", file)
 }
 
 /** 徽章画成 PNG，经 FileProvider 交给系统分享（贴进报告、发给同学）。 */
