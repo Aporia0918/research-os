@@ -19,13 +19,12 @@ import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 
 /**
- * 一张截图的识别结果。text 是原图的读数；alts 是同一张图预处理后再读的结果，几次读得不一样就说明有字没认准；
- * low 是 ML Kit 自己都没把握的字符。三样一起交给引擎去纠偏、比对、标「需核对」。
+ * 一张截图的识别结果。text 是原图的读数；alts 是同一张图预处理后再读的结果，几次读得不一样就说明有字没认准。
+ * 两样一起交给引擎去纠偏、比对、标「需核对」。（ML Kit 中文模型逐字给的置信度在对的字上也常只有 0.2，不用。）
  */
 data class Reading(
     val text: String,
     val alts: List<String> = emptyList(),
-    val low: List<String> = emptyList(),
 )
 
 /** 截图或照片 → 文字。ML Kit 的中文识别模型打包在 App 里，离线识别，图片不离开手机。纠偏交给引擎。 */
@@ -40,7 +39,7 @@ object Photo {
         return try {
             val main = recognize(recognizer, bitmap)
             val alts = PASSES.map { layout(recognize(recognizer, it(bitmap))) }
-            Reading(layout(main), alts, lowConfidence(main))
+            Reading(layout(main), alts)
         } finally {
             recognizer.close()
         }
@@ -82,15 +81,6 @@ object Photo {
         val turn = Matrix().apply { postRotate(degrees) }
         return Bitmap.createBitmap(bmp, 0, 0, bmp.width, bmp.height, turn, true)
     }
-
-    /** 置信度低于 0.8 的字符（ML Kit 逐字给的把握）。 */
-    private fun lowConfidence(t: Text): List<String> =
-        t.textBlocks
-            .flatMap { it.lines }
-            .flatMap { it.elements }
-            .flatMap { it.symbols }
-            .filter { it.confidence < 0.8f }
-            .map { it.text }
 
     /**
      * 识别结果会丢掉行首空格，代码截图的缩进就没了。像代码（有以冒号结尾的行）时，按每行左边缘的位置分出几级缩进，

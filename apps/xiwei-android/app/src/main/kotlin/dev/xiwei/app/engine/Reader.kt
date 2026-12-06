@@ -38,7 +38,6 @@ class Reader(
                     put("ocr", shot != null)
                     if (shot != null) {
                         put("alts", JsonArray(shot.alts.map(::JsonPrimitive)))
-                        put("low", JsonArray(shot.low.map(::JsonPrimitive)))
                     }
                 },
             )

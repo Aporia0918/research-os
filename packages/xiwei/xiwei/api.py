@@ -29,10 +29,10 @@ def _changed(p: Problem, q: Problem) -> str:
     return next(s.id for s, t in zip(p.slots, q.slots, strict=True) if s != t)
 
 
-def api_read(text: str, ocr: bool = False, alts: list | None = None, low: list | None = None) -> dict:
+def api_read(text: str, ocr: bool = False, alts: list | None = None) -> dict:
     """读题。ocr=True 表示文字来自截图识别：先按规则纠偏，读不出时把纠偏后的草稿和改动清单交回给学生手改。
 
-    alts 是同一张图预处理后再识别的文字，low 是识别器没把握的字符。几次读出的题不一样、或者识别文字里有
+    alts 是同一张图预处理后再识别的文字。几次读出的题不一样、或者识别文字里有
     「趋近 8」这类常见误认，就在 check 里列出来，要学生对照原图核对（计划书 2.2 难点二第三级：不硬出题）。
     """
     if not ocr:
