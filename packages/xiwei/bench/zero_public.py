@@ -11,7 +11,10 @@ import hashlib
 import io
 import json
 import re
+import shutil
+import subprocess
 import sys
+import tempfile
 import time
 import urllib.request
 import zipfile
@@ -43,17 +46,35 @@ def uci_zip(uid: int) -> zipfile.ZipFile:
 
 
 def member(z: zipfile.ZipFile, name: str) -> bytes:
-    """压缩包里按文件名找（不分大小写，套着的压缩包也找）。找不到就把包里有什么列出来。"""
+    """压缩包里按文件名找（不分大小写；套着的 zip、rar 也展开找）。找不到就把包里有什么列出来。"""
     for n in z.namelist():
         if n.lower().endswith(name.lower()):
             return z.read(n)
     for n in z.namelist():
-        if n.lower().endswith(".zip"):
-            try:
+        try:
+            if n.lower().endswith(".zip"):
                 return member(zipfile.ZipFile(io.BytesIO(z.read(n))), name)
-            except KeyError:
-                continue
+            if n.lower().endswith(".rar"):
+                return unrar(z.read(n), name)
+        except KeyError:
+            continue
     raise KeyError(f"{name} 不在压缩包里：{z.namelist()[:40]}")
+
+
+def unrar(body: bytes, name: str) -> bytes:
+    """UCI 有几份数据是 zip 里再套 rar：交给系统里的解压工具（流水线装了 unar 和 7z）。"""
+    with tempfile.TemporaryDirectory() as d:
+        (Path(d) / "a.rar").write_bytes(body)
+        tools = [["unar", "-q", "-o", d], ["7z", "x", "-y", f"-o{d}"], ["bsdtar", "-xf"]]
+        tool = next((t for t in tools if shutil.which(t[0])), None)
+        if tool is None:
+            raise RuntimeError("没有能解 rar 的工具")
+        subprocess.run([*tool, str(Path(d) / "a.rar"), *(["-C", d] if tool[0] == "bsdtar" else [])], check=True,
+                       capture_output=True)
+        hit = [f for f in Path(d).rglob("*") if f.is_file() and str(f).lower().endswith(name.lower())]
+        if not hit:
+            raise KeyError(f"{name} 不在 rar 里：{[f.name for f in Path(d).rglob('*')][:40]}")
+        return hit[0].read_bytes()
 
 
 def pd_little(spec: dict) -> null.Data:
@@ -77,8 +98,8 @@ def pd_sakar2018(spec: dict) -> null.Data:
     return null.make([[float(r[k]) for k in feats] for r in rows], [r["class"] for r in rows], [r["id"] for r in rows])
 
 
-def edf(body: bytes) -> tuple[list[str], float, np.ndarray]:
-    """最小的 EDF 读取：返回导联名、采样率、物理量矩阵（导联 × 采样点）。"""
+def edf(body: bytes) -> tuple[list[str], list[float], list[np.ndarray]]:
+    """最小的 EDF 读取：返回导联名、各导联采样率、各导联物理量序列（各导联采样率可以不同）。"""
     h = body[:256]
     ns, nrec, dur = int(h[252:256]), int(h[236:244]), float(h[244:252])
     f = lambda off, size: [body[256 + off * ns + i * size: 256 + off * ns + (i + 1) * size].decode().strip() for i in range(ns)]  # noqa: E731
@@ -92,7 +113,7 @@ def edf(body: bytes) -> tuple[list[str], float, np.ndarray]:
         d = raw[:, at:at + n].reshape(-1).astype(float)
         sig.append((d - dmin[k]) * (pmax[k] - pmin[k]) / (dmax[k] - dmin[k]) + pmin[k])
         at += n
-    return labels, nsamp[0] / dur, np.array([s[: min(map(len, sig))] for s in sig])
+    return labels, [n / dur for n in nsamp], sig
 
 
 BANDS = ((1, 4), (4, 8), (8, 13), (13, 30), (30, 45))
@@ -104,12 +125,14 @@ def eegmat(spec: dict) -> null.Data:
     x, y, g = [], [], []
     for row in info:
         sid = row["Subject"].strip()
-        labels, fs, sig = edf(get(f"{spec['base']}{sid}_2.edf"))
+        labels, rates, chans = edf(get(f"{spec['base']}{sid}_2.edf"))
         keep = [i for i, name in enumerate(labels) if name.startswith("EEG") and "A2-A1" not in name]
+        fs = rates[keep[0]]  # 只取 EEG 导联：心电等别的导联采样率不同，不能拿来截短
+        sig = np.array([chans[i][: min(len(chans[j]) for j in keep)] for i in keep])
         win = int(4 * fs)
         freqs = np.fft.rfftfreq(win, 1 / fs)
         for s in range(min(15, sig.shape[1] // win)):
-            seg = sig[keep, s * win:(s + 1) * win]
+            seg = sig[:, s * win:(s + 1) * win]
             power = np.abs(np.fft.rfft((seg - seg.mean(1, keepdims=True)) * np.hanning(win), axis=1)) ** 2
             x.append([float(np.log(power[c, (freqs >= lo) & (freqs < hi)].mean())) for c in range(len(keep)) for lo, hi in BANDS])
             y.append(row["Count quality"].strip())

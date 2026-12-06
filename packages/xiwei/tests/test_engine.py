@@ -308,3 +308,16 @@ def test_two_sided_dne_says_why_no_variant():
     assert solve(p).kind == DNE
     with pytest.raises(IllDefined, match="不存在"):
         generate(p)
+
+
+def test_bare_roots_bind_only_the_next_term():
+    import sympy as sp
+
+    from xiwei.operators import _zeros
+    from xiwei.problem import to_expr
+
+    x = sp.Symbol("x", real=True)
+    assert to_expr("∛x+1", ("x",)).subs(x, -8) == -1
+    assert to_expr("√2x", ("x",)) == sp.sqrt(2) * x
+    assert to_expr("√(x+1)", ("x",)) == sp.sqrt(x + 1)
+    assert _zeros(to_expr("∛x - 2", ("x",)), x) == [8]  # 实立方根带 sign：数值找零点，不再卡一分钟

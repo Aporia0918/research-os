@@ -76,13 +76,44 @@ def _sign(p: Problem, s: Slot) -> list[object]:
     return [_s(-v)] if v != 0 else []
 
 
+def _zeros(f: sp.Expr, x: sp.Symbol) -> list[sp.Expr]:
+    """被积函数在 [-10, 10] 里的零点。带 sign 的式子（实立方根之类）solveset 会算上一分钟，改成数值找变号再认回有理数，
+    认不回的不要（变式的上下限要是确定的数）。"""
+    if not f.has(sp.sign):
+        zs = sp.solveset(f, x, sp.Interval(-10, 10))
+        return [z for z in zs if z.is_real] if isinstance(zs, sp.FiniteSet) else []
+    g = sp.lambdify(x, f, "mpmath")
+
+    def at(t: float) -> float | None:
+        try:
+            v = complex(g(t))
+        except (ZeroDivisionError, ValueError, TypeError):
+            return None
+        return v.real if abs(v.imag) < 1e-12 else None
+
+    grid = [-10 + i / 20 for i in range(401)]
+    vals = [at(t) for t in grid]
+    out = []
+    for a, b, fa, fb in zip(grid, grid[1:], vals, vals[1:], strict=False):
+        if fa is None or fb is None or fa * fb > 0:
+            continue
+        for _ in range(60):  # 二分
+            m = (a + b) / 2
+            fm = at(m)
+            if fm is None:
+                break
+            a, b, fa = (m, b, fm) if fa * fm > 0 else (a, m, fa)
+        r = sp.nsimplify(round((a + b) / 2, 9), rational=True)
+        if r.q <= 100 and f.subs(x, r) == 0:  # 跨过极点的变号不是零点
+            out.append(r)
+    return list(dict.fromkeys(out))  # 零点正好落在格点上会被两段各找到一次
+
+
 def _bounds(p: Problem, s: Slot) -> list[object]:
     """O4：上下限跨过被积函数零点、改成无穷限、对称到另一侧。"""
     other = p.first("upper" if s.type == "lower" else "lower")
     v, w = to_expr(str(s.value), p.names), to_expr(str(other.value), p.names)
-    zeros = sp.solveset(p.function(), p.x, sp.Interval(-10, 10))
-    zeros = [z for z in zeros if z.is_real] if isinstance(zeros, sp.FiniteSet) else []
-    out = [sp.oo if s.type == "upper" else -sp.oo, -w, 2 * v, sp.Integer(0), *zeros]
+    out = [sp.oo if s.type == "upper" else -sp.oo, -w, 2 * v, sp.Integer(0), *_zeros(p.function(), p.x)]
     return [_s(c) for c in dict.fromkeys(out) if c != v and c != w and (c.is_infinite or c.is_real)]
 
 

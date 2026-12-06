@@ -1,5 +1,5 @@
 # 零世界公开数据测试：从 UCI、PhysioNet 原始出处下载数据，按冻结的 packages/xiwei/sets/zero-public.json 逐条跑。
-# 只在改这个文件时或手动触发，只出结果文件（artifact），不发布任何东西。（第 2 次：修数据下载）
+# 只在改这个文件时或手动触发，只出结果文件（artifact），不发布任何东西。（第 3 次：解开 zip 里套的 rar，脑电只按 EEG 导联截齐）
 name: xiwei-zero-public
 
 on:
@@ -23,6 +23,7 @@ jobs:
       - name: Run the frozen public leakage cases
         run: |
           set -eu
+          sudo apt-get install -y -qq unar p7zip-full >/dev/null || true
           python3 -m pip install --quiet numpy
           python3 bench/zero_public.py sets/zero-public.json out | tee out.log
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2

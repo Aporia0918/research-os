@@ -26,6 +26,7 @@ _WORDS = {"π": " pi ", "∞": "oo", "∛": "cbrt", "√": "sqrt", "ln": "log", 
 
 def to_expr(s: str, names: tuple[str, ...] = (), evaluate: bool = True) -> sp.Expr:
     """题面写法 → SymPy（e、π、∞、√、ln、隐式乘法、^ 都认）。变量一律取实数。"""
+    s = re.sub(r"([∛√])\s*([A-Za-z]|\d+(?:\.\d+)?)(?![(\w])", r"\1(\2)", s)  # ∛x、√2 不带括号：根号只管紧跟的那一个数或变量
     for a, b in _WORDS.items():
         s = s.replace(a, b)
     s = re.sub(r"sqrt(\d+)", r"sqrt(\1)", s.replace("−", "-"))

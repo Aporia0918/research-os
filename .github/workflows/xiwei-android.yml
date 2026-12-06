@@ -81,6 +81,7 @@ jobs:
           adb logcat -d -s XIWEI_EVAL:I | tee "$RUNNER_TEMP/on-device.txt"
           mkdir -p "$GITHUB_WORKSPACE/out" && cp "$RUNNER_TEMP/on-device.txt" "$RUNNER_TEMP/ocr-dump.txt" "$GITHUB_WORKSPACE/out/"
           [ -n "$TESTS" ] || grep -q "题 " "$RUNNER_TEMP/on-device.txt"
+          [ -z "$TESTS" ] || sed "s/^/DUMP\t/" "$RUNNER_TEMP/ocr-dump.txt"  # artifacts can be hard to fetch; the raw readings also go to the log
         env:
           TESTS: ${{ inputs.tests }}
           SETS: ${{ inputs.sets }}
