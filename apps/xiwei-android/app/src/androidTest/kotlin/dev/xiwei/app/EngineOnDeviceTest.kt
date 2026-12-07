@@ -114,7 +114,7 @@ class EngineOnDeviceTest {
     /** 卡在 C 层的计算（3 的一亿次方，要算一分多钟）：到时限就结束引擎进程，下一道题换个新进程照常算。 */
     @Test
     fun stuckCallIsStoppedAndTheEngineComesBack() =
-        runBlocking {
+        runBlocking<Unit> {
             val engine = localEngine(limitMs = 3_000)
             engine.warmUp()
             val t0 = System.nanoTime()
