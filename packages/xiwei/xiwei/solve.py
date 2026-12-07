@@ -14,6 +14,7 @@ from dataclasses import dataclass
 import mpmath as mp
 import sympy as sp
 from sympy.calculus.util import maximum, minimum
+from sympy.integrals.manualintegrate import manualintegrate
 
 from .code import Unsafe, run
 from .problem import UNKNOWNS, Problem
@@ -116,6 +117,7 @@ def _watch(seconds: int):
 
     def tick(*_):
         if time.perf_counter() > end:
+            mon.set_events(tool, 0)  # 只抛一次：退出时还要跑 with 的收尾函数，不能再抛
             raise Timeout
 
     tool = next(t for t in range(6) if mon.get_tool(t) is None)
@@ -162,9 +164,23 @@ def _integral(p: Problem) -> Answer:
     lo, hi = (p.value(str(p.first(t).value)) for t in ("lower", "upper"))
     f = p.function()
     v = sp.integrate(f.rewrite(sp.Piecewise), (p.x, lo, hi))  # 绝对值先改写成分段，x|x| 这类才积得出
+    if v.has(sp.Integral):
+        v = _from_antiderivative(f, p.x, lo, hi)
     if v is sp.nan and _poles(f, p.x, lo, hi):  # 区间里有奇点、正负两边抵消不掉，SymPy 给 nan：反常积分发散
         return Answer(DIVERGE)
     return Answer(DIVERGE) if v in (sp.oo, -sp.oo, sp.zoo) else as_answer(v)
+
+
+def _from_antiderivative(f: sp.Expr, x: sp.Symbol, lo: sp.Expr, hi: sp.Expr) -> sp.Expr:
+    """SymPy 积不出端点有奇点的反常积分（如 ∫₀¹ ln x/√x）时：先求原函数，再在两端取单侧极限相减。
+
+    只在区间内部处处有定义时这样做；内部有奇点要拆段，这里不冒这个险，照旧算不出。
+    """
+    inside = [s for s in _poles(f, x, lo, hi) if s != lo and s != hi]
+    F = None if inside else manualintegrate(f, x)
+    if F is None or F.has(sp.Integral):
+        raise IllDefined("这个定积分算不出")
+    return sp.limit(F, x, hi, "-") - sp.limit(F, x, lo, "+")
 
 
 def _poles(f: sp.Expr, x: sp.Symbol, lo: sp.Expr, hi: sp.Expr) -> list[sp.Expr]:
@@ -177,7 +193,8 @@ def _extremum(p: Problem) -> Answer:
     a, b = (p.value(str(t)) for t in p.first("interval").value)
     if not a < b:
         raise IllDefined("区间为空")
-    f, x = p.function(), p.x
+    x = p.x
+    f = _real_roots(p.function(), x, a, b)
     if bad := _poles(f, x, a, b):
         raise IllDefined(f"函数在 {show(bad[0])} 处没有定义，闭区间上的最值无从谈起")
     find = maximum if p.ask == "max" else minimum
@@ -186,9 +203,27 @@ def _extremum(p: Problem) -> Answer:
     return as_answer(sp.Max(*best) if p.ask == "max" else sp.Min(*best))
 
 
+def _real_roots(f: sp.Expr, x: sp.Symbol, a: sp.Expr, b: sp.Expr) -> sp.Expr:
+    """课本里 x^(2/3) 对负数也有定义（取实立方根），SymPy 默认取复数主值。
+
+    分母是奇数的分数次幂、底数在区间里会取负的，改写成带绝对值的实数形式，交给后面按折点切段：
+    p 偶时 u^(p/q) = |u|^(p/q)，p 奇时 = sign(u)·|u|^(p/q)。
+    """
+    def negative_somewhere(u: sp.Expr) -> bool:
+        pts = [a + (b - a) * sp.Rational(k, 20) for k in range(21)]
+        return any(v.is_real and v < 0 for v in (sp.N(u.subs(x, t)) for t in pts))
+
+    def real(e: sp.Pow) -> sp.Expr:
+        u, r = e.args
+        return sp.Abs(u) ** r * (1 if r.p % 2 == 0 else sp.sign(u))
+
+    odd = lambda e: e.is_Pow and e.exp.is_Rational and e.exp.q % 2 == 1 and e.exp.q > 1 and negative_somewhere(e.base)  # noqa: E731
+    return f.replace(odd, real)
+
+
 def _kinks(f: sp.Expr, x: sp.Symbol, a: sp.Expr, b: sp.Expr) -> list[sp.Expr]:
     out: set[sp.Expr] = set()
-    for u in f.atoms(sp.Abs):
+    for u in f.atoms(sp.Abs, sp.sign):
         found = sp.solveset(u.args[0], x, sp.Interval.open(a, b))
         if not isinstance(found, sp.FiniteSet):
             raise IllDefined("绝对值里的式子求不出零点")
@@ -197,8 +232,9 @@ def _kinks(f: sp.Expr, x: sp.Symbol, a: sp.Expr, b: sp.Expr) -> list[sp.Expr]:
 
 
 def _unabs(f: sp.Expr, x: sp.Symbol, at: sp.Expr) -> sp.Expr:
-    """在不含折点的一段上，|u| 换成 ±u（符号取段中点处 u 的正负）。"""
-    return f.replace(lambda e: isinstance(e, sp.Abs), lambda e: e.args[0] * sp.sign(e.args[0].subs(x, at)))
+    """在不含折点的一段上，|u| 换成 ±u、sign(u) 换成 ±1（符号取段中点处 u 的正负）。"""
+    s = lambda e: sp.sign(e.args[0].subs(x, at))  # noqa: E731
+    return f.replace(lambda e: isinstance(e, sp.Abs), lambda e: e.args[0] * s(e)).replace(lambda e: isinstance(e, sp.sign), s)
 
 
 def _linear(p: Problem) -> Answer:

@@ -459,3 +459,15 @@ def test_memo_retries_a_first_timeout():
         with pytest.raises(Timeout):
             memo(key, slow)
     assert len(calls) == 2
+
+
+@pytest.mark.parametrize(("text", "want"), [
+    ("∫ 从 0 到 sqrt(ln(2))，被积函数 x e^(x^2) dx", "1/2"),  # 上下限带括号
+    ("∫ 从 1 到 sqrt(3)，被积函数 1/sqrt(4-x^2) dx", "π/6"),
+    ("∫ 从 0 到 1，被积函数 ln(x)/sqrt(x) dx", "-4"),  # 端点有奇点的反常积分：SymPy 直接积不出，先求原函数再取极限
+    ("求 f(x) = 2x + 3x^(2/3) 在 [-2, 1] 上的最小值", "0"),  # 课本约定 x^(2/3) 对负数取实立方根
+    ("求 f(x) = x^(1/3) 在 [-8, 1] 上的最小值", "-2"),
+])
+def test_new_public_problems_found_by_fresh_test(text, want):
+    p, _ = read(text)
+    assert solve(p).text() == want
