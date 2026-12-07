@@ -63,6 +63,16 @@
 | --- | --- | --- | --- | --- | --- |
 | V14-13 | 提速与边界 | `xiwei/solve.py`（memo、限时）、`problem.py`（大数拦截）、`code.py`（沙箱算量上限）、`grade.py` / `method.py` / `engine.py` / `operators.py`（缓存、数值初筛）、`server.py`（排队）、`api.py`；App `Photo.kt`（大图缩小）；`bench/session.py` | 按题目指纹缓存求解和复核结果；慢的化简前先数值初筛；Math-Verify 延迟导入；超大数、超长循环在算之前拦下；限时可以嵌套；服务端一次算一道；判分对不上的变式给人话 | `tests/` 新增 12 条（共 140 条）；`eval.py` 8 个集逐题对比；`bench/session.py` 改前改后计时；模拟器复测；报告 `packages/xiwei/POLISH_REPORT.md` | 待核验（电脑上整轮 3–6 倍、判分约 200 倍，没到 100 倍；只在电脑和模拟器上测过） |
 
+### 上午补修（2026-12-07）
+
+- 需求单：团队要求把昨晚打磨报告里「修不了或暂不修」的 5 条修好，修完整套回归不退步；截图读题的改进要用没见过的新截图验证。
+- 核心提示词（团队原话）：「先把昨晚改的修好」。
+- 约束同上，另加：不能拿调过规则的截图算成绩。
+
+| 需求编号 | 模块 | 位置 | AI 做了什么 | 测试 | 人工核验 |
+| --- | --- | --- | --- | --- | --- |
+| V14-14 | 卡死兜底、网页限时、缓存、截图比对、大模型回包 | `xiwei/worker.py`（新）、`server.py`、`solve.py`（Pyodide 限时、超时只记 60 秒、原函数代上下限、实根）、`read.py`、`ocr.py`、`api.py`、`problem.py`、`bench/screenshots.py`、`sets/heldout-public-7.jsonl`、`bench/ocr/heldout-7.jsonl`；App `EngineService.kt`（新）、`Engine.kt`、`Reader.kt`、`SessionViewModel.kt`、`AndroidManifest.xml` | 服务端求解放进子进程、卡住就结束重起；手机端引擎挪到独立进程，超时结束进程、下一次自动重起；网页版用 sys.monitoring 限时；超时缓存 60 秒过期；截图两遍比对忽略括号逗号、加结构检查；大模型回包解析和错误原因说人话；新收 88 道公开题（第 7 批），修掉它暴露的 4 个引擎问题 | `tests/` 共 154 条；`test_worker.py`；模拟器 `EngineOnDeviceTest`（卡住 3.1 秒后换进程接着算）、`LlmReplyTest`；8 个集逐题回归；第 7 批 264 张没见过的截图五类统计；零世界 26 条 | 待核验（只在电脑、模拟器和云端测过；第 7 批截图改前改后悄悄读错都是 0，改进在新图上证明不了） |
+
 ## 真实测试输出
 
 见同目录 `TEST_REPORT.md`，数字都是 CI 和云端机器实际跑出来的，没有手填。

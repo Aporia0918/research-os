@@ -161,6 +161,31 @@ frozen-46 和 code-10 和修之前完全一样，没有退步。
 - **读错但标了核对仍有 35%（第 5 批）**：这些题要靠学生对照原图改，App 会把识别文字和可疑处一起列出来；标了不等于修好了。
 - **没在真手机上测过**，只有模拟器；真实拍照（反光、倾斜、手写）没测。
 
+## 第 7 批：88 道新题，用来验证 12-07 上午的修复（2026-12-07）
+
+**题从哪来。** 每题都带出处链接，题面照原题抄写，答案大部分由 SymPy 推导（`answer_from` 字段注明）：
+
+- Lamar 微积分 I：洛必达法则 11 道（https://tutorial.math.lamar.edu/Problems/CalcI/LHospitalsRule.aspx ），极限性质 6 道（https://tutorial.math.lamar.edu/Problems/CalcI/LimitsProperties.aspx ）
+- Lamar 微积分 II：分部积分 2 道（https://tutorial.math.lamar.edu/Problems/CalcII/IntegrationByParts.aspx ），三角积分 3 道（https://tutorial.math.lamar.edu/Problems/CalcII/IntegralsWithTrig.aspx ）
+- APEX Calculus：洛必达 20 道（https://spot.pcc.edu/math/APEX/sec_lhopitals_rule.html ），代数求极限 6 道（https://spot.pcc.edu/math/APEX/sec_limit_analytically.html ），单侧极限 2 道（https://spot.pcc.edu/math/APEX/sec_limits_one_sided.html ），换元积分 6 道（https://spot.pcc.edu/math/APEX/sec_substitution.html ），分部积分 7 道（https://spot.pcc.edu/math/APEX/sec_IBP.html ）
+- OpenStax Calculus 7.7 反常积分 9 道（https://math.libretexts.org/Bookshelves/Calculus/Calculus_(OpenStax)/07%3A_Techniques_of_Integration/7.07%3A_Improper_Integrals/7.7E%3A_Exercises_for_Section_7.7 ）
+- Emory Math 111 最值 6 道（https://math.oxford.emory.edu/site/math111/probSetExtremaOfFunctions/ ）
+- CLP-1 最优化 10 道（https://clp.math.uky.edu/clp1/sec_optimise.html ）
+
+**打字原文（电脑上）。** 第一次跑：读出 88，答案一致 83，另 5 道引擎出错。暴露的问题都修了（上下限带括号、SymPy 给不出闭式的定积分、分数指数在负半轴、截图乱码解析成元组），修完：读出 88、答案一致 88、出变式 77；模拟漏看 91 条，定位正确 91、定位错 0；错因库答案 11 条，误判为漏看 0；单题中位 0.26 秒、最长 6.9 秒。
+
+**截图（识别在模拟器，比对在电脑上）。** 截图规则在提交 `b804d13` 冻结，之后 `ocr.py` 没再改；这 264 张截图（88 道 × 白底黑体、宋体、深色底）是冻结之后才第一次认的，`bench/ocr/heldout-7.jsonl`。从这批开始，「读对没读对」按解析后的式子比（`x e^x` 和 `xe^x` 算同一个），旧口径可加 `--literal`。
+
+| | 读对 | 读对但标了核对 | 读错但标了核对 | 读不出交给学生改 | 悄悄读错 |
+|---|---|---|---|---|---|
+| 改前的规则（12-07 凌晨，`d228e70`） | 61 | 92 | 88 | 23 | **0** |
+| 冻结时的规则（`b804d13`） | 54 | 102 | 85 | 23 | **0** |
+| 现在 | 56 | 101 | 84 | 23 | **0** |
+
+按旧口径（字面比）三行的悄悄读错是 4 / 3 / 5，逐张看全是截图吃掉了空格，式子本身读对了。
+
+结论照实说：这批没见过的图上，改前改后都没有悄悄读错，所以它**证明不了**第 5 批的 8 → 0 是规则真改好了；它能说明的是新规则没有引入新的悄悄读错（264 张 0 张，真实比例大致在 1.1% 以内）。代价是标核对的多了：读对的 157 张里 101 张带「需核对」（改前 153 张里 92 张）。第 5 批、第 1–4 批按新口径重算的数字见 `POLISH_REPORT.md` 第 0 节。
+
 ## 怎么复现
 
 ```
@@ -172,6 +197,7 @@ PYTHONPATH=. python eval.py sets/heldout-public.jsonl sets/heldout-public-2.json
 
 ```
 PYTHONPATH=. python bench/screenshots.py bench/ocr/heldout-5.jsonl            # 第 5 批，修之后
+PYTHONPATH=. python bench/screenshots.py bench/ocr/heldout-7.jsonl            # 第 7 批，没见过的截图
 PYTHONPATH=. python bench/screenshots.py bench/ocr/tuned.jsonl --only heldout-public
 PYTHONPATH=. python bench/screenshots.py bench/ocr/code.jsonl
 ```

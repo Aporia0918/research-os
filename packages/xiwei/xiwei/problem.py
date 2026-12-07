@@ -64,9 +64,12 @@ def to_expr(s: str, names: tuple[str, ...] = (), evaluate: bool = True) -> sp.Ex
     local = {"e": sp.E, "E": sp.E, "cbrt": lambda u: sp.real_root(u, 3), **{n: sp.Symbol(n, real=True) for n in names}}
     try:
         _guard(s, local)
-        return parse_expr(s, local_dict=local, transformations=_T, evaluate=evaluate)
+        out = parse_expr(s, local_dict=local, transformations=_T, evaluate=evaluate)
     except (SyntaxError, TokenError, IndexError, TypeError):  # 括号缺半边、识别出的乱码之类：按读不懂处理，交给上层退回或纠偏
-        raise ValueError(f"看不懂这个式子：{s}") from None
+        out = None
+    if not isinstance(out, sp.Expr):  # 乱码也可能解析成逗号元组、光秃秃的函数名、不等式，都不是一个式子
+        raise ValueError(f"看不懂这个式子：{s}")
+    return out
 
 
 @dataclass(frozen=True)

@@ -18,7 +18,7 @@ from xiwei.engine import ROUNDS, gate, generate
 from xiwei.grade import parse_answer, same
 from xiwei.method import axes, primary
 from xiwei.operators import changes
-from xiwei.problem import Problem
+from xiwei.problem import Problem, to_expr
 from xiwei.read import read
 from xiwei.solve import DNE, FINITE, IllDefined, Timeout, deadline, memo, numeric_agrees, solve
 
@@ -139,6 +139,17 @@ def test_read_splits_point_and_side(text, point, side):
 def test_unreadable_text_says_how_to_fix():
     with pytest.raises(ValueError, match="认不出题目"):
         read("今天天气不错")
+
+
+@pytest.mark.parametrize("text", ["x, 3/2", "sin", "x > 1"])
+def test_text_that_is_not_one_formula_is_unreadable(text):
+    with pytest.raises(ValueError, match="看不懂这个式子"):
+        to_expr(text, ("x",))
+
+
+def test_screenshot_misread_into_a_tuple_does_not_crash():  # 第 7 批截图：^ 认成逗号
+    r = api_read("J从2到o8,被积函数 1/(x^2-1),(3/2) dx", ocr=True, alts=["了从2到c,被积函数1/(x^2-1)^(3/2) dx"])
+    assert r["ok"] is False or r["check"]
 
 
 def test_limit_does_not_exist_is_dne():
