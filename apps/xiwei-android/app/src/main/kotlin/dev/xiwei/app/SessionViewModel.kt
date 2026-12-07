@@ -171,8 +171,7 @@ class SessionViewModel(
     }
 
     /** 自己用 error("…") 写的原因照原样给学生看；别的异常换成人话，不露类名。 */
-    private fun failed(e: Throwable): String =
-        e.message.takeIf { e is IllegalStateException } ?: "这一步没做成（${reason(e)}），再点一次试试"
+    private fun failed(e: Throwable): String = e.message.takeIf { e is IllegalStateException } ?: "这一步没做成（${reason(e)}），再点一次试试"
 
     // ———————————————————— ① 入口：只核对题面 ————————————————————
 
