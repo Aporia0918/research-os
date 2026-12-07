@@ -375,8 +375,9 @@ def _check_integral(p: Problem, ans: Answer) -> bool:
 
 
 def _check_extremum(p: Problem, ans: Answer) -> bool:
-    g = sp.lambdify(p.x, p.function(), "mpmath")
-    a, b = (_num(p.value(str(t))) for t in p.first("interval").value)
+    ends = [p.value(str(t)) for t in p.first("interval").value]
+    g = sp.lambdify(p.x, _real_roots(p.function(), p.x, *ends), "mpmath")  # 和求解用同一个约定：x^(2/3) 对负数取实根
+    a, b = (_num(e) for e in ends)
     sign = 1 if p.ask == "max" else -1
     xs = [a + (b - a) * i / 2000 for i in range(2001)]
     best = max(xs, key=lambda t: sign * g(t))
