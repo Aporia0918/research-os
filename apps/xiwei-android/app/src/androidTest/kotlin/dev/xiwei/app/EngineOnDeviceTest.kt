@@ -123,7 +123,7 @@ class EngineOnDeviceTest {
             assertEquals(JsonPrimitive(false), stuck["ok"])
             assertTrue("等了 $waited 秒", waited < 10)
             val after = engine.call("read", buildJsonObject { put("text", "求极限 lim(x→0) sin(x)/x") })
-            assertEquals(JsonPrimitive(true), after["ok"])
+            assertEquals("换新进程后读题：$after", JsonPrimitive(true), after["ok"])
             Log.i("XIWEI_EVAL", "卡住的调用 %.1f 秒后结束，引擎换了新进程接着算".format(waited))
         }
 

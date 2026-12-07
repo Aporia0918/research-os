@@ -14,6 +14,7 @@ import android.os.Process
 import android.os.RemoteException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -21,6 +22,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonObject
+import java.io.File
 import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
@@ -47,7 +49,7 @@ class LocalEngine(
     private var link: Link? = null
     private var seq = 0
 
-    @Volatile private var pending: Pair<Int, CompletableDeferred<Reply>>? = null
+    @Volatile private var pending: Waiting? = null
 
     /** 冷启动要导入 SymPy，手机上几秒钟；App 一打开就在后台先导入。 */
     suspend fun warmUp() {
@@ -86,7 +88,19 @@ class LocalEngine(
 
     private class Lost : Exception()
 
-    private suspend fun live(): Link = link?.takeUnless { it.dead } ?: connect().also { link = it }
+    private class Waiting(
+        val id: Int,
+        val on: Link,
+        val done: CompletableDeferred<Reply>,
+    )
+
+    /** 刚结束的旧进程可能还没退干净，第一次绑定会落到它上面：失败就再绑一次。 */
+    private suspend fun live(): Link =
+        link?.takeUnless { it.dead } ?: try {
+            connect()
+        } catch (_: Lost) {
+            connect()
+        }.also { link = it }
 
     private suspend fun connect(): Link {
         val bound = CompletableDeferred<Messenger>()
@@ -123,10 +137,10 @@ class LocalEngine(
         }
     }
 
-    /** 引擎进程自己没了（内存不够被系统收走之类）：正在等的那次调用马上结束。 */
+    /** 引擎进程自己没了（内存不够被系统收走之类）：在它上面等着的那次调用马上结束。 */
     private fun lost(l: Link?) {
         l?.dead = true
-        pending?.second?.completeExceptionally(Lost())
+        pending?.takeIf { it.on === l }?.done?.completeExceptionally(Lost())
     }
 
     private suspend fun send(
@@ -137,7 +151,7 @@ class LocalEngine(
     ): Reply {
         val id = ++seq
         val done = CompletableDeferred<Reply>()
-        pending = id to done
+        pending = Waiting(id, l, done)
         try {
             val msg = Message.obtain(null, what, id, 0)
             msg.data =
@@ -157,16 +171,18 @@ class LocalEngine(
 
     private fun receive(msg: Message): Boolean {
         val p = pending
-        if (p != null && p.first == msg.arg1) p.second.complete(Reply(msg.arg2, msg.data.getString(EngineService.OUT).orEmpty()))
+        if (p != null && p.id == msg.arg1) p.done.complete(Reply(msg.arg2, msg.data.getString(EngineService.OUT).orEmpty()))
         return true
     }
 
-    /** 先解绑再结束进程：还绑着的时候结束，系统会马上把它重启起来。 */
-    private fun drop(kill: Boolean) {
+    /** 先解绑再结束进程：还绑着的时候结束，系统会马上把它重启起来。等旧进程真没了再返回，下一次绑定才会起新进程。 */
+    private suspend fun drop(kill: Boolean) {
         val l = link ?: return
         link = null
         runCatching { app.unbindService(l.conn) }
-        if (kill && l.pid != 0) Process.killProcess(l.pid)
+        if (!kill || l.pid == 0) return
+        Process.killProcess(l.pid)
+        withTimeoutOrNull(3_000) { while (File("/proc/${l.pid}").exists()) delay(50) }
     }
 
     companion object {
