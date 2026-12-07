@@ -259,27 +259,26 @@ SOLVERS = {"limit": _limit, "integral": _integral, "extremum": _extremum, "linea
 
 # 同一道题在一次会话里会反复求：排承重墙、出三道变式、判分都要原题和同一批候选的答案。结果只取决于题目，记下来直接用。
 _MEMO: dict[object, object] = {}
-_SLOW: set[object] = set()  # 超时过一次的题
 MEMO_SIZE = 4096
+RETRY = 60.0  # 超时只记这么久（秒）：同一轮出题里不再白等，过一会儿再点就重算
 
 
 def memo(key: object, work):
     """算过的直接取；算不出（IllDefined）也记下，下次照样抛，不再白等时限。
 
-    超时不一样：可能只是这一次手机忙（刚启动、在后台），所以第一次超时不记，再超时一次才记。
+    超时不一样：可能只是那一下手机忙（刚启动、在后台），所以只记 RETRY 秒，过期了重算。
     取出来的值先放进局部变量再用：服务端多线程时别的线程可能正好把表清空。
     """
     out = _MEMO.get(key, _MEMO)
+    if isinstance(out, Timeout) and time.monotonic() - out.at > RETRY:
+        out = _MEMO
     if out is _MEMO:
         if len(_MEMO) >= MEMO_SIZE:
             _MEMO.clear()
-            _SLOW.clear()
         try:
             out = work()
         except Timeout as e:
-            if key not in _SLOW:
-                _SLOW.add(key)
-                raise
+            e.at = time.monotonic()
             out = e
         except IllDefined as e:
             out = e

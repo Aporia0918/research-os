@@ -10,6 +10,7 @@ import time
 import pytest
 import sympy as sp
 
+import xiwei.solve as solve_module
 from xiwei import bkt
 from xiwei.api import api_cdg, api_generate, api_grade, api_read, call
 from xiwei.diagnose import diagnose
@@ -446,9 +447,10 @@ def test_deadline_without_threads_still_stops_python_code(monkeypatch):
     assert "xiwei-deadline" not in [sys.monitoring.get_tool(i) for i in range(6)]  # 用完把钩子摘掉
 
 
-def test_memo_retries_a_first_timeout():
-    """第一次超时可能只是手机忙：不记，下次再算；连着超时两次才记住，不再白等。"""
-    calls = []
+def test_memo_forgets_a_timeout_after_a_while(monkeypatch):
+    """超时可能只是那一下手机忙：同一轮里记着不白等，过了 RETRY 秒再问就重算。"""
+    calls, now = [], [100.0]
+    monkeypatch.setattr(solve_module.time, "monotonic", lambda: now[0])
 
     def slow():
         calls.append(1)
@@ -458,6 +460,10 @@ def test_memo_retries_a_first_timeout():
     for _ in range(3):
         with pytest.raises(Timeout):
             memo(key, slow)
+    assert len(calls) == 1
+    now[0] += solve_module.RETRY + 1
+    with pytest.raises(Timeout):
+        memo(key, slow)
     assert len(calls) == 2
 
 
