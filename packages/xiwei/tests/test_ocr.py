@@ -58,3 +58,9 @@ def test_real_mlkit_errors_from_the_emulator():
 
     assert sum(right(r["text"], r["id"]) for r in rows) == 0
     assert sum(right(clean(r["text"])["text"], r["id"]) for r in rows) >= 18
+
+
+def test_code_case_mixups_keep_python_keywords():
+    """同一个词大小写认混：变量统一成小写，True/False/None 统一成 Python 的写法（不能变成 true）。"""
+    text = "done = TRUE\nfor i in range(3):\n    done = True\nprint(done)"
+    assert "done = True\n" in clean(text)["text"]

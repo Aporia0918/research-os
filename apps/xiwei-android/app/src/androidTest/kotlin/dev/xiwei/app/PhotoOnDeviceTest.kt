@@ -4,7 +4,6 @@ import android.util.Log
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import dev.xiwei.app.engine.EngineJson
-import dev.xiwei.app.engine.LocalEngine
 import dev.xiwei.app.engine.Parsed
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.JsonArray
@@ -25,7 +24,7 @@ import org.junit.runner.RunWith
  */
 @RunWith(AndroidJUnit4::class)
 class PhotoOnDeviceTest {
-    private val engine = LocalEngine()
+    private val engine = localEngine()
 
     @Test
     fun screenshotsOfFrozenSet() =

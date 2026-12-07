@@ -3,9 +3,9 @@ package dev.xiwei.app
 import android.util.Log
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import dev.xiwei.app.engine.EngineJson
+import dev.xiwei.app.engine.EngineService
 import dev.xiwei.app.engine.Generated
 import dev.xiwei.app.engine.Graded
-import dev.xiwei.app.engine.LocalEngine
 import dev.xiwei.app.engine.NullAudit
 import dev.xiwei.app.engine.Parsed
 import dev.xiwei.app.engine.RuleCheck
@@ -57,7 +57,7 @@ class EngineOnDeviceTest {
     )
 
     private suspend fun runSet(name: String): SetRun {
-        val engine = LocalEngine()
+        val engine = localEngine()
         val t0 = System.nanoTime()
         engine.warmUp()
         val coldStart = (System.nanoTime() - t0) / 1e9
@@ -111,11 +111,27 @@ class EngineOnDeviceTest {
         return SetRun(items.size, read, made, graded, report)
     }
 
+    /** 卡在 C 层的计算（3 的一亿次方，要算一分多钟）：到时限就结束引擎进程，下一道题换个新进程照常算。 */
+    @Test
+    fun stuckCallIsStoppedAndTheEngineComesBack() =
+        runBlocking {
+            val engine = localEngine(limitMs = 3_000)
+            engine.warmUp()
+            val t0 = System.nanoTime()
+            val stuck = engine.call(EngineService.STALL, buildJsonObject {})
+            val waited = (System.nanoTime() - t0) / 1e9
+            assertEquals(JsonPrimitive(false), stuck["ok"])
+            assertTrue("等了 $waited 秒", waited < 10)
+            val after = engine.call("read", buildJsonObject { put("text", "求极限 lim(x→0) sin(x)/x") })
+            assertEquals(JsonPrimitive(true), after["ok"])
+            Log.i("XIWEI_EVAL", "卡住的调用 %.1f 秒后结束，引擎换了新进程接着算".format(waited))
+        }
+
     /** 同答异理：∫ 从 −π 到 π 的 sin x，下限改成 −3π，答案还是 0，但「区间对称」不成立了。光答数不算对，点中失效那一步才算。 */
     @Test
     fun sameAnswerNeedsTheBrokenStep() =
         runBlocking {
-            val engine = LocalEngine()
+            val engine = localEngine()
             val p =
                 EngineJson.decodeFromJsonElement(
                     Parsed.serializer(),
@@ -149,7 +165,7 @@ class EngineOnDeviceTest {
     @Test
     fun ruleSearchRunsOnDevice() =
         runBlocking {
-            val engine = LocalEngine()
+            val engine = localEngine()
 
             suspend fun check(vararg conditions: String) =
                 EngineJson.decodeFromJsonElement(
@@ -183,7 +199,7 @@ class EngineOnDeviceTest {
     @Test
     fun zeroWorldOnDevice() =
         runBlocking {
-            val engine = LocalEngine()
+            val engine = localEngine()
 
             suspend fun audit(
                 split: String,
@@ -215,7 +231,7 @@ class EngineOnDeviceTest {
     @Test
     fun codeLineOnDevice() =
         runBlocking {
-            val engine = LocalEngine()
+            val engine = localEngine()
             val text = "下面代码输出什么？\n```python\ns = 0\nfor i in range(1, 11):\n    s += i\nprint(s)\n```\n答案是 55"
             val parsed = EngineJson.decodeFromJsonElement(Parsed.serializer(), engine.call("read", buildJsonObject { put("text", text) }))
             assertTrue(parsed.error ?: "", parsed.ok)

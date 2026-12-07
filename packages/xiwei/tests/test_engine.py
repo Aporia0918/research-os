@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import sys
 import threading
 import time
 
@@ -18,7 +19,7 @@ from xiwei.method import axes, primary
 from xiwei.operators import changes
 from xiwei.problem import Problem
 from xiwei.read import read
-from xiwei.solve import DNE, FINITE, IllDefined, deadline, numeric_agrees, solve
+from xiwei.solve import DNE, FINITE, IllDefined, Timeout, deadline, memo, numeric_agrees, solve
 
 SAMPLES = [
     "求极限 lim(x→0) sin(x)/x",
@@ -419,3 +420,42 @@ def test_nested_deadline_keeps_the_outer_clock():
         while time.perf_counter() - t < 5:
             pass
     assert time.perf_counter() - t < 3
+
+
+def test_deadline_without_threads_still_stops_python_code(monkeypatch):
+    """Pyodide 开不了线程：改成每进一个 Python 函数看一眼表，照样按时停。"""
+    def no_thread(self):
+        raise RuntimeError("can't start new thread")
+
+    monkeypatch.setattr(threading.Timer, "start", no_thread)
+    out: list[float] = []
+
+    def spin():
+        t0 = time.perf_counter()
+        try:
+            with deadline(1):
+                while True:
+                    abs(sp.Integer(7))  # 每圈都进 SymPy 的 Python 函数
+        except IllDefined:
+            out.append(time.perf_counter() - t0)
+
+    t = threading.Thread(target=spin)
+    t.start()
+    t.join(5)
+    assert out and out[0] < 2
+    assert "xiwei-deadline" not in [sys.monitoring.get_tool(i) for i in range(6)]  # 用完把钩子摘掉
+
+
+def test_memo_retries_a_first_timeout():
+    """第一次超时可能只是手机忙：不记，下次再算；连着超时两次才记住，不再白等。"""
+    calls = []
+
+    def slow():
+        calls.append(1)
+        raise Timeout
+
+    key = ("test-slow", time.perf_counter())
+    for _ in range(3):
+        with pytest.raises(Timeout):
+            memo(key, slow)
+    assert len(calls) == 2

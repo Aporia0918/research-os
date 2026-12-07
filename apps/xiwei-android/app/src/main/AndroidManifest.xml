@@ -33,6 +33,11 @@
                 <data android:mimeType="image/*" />
             </intent-filter>
         </activity>
+        <!-- Python 引擎单独一个进程：卡住时结束它，界面不受影响 -->
+        <service
+            android:name=".engine.EngineService"
+            android:exported="false"
+            android:process=":engine" />
         <!-- 分享零世界审计徽章图片；拍照读题的照片也走它 -->
         <provider
             android:name="androidx.core.content.FileProvider"

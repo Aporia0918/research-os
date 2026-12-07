@@ -8,20 +8,20 @@ from __future__ import annotations
 
 import json
 import os
-import threading
 import urllib.request
 
 from fastapi import FastAPI
 from pydantic import BaseModel
 
-from .api import CALLS, api_llm_request, api_llm_result, api_read, call
+from .api import CALLS, api_llm_request
+from .worker import Worker
 
 BASE = os.environ.get("XIWEI_LLM_BASE", "https://openrouter.ai/api/v1")
 MODEL = os.environ.get("XIWEI_LLM_MODEL", "deepseek/deepseek-chat")
 TIMEOUT = 30
 
 app = FastAPI(title="析微引擎", version="0.2.0")
-lane = threading.Lock()  # 和手机端一样一次只算一道：SymPy 不是为多线程并发写的，结果缓存也按单线程设计
+engine = Worker()  # 和手机端一样一次只算一道，在子进程里算：卡在 C 层的长计算也能按时停下
 
 
 class Text(BaseModel):
@@ -50,14 +50,16 @@ def parse(t: Text) -> dict:
             content = _chat(api_llm_request(t.text, MODEL)["body"], key)  # 等模型时不占着引擎
         except (OSError, KeyError, ValueError) as e:
             error = type(e).__name__
-    with lane:
-        if content is not None:
-            return api_llm_result(t.text, content)
-        return {**api_read(t.text), **({"llmError": error} if error else {})}
+    if content is not None:
+        return _call("llm_result", {"text": t.text, "content": content})
+    return {**_call("read", {"text": t.text}), **({"llmError": error} if error else {})}
 
 
 @app.post("/call/{name}")
 def call_engine(name: str, args: dict) -> dict:
     """手机端的远程模式：请求体就是 call() 的参数，回的就是 call() 的结果。"""
-    with lane:
-        return json.loads(call(name, json.dumps(args, ensure_ascii=False)))
+    return _call(name, args)
+
+
+def _call(name: str, args: dict) -> dict:
+    return json.loads(engine.call(name, json.dumps(args, ensure_ascii=False)))

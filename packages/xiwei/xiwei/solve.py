@@ -5,7 +5,9 @@ from __future__ import annotations
 import ast
 import ctypes
 import signal
+import sys
 import threading
+import time
 from contextlib import contextmanager
 from dataclasses import dataclass
 
@@ -91,8 +93,9 @@ def _clock(seconds: int):
     timer.daemon = True
     try:
         timer.start()
-    except RuntimeError:  # WebAssembly 里的 Python（Pyodide）开不了线程：不限时，由网页端的看门狗兜底
-        yield
+    except RuntimeError:  # WebAssembly 里的 Python（Pyodide）开不了线程：改成每进一个 Python 函数看一眼表
+        with _watch(seconds):
+            yield
         return
     try:
         yield
@@ -101,6 +104,30 @@ def _clock(seconds: int):
             armed[0] = False
         timer.cancel()
         ctypes.pythonapi.PyThreadState_SetAsyncExc(me, None)  # 计时线程刚好在收尾时抛进来的，清掉，不让它漏到外面
+
+
+@contextmanager
+def _watch(seconds: int):
+    """开不了线程时的限时：每进一个 Python 函数看一眼表，过了时限就抛 Timeout。
+
+    SymPy 几乎全是 Python 函数，所以停得很准；代价是这段时间慢四成左右，只在 Pyodide 里用。
+    """
+    mon, end = sys.monitoring, time.perf_counter() + seconds
+
+    def tick(*_):
+        if time.perf_counter() > end:
+            raise Timeout
+
+    tool = next(t for t in range(6) if mon.get_tool(t) is None)
+    mon.use_tool_id(tool, "xiwei-deadline")
+    mon.register_callback(tool, mon.events.PY_START, tick)
+    mon.set_events(tool, mon.events.PY_START)
+    try:
+        yield
+    finally:
+        mon.set_events(tool, 0)
+        mon.register_callback(tool, mon.events.PY_START, None)
+        mon.free_tool_id(tool)
 
 
 class Timeout(IllDefined):
@@ -196,20 +223,28 @@ SOLVERS = {"limit": _limit, "integral": _integral, "extremum": _extremum, "linea
 
 # 同一道题在一次会话里会反复求：排承重墙、出三道变式、判分都要原题和同一批候选的答案。结果只取决于题目，记下来直接用。
 _MEMO: dict[object, object] = {}
+_SLOW: set[object] = set()  # 超时过一次的题
 MEMO_SIZE = 4096
 
 
 def memo(key: object, work):
-    """算过的直接取；算不出（IllDefined，含超时）也记下，下次照样抛，不再白等时限。
+    """算过的直接取；算不出（IllDefined）也记下，下次照样抛，不再白等时限。
 
+    超时不一样：可能只是这一次手机忙（刚启动、在后台），所以第一次超时不记，再超时一次才记。
     取出来的值先放进局部变量再用：服务端多线程时别的线程可能正好把表清空。
     """
     out = _MEMO.get(key, _MEMO)
     if out is _MEMO:
         if len(_MEMO) >= MEMO_SIZE:
             _MEMO.clear()
+            _SLOW.clear()
         try:
             out = work()
+        except Timeout as e:
+            if key not in _SLOW:
+                _SLOW.add(key)
+                raise
+            out = e
         except IllDefined as e:
             out = e
         _MEMO[key] = out

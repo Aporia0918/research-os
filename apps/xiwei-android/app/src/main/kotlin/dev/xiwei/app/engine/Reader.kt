@@ -13,6 +13,10 @@ import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
+import java.io.IOException
+import java.net.ConnectException
+import java.net.SocketTimeoutException
+import java.net.UnknownHostException
 
 /**
  * 大模型只做理解和整理：读题时按严格 JSON Schema 拆成 Q = <E, C, S>，写规则时把学生的话整理成「条件 ⇒ 结论」。
@@ -45,7 +49,7 @@ class Reader(
         val cleaned = rules["draft"]?.jsonPrimitive?.content ?: text
         val content =
             runCatching { chat("llm_request", buildJsonObject { put("text", cleaned) }) }.getOrElse { e ->
-                return JsonObject(rules + ("llmError" to JsonPrimitive(e.message ?: e.javaClass.simpleName)))
+                return JsonObject(rules + ("llmError" to JsonPrimitive(reason(e))))
             }
         val llm =
             engine.call(
@@ -63,7 +67,7 @@ class Reader(
         if (settings.llmKey.isBlank()) return RuleDraft(false, error = "没填大模型钥匙，请在下面的模板里自己选")
         val content =
             runCatching { chat("rule_request", buildJsonObject { put("words", words) }) }
-                .getOrElse { e -> return RuleDraft(false, error = "大模型这次没连上（${e.message}），请在模板里自己选") }
+                .getOrElse { e -> return RuleDraft(false, error = "大模型这次没整理成（${reason(e)}），请在模板里自己选") }
         val raw = engine.call("rule_result", buildJsonObject { put("content", content) })
         return EngineJson.decodeFromJsonElement(RuleDraft.serializer(), raw)
     }
@@ -73,13 +77,43 @@ class Reader(
         request: String,
         args: JsonObject,
     ): String {
-        val body = engine.call(request, JsonObject(args + ("model" to JsonPrimitive(settings.llmModel))))["body"]!!
+        val body = engine.call(request, JsonObject(args + ("model" to JsonPrimitive(settings.llmModel))))["body"] ?: throw BadReply()
         return withContext(Dispatchers.IO) {
-            val reply =
-                Json.parseToJsonElement(
-                    Http.post("${settings.llmBase.trimEnd('/')}/chat/completions", body.toString(), settings.llmKey),
-                )
-            reply.jsonObject["choices"]!!.jsonArray[0].jsonObject["message"]!!.jsonObject["content"]!!.jsonPrimitive.content
+            answerText(Http.post("${settings.llmBase.trimEnd('/')}/chat/completions", body.toString(), settings.llmKey))
         }
     }
 }
+
+/** 大模型回包不是约定的样子（不是 JSON、没有 choices、内容是空的……）。 */
+class BadReply : Exception()
+
+/** OpenAI 兼容接口回包里第一条回答的文字；形状不对就抛 BadReply，不让空指针一类的字样露给学生。 */
+fun answerText(raw: String): String =
+    runCatching {
+        Json
+            .parseToJsonElement(raw)
+            .jsonObject["choices"]!!
+            .jsonArray[0]
+            .jsonObject["message"]!!
+            .jsonObject["content"]!!
+            .jsonPrimitive.content
+    }.getOrNull()?.takeIf { it.isNotBlank() } ?: throw BadReply()
+
+/** 连大模型失败时给学生看的原因：说人话，不露异常类名。 */
+fun reason(e: Throwable): String =
+    when (e) {
+        is HttpError ->
+            when (e.code) {
+                401, 403 -> "钥匙不对或没有权限"
+                402 -> "账户余额不够"
+                404 -> "接口地址或模型名不对"
+                429 -> "请求太频繁或额度用完了"
+                in 500..599 -> "对方服务器出错了"
+                else -> "对方回了错误代码 ${e.code}"
+            }
+        is BadReply, is IllegalArgumentException -> "回来的内容格式不对"
+        is SocketTimeoutException -> "等太久没回应"
+        is UnknownHostException, is ConnectException -> "连不上，检查网络和接口地址"
+        is IOException -> "网络中途断了"
+        else -> "出了意外"
+    }

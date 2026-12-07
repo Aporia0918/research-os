@@ -3,11 +3,10 @@ package dev.xiwei.app
 import android.app.Application
 import android.app.NotificationChannel
 import android.app.NotificationManager
+import android.os.Build
 import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
-import com.chaquo.python.Python
-import com.chaquo.python.android.AndroidPlatform
 import dev.xiwei.app.engine.Engine
 import dev.xiwei.app.engine.LocalEngine
 import dev.xiwei.app.engine.Reader
@@ -18,19 +17,20 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
+import java.io.File
 import java.util.concurrent.TimeUnit
 
 class XiweiApp : Application() {
     val settings by lazy { Settings(this) }
     val ledger by lazy { Ledger(LedgerDb.open(this)) }
-    private val local by lazy { LocalEngine() }
+    private val local by lazy { LocalEngine(this) }
 
     val engine: Engine get() = settings.serverUrl.takeIf { it.isNotBlank() }?.let(::RemoteEngine) ?: local
     val reader get() = Reader(engine, settings)
 
     override fun onCreate() {
         super.onCreate()
-        if (!Python.isStarted()) Python.start(AndroidPlatform(this))
+        if (processName().endsWith(":engine")) return // 引擎进程只跑 Python（EngineService），别的都在主进程
         CoroutineScope(SupervisorJob() + Dispatchers.Default).launch { local.warmUp() }
         getSystemService(NotificationManager::class.java).createNotificationChannel(
             NotificationChannel(ReviewWorker.CHANNEL, getString(R.string.review_channel), NotificationManager.IMPORTANCE_DEFAULT),
@@ -41,4 +41,7 @@ class XiweiApp : Application() {
             PeriodicWorkRequestBuilder<ReviewWorker>(12, TimeUnit.HOURS).build(),
         )
     }
+
+    private fun processName(): String =
+        if (Build.VERSION.SDK_INT >= 28) getProcessName() else File("/proc/self/cmdline").readText().trimEnd('\u0000')
 }

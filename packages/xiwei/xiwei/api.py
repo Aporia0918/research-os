@@ -11,7 +11,7 @@ from .diagnose import diagnose, label, options
 from .engine import ROUNDS, STOP_BITS, Variant, explain, generate, key, sensitivity
 from .grade import VERIFIER, parse_answer, same
 from .method import DIFFER, REASON, Method, axes, primary, step
-from .ocr import clean, suspects
+from .ocr import clean, disagree, suspects
 from .operators import KC
 from .problem import Problem
 from .read import methods as methods_of
@@ -50,8 +50,11 @@ def api_read(text: str, ocr: bool = False, alts: list | None = None) -> dict:
     if len(set(keys)) > 1:  # 只算读成了题的几遍：另一遍根本读不出，不算矛盾
         other = next(t for t in tries if t["problem"] and key_of(t["problem"]) != key_of(best["problem"]))
         check.insert(0, f"同一张图识别了 {len(tries)} 遍，读出来的不一样：另一遍读成「{other['draft']}」")
-    elif best is not tries[0] and not tries[0]["problem"]:
-        check.insert(0, "原图那遍没读出题，这是放大后再认一遍的结果")
+    else:
+        if best is not tries[0] and not tries[0]["problem"]:
+            check.insert(0, "原图那遍没读出题，这是放大后再认一遍的结果")
+        if not best["problem"] or best["problem"][0].kind != "loop":  # 程序题按语法树比，空格、大小写的出入不算
+            check += [d for t in tries if t not in same and (d := disagree(best["draft"], t["draft"]))]
     extra = {"draft": best["draft"], "fixes": best["fixes"], "check": check}
     if not best["problem"]:
         return {"ok": False, "error": best["error"], **extra}

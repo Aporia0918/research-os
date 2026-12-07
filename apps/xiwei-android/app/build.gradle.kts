@@ -43,7 +43,7 @@ kotlin {
 val engineDir = layout.buildDirectory.dir("engine")
 val syncEngine by tasks.registering(Sync::class) {
     from(rootDir.resolve("../../packages/xiwei/xiwei")) {
-        exclude("server.py", "__pycache__") // 服务端形态要 FastAPI，手机里不用
+        exclude("server.py", "worker.py", "__pycache__") // 服务端形态（FastAPI、子进程）手机里不用，手机自己有独立进程
         into("xiwei")
     }
     into(engineDir)

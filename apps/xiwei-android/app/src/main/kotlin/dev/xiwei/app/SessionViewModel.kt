@@ -13,6 +13,7 @@ import dev.xiwei.app.engine.RuleBody
 import dev.xiwei.app.engine.RuleCheck
 import dev.xiwei.app.engine.RuleTemplate
 import dev.xiwei.app.engine.Sensitivity
+import dev.xiwei.app.engine.reason
 import dev.xiwei.app.ledger.Attempt
 import dev.xiwei.app.ledger.Evidence
 import dev.xiwei.app.ledger.PremiseState
@@ -164,10 +165,14 @@ class SessionViewModel(
     ) {
         _state.update { it.copy(busy = label, notice = null) }
         viewModelScope.launch {
-            runCatching { block() }.onFailure { e -> _state.update { it.copy(notice = "出错了：${e.message ?: e.javaClass.simpleName}") } }
+            runCatching { block() }.onFailure { e -> _state.update { it.copy(notice = failed(e)) } }
             _state.update { it.copy(busy = null) }
         }
     }
+
+    /** 自己用 error("…") 写的原因照原样给学生看；别的异常换成人话，不露类名。 */
+    private fun failed(e: Throwable): String =
+        e.message.takeIf { e is IllegalStateException } ?: "这一步没做成（${reason(e)}），再点一次试试"
 
     // ———————————————————— ① 入口：只核对题面 ————————————————————
 
