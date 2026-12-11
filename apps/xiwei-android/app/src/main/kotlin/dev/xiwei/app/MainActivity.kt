@@ -3,6 +3,7 @@ package dev.xiwei.app
 import android.Manifest
 import android.content.Context
 import android.content.Intent
+import android.content.res.Configuration
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -77,8 +78,10 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        // 三键导航默认给底栏铺一层白，这里换成纸色，深色模式跟系统走
-        enableEdgeToEdge(navigationBarStyle = SystemBarStyle.auto(0xFFFAF9F6.toInt(), 0xFF151618.toInt()))
+        // 三键导航默认给底栏铺一层半透明白，这里换成纸色；深色模式跟系统走（切换时 Activity 会重建）
+        val night = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
+        val paper = if (night) 0xFF151618.toInt() else 0xFFFAF9F6.toInt()
+        enableEdgeToEdge(navigationBarStyle = if (night) SystemBarStyle.dark(paper) else SystemBarStyle.light(paper, paper))
         if (savedInstanceState == null) receive(intent)
         if (Build.VERSION.SDK_INT >= 33) requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 0)
         setContent { XiweiTheme { App(vm) } }
