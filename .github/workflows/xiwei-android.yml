@@ -74,12 +74,14 @@ jobs:
           booted || { echo "::error::emulator did not boot"; tail -60 "$RUNNER_TEMP/emulator.log"; exit 1; }
           adb logcat -c && adb logcat -G 32M || true
           # OCR raw readings: streamed to a file and live into the log (artifacts can be hard to fetch, and a timeout keeps what was read)
+          # screenshots log a few MB, so the eval lines are streamed as well instead of read back from the ring buffer
           adb logcat -v raw -s XIWEI_DUMP:I | tee "$RUNNER_TEMP/ocr-dump.txt" | sed -u "s/^/DUMP\t/" &
+          adb logcat -s XIWEI_EVAL:I > "$RUNNER_TEMP/on-device.txt" &
           only=()
           [ -n "$TESTS" ] && only+=("-Pandroid.testInstrumentationRunnerArguments.class=$TESTS")
           [ -n "$SETS" ] && only+=("-Pandroid.testInstrumentationRunnerArguments.sets=$SETS")
           "$GRADLE" --no-daemon :app:connectedDebugAndroidTest "${only[@]}" || { adb logcat -d -s XIWEI_EVAL python.stderr AndroidRuntime TestRunner | tail -80; grep -h -A30 "<failure" app/build/outputs/androidTest-results/connected/debug/*.xml | head -80; exit 1; }
-          adb logcat -d -s XIWEI_EVAL:I | tee "$RUNNER_TEMP/on-device.txt"
+          sleep 2 && cat "$RUNNER_TEMP/on-device.txt"
           mkdir -p "$GITHUB_WORKSPACE/out" && cp "$RUNNER_TEMP/on-device.txt" "$RUNNER_TEMP/ocr-dump.txt" "$GITHUB_WORKSPACE/out/"
           [ -n "$TESTS" ] || grep -q "题 " "$RUNNER_TEMP/on-device.txt"
         env:

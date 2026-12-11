@@ -69,7 +69,10 @@ class ScreenshotTest {
         bmp.compress(Bitmap.CompressFormat.JPEG, 82, out)
         val b64 = Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP)
         val parts = b64.chunked(3000)
-        parts.forEachIndexed { i, p -> Log.i("XIWEI_DUMP", "SHOT\t$name\t$i\t${parts.size}\t$p") }
+        parts.forEachIndexed { i, p ->
+            Log.i("XIWEI_DUMP", "SHOT\t$name\t$i\t${parts.size}\t$p")
+            Thread.sleep(5) // 一口气写太快，logcat 读的那头会丢行
+        }
     }
 
     private fun scrolled(name: String) {
