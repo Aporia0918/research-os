@@ -239,7 +239,7 @@ private fun Density(a: NullAudit) {
             val n = xs.size.coerceAtLeast(1)
             val mean = xs.average()
             val sd = sqrt(xs.sumOf { (it - mean).pow(2) } / n).coerceAtLeast(0.01)
-            val h = 1.06 * sd * n.toDouble().pow(-0.2)
+            val h = (1.06 * sd * n.toDouble().pow(-0.2)).coerceAtLeast(0.012) // 全部相同时也画出一个窄峰
             (0..200).map { i ->
                 val x = i / 200.0
                 x to xs.sumOf { exp(-0.5 * ((x - it) / h).pow(2)) } / (n * h)

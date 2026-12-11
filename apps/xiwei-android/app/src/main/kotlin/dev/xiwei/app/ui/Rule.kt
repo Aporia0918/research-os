@@ -68,7 +68,7 @@ fun RuleScreen(
         }
     }
     SegmentedControl(listOf(false to "充分 ⇒", true to "充要 ⇔"), f.iff, { onEdit(f.copy(iff = it)) })
-    val cond = t.atoms.filterKeys { it in f.conditions }.values.joinToString("，且").ifEmpty { "（没有条件）" }
+    val cond = t.atoms.filterKeys { it in f.conditions }.values.joinToString("，且 ").ifEmpty { "（没有条件）" }
     Text("$cond  ${if (f.iff) "⇔" else "⇒"}  ${t.claims[f.claim]}", style = XwType.heading, color = Xw.colors.ink)
     PrimaryButton("检验这条规则", onCheck, enabled = idle)
 
@@ -177,14 +177,15 @@ private fun MiniPlot(e: Example) {
 
         fun px(x: Double) = ((x - x0) / (x1 - x0) * size.width).toFloat()
 
-        fun py(y: Double) = (size.height * (1 - (y.coerceIn(lo - span * 0.1, hi + span * 0.1) - lo) / span * 0.9 - 0.05)).toFloat()
+        fun py(y: Double) = (size.height * (1 - (y - lo) / span * 0.9 - 0.05)).toFloat()
         val axis = 0.5.dp.toPx()
         drawLine(c.inkMuted, Offset(0f, py(0.0)), Offset(size.width, py(0.0)), axis)
         if (x0 < 0 && x1 > 0) drawLine(c.inkMuted, Offset(px(0.0), 0f), Offset(px(0.0), size.height), axis)
         val path = Path()
         var pen = false
         pts.forEach { (x, y) ->
-            if (y == null || !y.isFinite()) {
+            // 超出画幅的点（1/x 靠近 0 处）直接断开，不压成一条平线
+            if (y == null || !y.isFinite() || y < lo - span * 0.05 || y > hi + span * 0.05) {
                 pen = false
             } else {
                 if (pen) path.lineTo(px(x), py(y)) else path.moveTo(px(x), py(y))

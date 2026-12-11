@@ -38,7 +38,7 @@ def pretty(s: str, names: tuple[str, ...] = ()) -> str:
         t = t.replace(a, b)
     t = re.sub(r"\bE\b", "e", t)
     t = re.sub(r"e\^\((\w)\)(?!\^)", r"e^\1", t)
-    return re.sub(r"(?<![\^.\d])(\d+)\*(?=[a-zπ(√])", r"\1", t)
+    return re.sub(r"(?<![\^.\d])(\d+)\*(?=[a-zπ(√|])", r"\1", t)
 
 
 def _abs(t: str) -> str:

@@ -328,14 +328,14 @@ private fun Reveal(
     val ms = state.round?.ms ?: 0
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Hairline()
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                "✓ ${r.solver.ifBlank { "SymPy" }} 确定性验算 · 4/4 门控通过" + (if (ms > 0) " · ${ms}ms" else "") + " · BKT %.2f → ".format(before),
-                style = XwType.metricSmall,
-                color = c.verified,
-            )
-            RollingNumber(before, now, XwType.metricSmall, c.verified)
-        }
+        // 页脚是一整段文字，掌握度的数字跟着一起换行，不会被挤掉
+        RollingNumber(
+            before,
+            now,
+            XwType.metricSmall,
+            c.verified,
+            "✓ ${r.solver.ifBlank { "SymPy" }} · 4/4 门控通过" + (if (ms > 0) " · ${ms}ms" else "") + " · BKT %.2f → ".format(before),
+        )
     }
     Spacer(Modifier.height(4.dp))
     PrimaryButton("下一道变式", onNext, enabled = state.busy == null)

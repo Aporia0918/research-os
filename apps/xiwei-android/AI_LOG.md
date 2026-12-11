@@ -73,6 +73,16 @@
 | --- | --- | --- | --- | --- | --- |
 | V14-14 | 卡死兜底、网页限时、缓存、截图比对、大模型回包 | `xiwei/worker.py`（新）、`server.py`、`solve.py`（Pyodide 限时、超时只记 60 秒、原函数代上下限、实根）、`read.py`、`ocr.py`、`api.py`、`problem.py`、`bench/screenshots.py`、`sets/heldout-public-7.jsonl`、`bench/ocr/heldout-7.jsonl`；App `EngineService.kt`（新）、`Engine.kt`、`Reader.kt`、`SessionViewModel.kt`、`AndroidManifest.xml` | 服务端求解放进子进程、卡住就结束重起；手机端引擎挪到独立进程，超时结束进程、下一次自动重起；网页版用 sys.monitoring 限时；超时缓存 60 秒过期；截图两遍比对忽略括号逗号、加结构检查；大模型回包解析和错误原因说人话；新收 88 道公开题（第 7 批），修掉它暴露的 4 个引擎问题 | `tests/` 共 154 条；`test_worker.py`；模拟器 `EngineOnDeviceTest`（卡住 3.1 秒后换进程接着算）、`LlmReplyTest`；8 个集逐题回归；第 7 批 264 张没见过的截图五类统计；零世界 26 条 | 待核验（只在电脑、模拟器和云端测过；第 7 批截图改前改后悄悄读错都是 0，改进在新图上证明不了） |
 
+### 按 UI 设计规范重写界面（2026-12-11）
+
+- 需求单：按团队给的 UI 设计提示词和计划书，把析微安卓端完整写出来：纸面学术风、无卡片框、六个界面和三个边界态，云端打包、模拟器逐屏截图。
+- 核心提示词（团队原话）：「根据这个 UI 设计提示词以及那个计划书，把细微软件完完整整地写出来」。
+- 约束：不和大创模型挂钩；不删用户内容（旧界面文件只从当前版本移走，git 历史里都在）；不合并主分支。
+
+| 需求编号 | 模块 | 位置 | AI 做了什么 | 测试 | 人工核验 |
+| --- | --- | --- | --- | --- | --- |
+| V14-15 | 界面重写 | App `ui/Color.kt` / `Type.kt` / `Theme.kt` / `Components.kt`（设计系统），`ui/Home.kt` / `Check.kt` / `Verify.kt` / `Rule.kt` / `Zero.kt` / `SettingsScreen.kt`（新），`MainActivity.kt`、`SessionViewModel.kt`、`engine/Models.kt`、`Photo.kt`、`ledger/Ledger.kt`；`core/Radar.kt`（轴名）；引擎 `xiwei/ocr.py`（可疑字位置）、`api.py`（求解器版本、反例图、拒跑）、`null.py`（分组列名）；移走 `ui/Parts.kt`、`ui/Screens.kt`（旧玻璃界面） | 纸面配色与衬线/等宽字体、0.5dp 细线代替卡片；工作台极坐标雷达可点选筛队列；截图核对底部弹层（存疑字琥珀虚线、候选条）；步骤 1 前提芯片与干扰项脚注、步骤 2 三段判断与按需提示、揭晓页行内差异与求解器页脚；规则与反例（反例图、修补、回归）；零世界 KDE、回执三态、SHA-256 指纹、矢量徽章；低置信度、引擎拒出、按设计拒跑三个边界态；删除可撤销 | 引擎 `tests/` 共 158 条（电脑上）；ktlint；模拟器 `ScreenshotTest` 逐屏截图 | 待核验（只在模拟器和云端跑过，没上真机） |
+
 ## 真实测试输出
 
 见同目录 `TEST_REPORT.md`，数字都是 CI 和云端机器实际跑出来的，没有手填。

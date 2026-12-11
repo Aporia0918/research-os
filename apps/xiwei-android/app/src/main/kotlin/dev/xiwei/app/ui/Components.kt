@@ -351,10 +351,11 @@ fun RollingNumber(
     to: Double,
     style: TextStyle = XwType.metric,
     color: Color = Xw.colors.ink,
+    prefix: String = "",
 ) {
     val v = remember(from, to) { Animatable(from.toFloat()) }
     LaunchedEffect(from, to) { v.animateTo(to.toFloat(), damped()) }
-    Text("%.2f".format(v.value), style = style, color = color)
+    Text(prefix + "%.2f".format(v.value), style = style, color = color)
 }
 
 /** 页面顶栏：返回、衬线标题、右侧几个文字或图标动作。 */
@@ -545,9 +546,11 @@ fun InlineDiffFormula(
                 for ((text, ids) in line) {
                     if (changed != null && changed in ids) {
                         before.getOrNull(k++)?.takeIf { it != text }?.let { old ->
+                            // 单个正负号划掉以后像 ±，只把它变灰，新值紧跟在后面
+                            val sign = old.trim() in setOf("+", "-", "⁺", "⁻")
                             Text(
                                 old,
-                                style = style.copy(textDecoration = TextDecoration.LineThrough),
+                                style = if (sign) style else style.copy(textDecoration = TextDecoration.LineThrough),
                                 color = Xw.colors.inkMuted,
                                 modifier = Modifier.padding(end = 4.dp, top = 1.dp, bottom = 1.dp),
                             )

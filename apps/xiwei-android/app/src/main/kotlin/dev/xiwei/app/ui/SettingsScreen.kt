@@ -25,10 +25,17 @@ fun SettingsScreen(
         color = Xw.colors.inkSecondary,
     )
     SectionLabel("大模型（可选）")
-    PaperField(key, { key = it }, "API Key", singleLine = true, secret = true)
-    PaperField(base, { base = it }, "接口地址（OpenAI 兼容）", singleLine = true, mono = true)
-    PaperField(model, { model = it }, "模型", singleLine = true, mono = true)
+    Caption("API Key")
+    PaperField(key, { key = it }, "填了才会调用大模型", singleLine = true, secret = true)
+    Caption("接口地址（OpenAI 兼容）")
+    PaperField(base, { base = it }, "https://…/v1", singleLine = true, mono = true)
+    Caption("模型")
+    PaperField(model, { model = it }, "模型名", singleLine = true, mono = true)
     SectionLabel("服务器（可选）")
     PaperField(server, { server = it }, "FastAPI 地址，空着用手机内置引擎", singleLine = true, mono = true)
     PrimaryButton("保存", { onSave(key, base, model, server) })
 }
+
+/** 输入框上方的小字段名：有值时占位字看不见，靠它说明这一栏是什么。 */
+@Composable
+private fun Caption(text: String) = Text(text, style = XwType.small, color = Xw.colors.inkMuted)

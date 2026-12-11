@@ -8,6 +8,7 @@ import android.os.Build
 import android.os.Bundle
 import android.provider.OpenableColumns
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
@@ -18,6 +19,7 @@ import androidx.activity.viewModels
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.slideInVertically
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -75,7 +77,8 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
+        // 三键导航默认给底栏铺一层白，这里换成纸色，深色模式跟系统走
+        enableEdgeToEdge(navigationBarStyle = SystemBarStyle.auto(0xFFFAF9F6.toInt(), 0xFF151618.toInt()))
         if (savedInstanceState == null) receive(intent)
         if (Build.VERSION.SDK_INT >= 33) requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 0)
         setContent { XiweiTheme { App(vm) } }
@@ -124,12 +127,14 @@ private fun App(vm: SessionViewModel) {
         }
     val home0 = { vm.go(Screen.HOME) }
     BackHandler(enabled = s.screen != Screen.HOME, onBack = home0)
+    // 每个页面各自从顶上开始；核对弹层盖在工作台上，和工作台共用一个位置
+    val scroll = remember(if (s.screen == Screen.CHECK) Screen.HOME else s.screen) { ScrollState(0) }
     Box(Modifier.fillMaxSize().background(Xw.colors.background)) {
         Column(
             Modifier
                 .fillMaxSize()
                 .safeDrawingPadding()
-                .verticalScroll(rememberScrollState())
+                .verticalScroll(scroll)
                 .padding(horizontal = 20.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
