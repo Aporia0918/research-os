@@ -25,6 +25,8 @@ import kotlin.coroutines.resumeWithException
 data class Reading(
     val text: String,
     val alts: List<String> = emptyList(),
+    /** 原图的缩略图（宽 480 像素），核对题面时折叠显示，对照用；不存盘。 */
+    val thumb: Bitmap? = null,
 )
 
 /** 截图或照片 → 文字。ML Kit 的中文识别模型打包在 App 里，离线识别，图片不离开手机。纠偏交给引擎。 */
@@ -39,11 +41,14 @@ object Photo {
         return try {
             val main = recognize(recognizer, bitmap)
             val alts = PASSES.map { layout(recognize(recognizer, it(bitmap))) }
-            Reading(layout(main), alts)
+            Reading(layout(main), alts, thumb(bitmap))
         } finally {
             recognizer.close()
         }
     }
+
+    private fun thumb(b: Bitmap): Bitmap =
+        if (b.width <= 480) b else Bitmap.createScaledBitmap(b, 480, (b.height * 480f / b.width).toInt().coerceAtLeast(1), true)
 
     /** 原图之外再读的几遍：小图放大两倍后二值化（深色模式自动反相成白底黑字）；拍的大照片不放大，免得内存不够。 */
     private val PASSES: List<(Bitmap) -> Bitmap> = listOf { Prep.binarize(if (it.width < 1600) Prep.scale(it) else it) }

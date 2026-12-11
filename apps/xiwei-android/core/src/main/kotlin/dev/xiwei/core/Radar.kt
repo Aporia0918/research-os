@@ -15,9 +15,9 @@ object Radar {
 
     enum class Axis(val label: String, val meta: Meta, val kcs: Set<String>, val subject: String) {
         LIMIT("极限方向", Meta.SIGN, setOf("趋近点", "单侧方向"), "高等数学"),
-        DOMAIN("定义域与区间", Meta.BOUNDARY, setOf("取值范围"), "高等数学"),
-        ABS("绝对值与符号", Meta.SIGN, setOf("绝对值与符号"), "高等数学"),
-        INTEGRAL("积分上下限", Meta.BOUNDARY, setOf("积分区间"), "高等数学"),
+        DOMAIN("定义域约束", Meta.BOUNDARY, setOf("取值范围"), "高等数学"),
+        ABS("符号与绝对值", Meta.SIGN, setOf("绝对值与符号"), "高等数学"),
+        INTEGRAL("积分区间", Meta.BOUNDARY, setOf("积分区间"), "高等数学"),
         MATRIX("矩阵可逆", Meta.DEGENERATE, setOf("矩阵秩"), "线性代数"),
         LOOP("循环边界", Meta.BOUNDARY, setOf("循环边界"), "程序设计"),
     }

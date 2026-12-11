@@ -24,7 +24,15 @@ def test_lim_split_over_lines_and_missing_paren():
 
 def test_clean_text_untouched():
     text = "求极限 lim(x→0) sin(x)/x"
-    assert clean(text) == {"ok": True, "text": text, "fixes": []}
+    assert clean(text) == {"ok": True, "text": text, "fixes": [], "doubts": []}
+
+
+def test_meaning_changing_fixes_are_offered_back_to_the_student():
+    """改了式子意思的纠偏（加号、∞、绝对值竖线）要学生点一下：改后和原来认出的写法都给他挑；只是统一写法的不问。"""
+    out = clean("求极限 lim(x→0t) 1x1/x")
+    assert out["text"] == "求极限 lim(x→0+) |x|/x"
+    assert [d["options"] for d in out["doubts"]] == [["0+", "0t"], ["|x|", "1x1"]]
+    assert clean("求极限 lim(x->0) sin(x)/x")["doubts"] == []
 
 
 def test_does_not_break_products():

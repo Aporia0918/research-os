@@ -2,6 +2,7 @@ package dev.xiwei.app.engine
 
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.Transient
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 
@@ -46,6 +47,16 @@ data class Parsed(
     val fixes: List<String> = emptyList(),
     /** 截图读题：几次识别对不上、或认得没把握的地方，要学生对照原图核对。 */
     val check: List<String> = emptyList(),
+    /** 截图读题：草稿里具体哪几个字可疑（at 是在 draft 里的位置），各给几种写法让学生挑。 */
+    val doubts: List<Doubt> = emptyList(),
+)
+
+@Serializable
+data class Doubt(
+    val text: String,
+    val at: Int,
+    val options: List<String>,
+    val why: String,
 )
 
 /** 原方法的一条适用前提；变式上 ok 为 false 的就是不再成立的那一步。 */
@@ -91,6 +102,8 @@ data class Generated(
     val variant: Side? = null,
     val aiDisagrees: Boolean? = null,
     val error: String? = null,
+    /** 从发出请求到拿到这道变式（读缓存时是后台算的那一次）用了多少毫秒，页脚审计行里报。 */
+    @Transient val ms: Long = 0,
 )
 
 @Serializable
@@ -101,6 +114,8 @@ data class Graded(
     val assisted: Boolean = false,
     val truth: Answer? = null,
     val verifier: String = "",
+    /** 引擎里 SymPy 的版本，审计行里照实写。 */
+    val solver: String = "",
     val mastery: Map<String, Double> = emptyMap(),
     val missed: List<String> = emptyList(),
     val errors: List<String> = emptyList(),
@@ -147,6 +162,8 @@ data class Example(
     val why: String? = null,
     val fix: List<String> = emptyList(),
     val still: Boolean? = null,
+    /** 反例在区间上等距取的点（x, f(x)），算不出的点 f(x) 为空，画小折线图用。 */
+    val plot: List<List<Double?>> = emptyList(),
 )
 
 @Serializable
@@ -194,10 +211,14 @@ data class NullAudit(
     val samples: Int = 0,
     val groups: Int = 0,
     val features: Int = 0,
+    /** CSV 里组号列的列名（内置示例为空），流水线摘要里照写。 */
+    val group: String = "",
     val text: String = "",
     val badge: Badge? = null,
     val source: String = "",
     val error: String? = null,
+    /** 按设计拒跑：数据不满足组间置换的前提（比如同一被试有两种标签），error 里是原因。 */
+    val refused: Boolean = false,
 )
 
 /** 一个前提的敏感度：改它以后结论变或原方法失效的比例；wall 进承重墙候选，distractor 是留作干扰项的那一个。 */

@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.room.ColumnInfo
 import androidx.room.Dao
 import androidx.room.Database
+import androidx.room.Delete
 import androidx.room.Entity
 import androidx.room.Index
 import androidx.room.Insert
@@ -95,6 +96,12 @@ interface LedgerDao {
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insert(q: Question): Long
 
+    @Delete
+    suspend fun delete(q: Question)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun restore(q: Question)
+
     @Query("SELECT id FROM Question WHERE hash = :hash")
     suspend fun idOf(hash: String): Long
 
@@ -176,6 +183,11 @@ class Ledger(
     suspend fun dueCount(now: Long) = dao.dueCount(now)
 
     suspend fun latestWith(kc: String) = dao.latestWith(kc)
+
+    /** 从队列里删掉一道题（作答记下的证据不动）；restore 是撤销，原样放回同一个编号。 */
+    suspend fun delete(q: Question) = dao.delete(q)
+
+    suspend fun restore(q: Question) = dao.restore(q)
 
     suspend fun saveRule(
         ruleJson: String,

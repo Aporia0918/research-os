@@ -18,7 +18,7 @@ import csv
 import io
 import math
 import random
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 FOLDS = 5
 NEIGHBORS = 5
@@ -39,6 +39,7 @@ class Data:
     y: list[int]
     g: list[str]
     names: tuple[str, str]  # 两类原来的标签值，0 和 1 各对应哪个
+    group: str = "subject"  # 组号列在表头里叫什么，审计摘要里照写
 
     @property
     def groups(self) -> list[str]:
@@ -64,7 +65,7 @@ def load(text: str) -> Data:
     except (ValueError, IndexError) as e:
         raise Refuse(f"特征列里有非数字或缺格（{e}）") from None
     raw = [r[yi].strip() for r in rows[1:] if r]
-    return make(x, raw, [r[gi].strip() for r in rows[1:] if r])
+    return replace(make(x, raw, [r[gi].strip() for r in rows[1:] if r]), group=head[gi])
 
 
 def make(x: list[list[float]], raw: list, g: list[str]) -> Data:
@@ -247,7 +248,7 @@ def audit(d: Data, split: str = "group", model: str = "knn", worlds: int = 100, 
     return {"ok": True, "verdict": verdict, "real": round(real, 4), "null": [round(v, 4) for v in null],
             "nullMean": round(mean, 4), "nullSd": round(sd, 4), "p": round(p, 4), "worlds": worlds,
             "split": split, "model": model, "select": select, "k": k,
-            "samples": len(d.y), "groups": len(groups), "features": len(d.x[0]),
+            "samples": len(d.y), "groups": len(groups), "features": len(d.x[0]), "group": d.group,
             "classes": list(d.names), "text": explain(verdict, split, select, mean, real, p),
             "badge": badge(verdict, split, model, select, worlds, mean, sd, real, p)}
 

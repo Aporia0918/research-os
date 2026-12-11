@@ -163,8 +163,9 @@ def clean(text: str) -> dict:
     text, head = _head(text)
     if head:
         fixes.append(_HEAD_FIX)
+    doubts: list[dict] = []
     for pattern, repl, why in _FIXES:
-        text, n = pattern.subn(repl, text)
+        text, n = pattern.subn(lambda m, r=repl, w=why: _swap(m, r, w, doubts), text)
         if n and why not in fixes:
             fixes.append(why)
     lines = []
@@ -173,7 +174,21 @@ def clean(text: str) -> dict:
         if fixed and "括号不配对，已补齐" not in fixes:
             fixes.append("括号不配对，已补齐")
         lines.append(line)
-    return {"ok": True, "text": "\n".join(lines).strip(), "fixes": fixes}
+    text = "\n".join(lines).strip()
+    return {"ok": True, "text": text, "fixes": fixes, "doubts": [d for d in doubts if d["text"] in text]}
+
+
+# 这几种改动改的是式子的意思（不只是写法），改完还要学生对着原图点一下：改后的写法和原来认出的写法都列出来让他挑。
+_ASK = {"右极限的加号被认成 t 或「十」", "左极限的减号被认成「一」", "趋近的 ∞ 多半被认成了 8 或 o，已改成 ∞，请核对",
+        "积分上下限的 ∞ 多半被认成了 8 或 o，已改成 ∞，请核对", "下限 0 被认成字母 O", "绝对值竖线被认成 1、l 或 I",
+        "绝对值少了右边那条竖线", "乘方号 ^ 被认成 A"}
+
+
+def _swap(m: re.Match[str], repl, why: str, doubts: list[dict]) -> str:
+    new = repl(m) if callable(repl) else m.expand(repl)
+    if why in _ASK and new.strip() != m.group(0).strip():
+        doubts.append({"text": new.strip(), "options": [new.strip(), m.group(0).strip()], "why": why.removesuffix("，请核对")})
+    return new
 
 
 _HEAD_FIX = "函数名 f(x) 没认全，已按式子里的字母补上"
@@ -287,6 +302,21 @@ def _sign_or_infinity(p) -> list[str]:
 _TOKEN = re.compile(r"\d+(?:\.\d+)?|[A-Za-z]+|∞|[^\s\u4e00-\u9fff]")
 _LIM = re.compile(r"[1lI|]?[il1|]+r?[mn]+")  # lim、im、Iim、limn、irm……都当 lim
 _QUIET = set("()[]{}|,.")  # 只差括号、逗号：读题时会补齐，不算两遍读得不一样
+
+
+def differ_at(a: str, b: str) -> dict | None:
+    """两遍识别逐字比，第一处实质不同（空白、括号、逗号不算）：在 a 里的位置，加上两遍各自读成什么，给学生二选一。"""
+    word = re.compile(r"[\w.∞]")
+    for op, i1, i2, j1, j2 in difflib.SequenceMatcher(a=a, b=b, autojunk=False).get_opcodes():
+        if op == "equal" or not (set(a[i1:i2]) | set(b[j1:j2])) - set(" \n()[]{},") or op == "delete":
+            continue
+        while i1 > 0 and j1 > 0 and word.match(a[i1 - 1]) and a[i1 - 1] == b[j1 - 1]:
+            i1, j1 = i1 - 1, j1 - 1
+        while i2 < len(a) and j2 < len(b) and word.match(a[i2]) and a[i2] == b[j2]:
+            i2, j2 = i2 + 1, j2 + 1
+        if a[i1:i2].strip():
+            return {"text": a[i1:i2], "at": i1, "options": [a[i1:i2], b[j1:j2] or "（空）"], "why": "两遍识别这里读得不一样"}
+    return None
 
 
 def disagree(a: str, b: str) -> str | None:

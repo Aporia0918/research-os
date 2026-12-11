@@ -1,8 +1,10 @@
 package dev.xiwei.app
 
 import android.app.Application
+import android.graphics.Bitmap
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import dev.xiwei.app.engine.Doubt
 import dev.xiwei.app.engine.EngineJson
 import dev.xiwei.app.engine.Example
 import dev.xiwei.app.engine.Generated
@@ -12,6 +14,7 @@ import dev.xiwei.app.engine.Parsed
 import dev.xiwei.app.engine.RuleBody
 import dev.xiwei.app.engine.RuleCheck
 import dev.xiwei.app.engine.RuleTemplate
+import dev.xiwei.app.engine.Sense
 import dev.xiwei.app.engine.Sensitivity
 import dev.xiwei.app.engine.reason
 import dev.xiwei.app.ledger.Attempt
@@ -39,8 +42,11 @@ import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
 import kotlinx.serialization.json.putJsonObject
 
-/** 一道题的四张卡：入口（只核对题面）→ 预测 → 证据（交了才揭示）→ 记录。另有规则与反例页。 */
-enum class Screen { HOME, ENTRY, PREDICT, EVIDENCE, RECORD, RULE, ZERO, SETTINGS }
+/**
+ * 页面：核验工作台 → 新建（INPUT 手输）或分享进来的题面核对（CHECK）→ 步骤 1/2 识别关键前提（PREMISE）
+ * → 步骤 2/2 反事实变式核验（VARIANT，交了才揭示）。另有规则与反例、平行零世界、设置、本地数据。
+ */
+enum class Screen { HOME, INPUT, CHECK, PREMISE, VARIANT, RULE, ZERO, SETTINGS, DATA }
 
 /** 核验：提交前不给对照高亮，先预测。训练：从账本里拿题练，变式和原题并排高亮，可以自己点一处来改。 */
 enum class Mode { VERIFY, TRAIN }
@@ -85,15 +91,24 @@ data class UiState(
     val draft: String = "",
     /** 刚从截图识别出来、还没读题的结果；学生一改题面就清掉，之后按普通文字读。 */
     val shot: Reading? = null,
+    /** 原截图的缩略图：核对题面时折叠着放在上面对照。 */
+    val image: Bitmap? = null,
     val fixes: List<String> = emptyList(),
-    /** 截图读题里可能认错、要学生对照原图核对的地方。 */
+    /** 截图读题里可能认错、要学生对照原图核对的地方：doubts 是落到具体几个字上的，check 是整句的提醒。 */
     val check: List<String> = emptyList(),
+    val doubts: List<Doubt> = emptyList(),
     val parsed: Parsed? = null,
     val questionId: Long = 0,
     val mode: Mode = Mode.VERIFY,
     val notWalls: Set<String> = emptySet(),
-    /** 训练「找承重墙」时亮起的前提：高敏感的承重墙加一个干扰项。还没算出来时是 null，全部亮。 */
+    /** 步骤 1 亮起的前提：高敏感的关键前提加一个干扰项。还没算出来时是 null，全部亮。 */
     val lit: Set<String>? = null,
+    /** 条件依赖图算出的每个前提的敏感度：步骤 1 判学生点的是不是关键前提、干扰项的脚注从这里来。 */
+    val senses: List<Sense> = emptyList(),
+    /** 步骤 1 学生点了哪一处。 */
+    val picked: List<String>? = null,
+    /** 第一道变式还在后台出（两阶段预计算），步骤 1 底部那根细线。 */
+    val precomputing: Boolean = false,
     val round: Generated? = null,
     val asked: Int = 0,
     val exclude: List<String> = emptyList(),
@@ -102,12 +117,16 @@ data class UiState(
     val hintLevel: Int = 0,
     val reference: Boolean = false,
     val graded: Graded? = null,
+    /** 交卷前这个前提的掌握度，揭示时和交卷后的放在一起报。 */
+    val before: Double? = null,
     val after: PremiseState? = null,
     val template: RuleTemplate? = null,
     val rule: RuleForm = RuleForm(),
     val checked: RuleCheck? = null,
     val zero: ZeroForm = ZeroForm(),
     val audit: NullAudit? = null,
+    /** 刚删掉的那道题，撤销时原样放回。 */
+    val removed: Question? = null,
 ) {
     val assisted get() = hintLevel > 0 || reference
 }
@@ -122,6 +141,9 @@ data class Home(
 
     fun evidenceOf(kc: String) = evidence.firstOrNull { it.kc == kc }
 }
+
+/** 还没作答过的前提，掌握度按引擎的初值算（和 xiwei/bkt.py 的 P0 一致）。 */
+const val P0 = 0.3
 
 class SessionViewModel(
     app: Application,
@@ -142,9 +164,16 @@ class SessionViewModel(
 
     fun notify(text: String) = _state.update { it.copy(notice = text) }
 
-    fun importText(text: String) = _state.update { UiState(screen = Screen.ENTRY, draft = text.trim(), template = it.template) }
+    /** 新建核验：空白输入页。 */
+    fun compose() = _state.update { UiState(screen = Screen.INPUT, template = it.template) }
 
-    fun edit(text: String) = _state.update { it.copy(draft = text, parsed = null, shot = null, check = emptyList()) }
+    /** 别的 App 分享过来的文字：直接读题，读完在底部抽屉里核对题面。 */
+    fun importText(text: String) {
+        _state.update { UiState(screen = Screen.CHECK, draft = text.trim(), template = it.template) }
+        work("读题中：拆出表达式和前提") { read() }
+    }
+
+    fun edit(text: String) = _state.update { it.copy(draft = text, parsed = null, shot = null, doubts = emptyList()) }
 
     /** 截图或照片：先在手机上识别文字，再按 OCR 来源读题（引擎纠偏，读不出就把纠偏后的草稿交给学生改）。 */
     fun importPhoto(recognize: suspend () -> Reading) =
@@ -152,10 +181,10 @@ class SessionViewModel(
             val shot = recognize()
             val text = shot.text.trim()
             if (text.isBlank()) {
-                _state.update { UiState(screen = Screen.ENTRY, template = it.template, notice = "图里没认出文字，换一张清楚些的，或直接粘贴题面") }
+                _state.update { UiState(screen = Screen.INPUT, template = it.template, notice = "图里没认出文字，换一张清楚些的，或直接粘贴题面") }
                 return@work
             }
-            _state.update { UiState(screen = Screen.ENTRY, draft = text, shot = shot, template = it.template) }
+            _state.update { UiState(screen = Screen.CHECK, draft = text, shot = shot, image = shot.thumb, template = it.template) }
             read()
         }
 
@@ -173,25 +202,81 @@ class SessionViewModel(
     /** 自己用 error("…") 写的原因照原样给学生看；别的异常换成人话，不露类名。 */
     private fun failed(e: Throwable): String = e.message.takeIf { e is IllegalStateException } ?: "这一步没做成（${reason(e)}），再点一次试试"
 
-    // ———————————————————— ① 入口：只核对题面 ————————————————————
+    // ———————————————————— 题面核对 ————————————————————
 
-    fun parse() = work("读题中：拆出表达式和前提") { read() }
+    /** 手输的题：读完直接进步骤 1；在核对抽屉里改过的题：读完留在抽屉里再看一眼。 */
+    fun parse() =
+        work("读题中：拆出表达式和前提") {
+            if (read() && _state.value.screen == Screen.INPUT) confirm()
+        }
 
-    private suspend fun read() {
+    /** 读题。读不出时（低置信度）不硬出题：错误留在页面上，草稿交给学生改。 */
+    private suspend fun read(): Boolean {
         val s = _state.value
         val parsed = EngineJson.decodeFromJsonElement(Parsed.serializer(), x.reader.parse(s.draft, s.shot))
         val draft = parsed.draft ?: s.draft
         val fixes = if (s.shot != null) parsed.fixes else s.fixes
         val check = if (s.shot != null) parsed.check else s.check
+        val doubts = if (s.shot != null) parsed.doubts else s.doubts.filter { draft.startsWith(it.text, it.at) }
         if (!parsed.ok) {
-            val hint = if (s.shot != null) "。已按截图常见错字改过一遍，请对照原图再改改" else ""
-            val notice = (parsed.error ?: "认不出题目，请改写一下题面") + hint
-            _state.update { it.copy(draft = draft, fixes = fixes, check = check, shot = null, notice = notice) }
-            return
+            _state.update { it.copy(draft = draft, fixes = fixes, check = check, doubts = doubts, shot = null, parsed = parsed) }
+            return false
         }
-        _state.update { it.copy(draft = draft, fixes = fixes, check = check, shot = null, parsed = parsed, questionId = 0) }
-        if (s.mode == Mode.VERIFY) ahead = parsed.problem to viewModelScope.async { generate(null) }
+        _state.update {
+            it.copy(
+                draft = draft,
+                fixes = fixes,
+                check = check,
+                doubts = doubts,
+                shot = null,
+                parsed = parsed,
+                questionId = 0,
+                picked = null,
+            )
+        }
+        prepare(parsed, s.mode)
+        return true
     }
+
+    /** 两阶段的第一阶段：学生在核对题面、找关键前提时，后台排前提敏感度、出第一道变式并过完四道门控。 */
+    private fun prepare(
+        parsed: Parsed,
+        mode: Mode,
+    ) {
+        viewModelScope.launch { rank(parsed) }
+        if (mode != Mode.VERIFY) return
+        val job = viewModelScope.async { generate(null) }
+        ahead = parsed.problem to job
+        _state.update { it.copy(precomputing = true) }
+        viewModelScope.launch {
+            runCatching { job.await() }
+            _state.update { it.copy(precomputing = false) }
+        }
+    }
+
+    /** 学生在候选里挑一种写法：替换草稿里那几个字；换了写法就按普通文字重读一遍。 */
+    fun resolve(
+        d: Doubt,
+        choice: String,
+    ) {
+        val s = _state.value
+        if (!s.draft.startsWith(d.text, d.at)) return
+        val shift = choice.length - d.text.length
+        val rest = s.doubts.filter { it != d }.map { if (it.at > d.at) it.copy(at = it.at + shift) else it }
+        val draft = s.draft.replaceRange(d.at, d.at + d.text.length, choice)
+        _state.update { it.copy(doubts = rest) }
+        if (choice != d.text) {
+            _state.update { it.copy(draft = draft, parsed = null, shot = null) }
+            work("按改过的题面重读") { read() }
+        }
+    }
+
+    /** 题面确认无误：记进账本，进步骤 1。 */
+    fun confirm() =
+        work("存进账本") {
+            remember()
+            _state.update { it.copy(screen = Screen.PREMISE) }
+        }
 
     /**
      * 两阶段：学生在核对题面时，引擎已在后台出第一道变式、过完门控（v14 预计算）。
@@ -215,37 +300,34 @@ class SessionViewModel(
         return id
     }
 
-    /** 先保存：题面进账本，之后在账本里练。 */
+    /** 先存着：题面进队列，之后再核验。 */
     fun save() =
         work("存进账本") {
             remember()
-            _state.update { it.copy(screen = Screen.HOME, notice = "已存进账本，有空时点它来练") }
+            _state.update { it.copy(screen = Screen.HOME, notice = "已放进待核验队列") }
         }
 
-    /** 现在核验：引擎挑一处改，出第一张预测卡。 */
+    /** 步骤 1 → 步骤 2：引擎挑一处改（多半已在后台算好），进反事实变式核验。 */
     fun verify() =
         work("符号引擎在出变式、过四道门控") {
             remember()
             next(first(), stopNotice = null)
         }
 
-    /** 打开账本里的一道题进训练：用存下的读题结果。 */
+    /** 打开队列里的一道题：到期了按核验走（先预测、不给对照），没到期按训练走（自己点一处改，对照高亮）。 */
     fun open(
         q: Question,
         mode: Mode = Mode.TRAIN,
     ) {
         val parsed = EngineJson.decodeFromString(Parsed.serializer(), q.parsedJson)
         _state.update {
-            UiState(screen = Screen.ENTRY, mode = mode, parsed = parsed, questionId = q.id, draft = q.text, template = it.template)
+            UiState(screen = Screen.PREMISE, mode = mode, parsed = parsed, questionId = q.id, draft = q.text, template = it.template)
         }
-        if (mode == Mode.TRAIN) viewModelScope.launch { rank(q.id, parsed) }
+        prepare(parsed, mode)
     }
 
-    /** 条件依赖图的敏感度排序在后台算，算好后只亮承重墙和一个干扰项；算不出就保持全亮。 */
-    private suspend fun rank(
-        id: Long,
-        parsed: Parsed,
-    ) {
+    /** 条件依赖图的敏感度排序在后台算，算好后只亮关键前提和一个干扰项；算不出就保持全亮。 */
+    private suspend fun rank(parsed: Parsed) {
         val args =
             buildJsonObject {
                 put("problem", parsed.problem)
@@ -254,7 +336,7 @@ class SessionViewModel(
         val c = runCatching { EngineJson.decodeFromJsonElement(Sensitivity.serializer(), x.engine.call("cdg", args)) }.getOrNull()
         if (c?.ok != true) return
         val lit = c.premises.filter { it.wall || it.distractor }.map { it.id }.toSet()
-        _state.update { if (it.questionId == id && it.mode == Mode.TRAIN) it.copy(lit = lit) else it }
+        _state.update { if (it.parsed?.problem == parsed.problem) it.copy(lit = lit, senses = c.premises) else it }
     }
 
     /** 复测按前提排期：取含这个前提的最近一道题，按核验走（先预测）。 */
@@ -262,11 +344,15 @@ class SessionViewModel(
         work("取出账本里的题") {
             val q = x.ledger.latestWith(kc) ?: return@work _state.update { it.copy(notice = "账本里没有含「$kc」的题") }
             open(q, Mode.VERIFY)
-            next(generate(null), stopNotice = null)
         }
 
+    /** 步骤 1 点一处前提。核验：记下点了哪处，页面据敏感度给反馈；训练：直接只改这一处出题。 */
+    fun pick(ids: List<String>) {
+        if (_state.value.mode == Mode.TRAIN) tapPremise(ids) else _state.update { it.copy(picked = ids) }
+    }
+
     /** 训练里学生点一处前提：只改这一处。改了答案和方法都不变就不出题，告诉他换一处。 */
-    fun tapPremise(ids: List<String>) =
+    private fun tapPremise(ids: List<String>) =
         work("符号引擎在验算这一处") {
             val g = generate(ids)
             if (g.ok && g.wall == false) {
@@ -280,6 +366,7 @@ class SessionViewModel(
         val s = _state.value
         val p = s.parsed!!
         val mastery = x.ledger.mastery()
+        val t0 = System.currentTimeMillis()
         val raw =
             x.engine.call(
                 "generate",
@@ -293,7 +380,7 @@ class SessionViewModel(
                     slots?.let { ids -> putJsonArray("slots") { ids.forEach { add(it) } } }
                 },
             )
-        return EngineJson.decodeFromJsonElement(Generated.serializer(), raw)
+        return EngineJson.decodeFromJsonElement(Generated.serializer(), raw).copy(ms = System.currentTimeMillis() - t0)
     }
 
     private fun next(
@@ -301,23 +388,25 @@ class SessionViewModel(
         stopNotice: String?,
     ) = _state.update {
         when {
-            !g.ok -> it.copy(notice = g.error)
-            g.variant == null -> it.copy(screen = Screen.HOME, notice = stopNotice ?: g.error ?: "这道题先不出变式，已记进账本")
+            // 引擎拒绝出题（原题算不准、或每处改动都过不了门控）：进步骤 2 的拒绝态，把原因照实给学生
+            g.variant == null && g.error != null -> it.copy(round = g, graded = null, screen = Screen.VARIANT)
+            g.variant == null -> it.copy(screen = Screen.HOME, notice = stopNotice ?: "这道题先不出变式，已记进账本")
             else ->
                 it.copy(
-                    screen = Screen.PREDICT,
+                    screen = Screen.VARIANT,
                     round = g,
                     guess = null,
                     reason = null,
                     hintLevel = 0,
                     reference = false,
                     graded = null,
+                    before = null,
                     after = null,
                 )
         }
     }
 
-    // ———————————————————— ② 预测卡 ————————————————————
+    // ———————————————————— 步骤 2/2 · 反事实变式核验 ————————————————————
 
     fun guess(g: Guess) = _state.update { it.copy(guess = g) }
 
@@ -375,8 +464,8 @@ class SessionViewModel(
         val after = x.ledger.record(attempt, r.mastery)
         _state.update {
             it.copy(
-                screen = Screen.EVIDENCE,
                 graded = r,
+                before = mastery[v.kc] ?: P0,
                 after = after,
                 asked = it.asked + 1,
                 exclude = it.exclude + listOfNotNull(v.key),
@@ -470,8 +559,27 @@ class SessionViewModel(
                     },
                 )
             val a = EngineJson.decodeFromJsonElement(NullAudit.serializer(), raw)
-            _state.update { if (a.ok) it.copy(audit = a) else it.copy(notice = a.error) }
+            _state.update { if (a.ok || a.refused) it.copy(audit = a) else it.copy(notice = a.error) }
         }
+
+    // ———————————————————— 本地数据 ————————————————————
+
+    /** 从队列删一道题，留着它好撤销。 */
+    fun remove(q: Question) {
+        viewModelScope.launch {
+            x.ledger.delete(q)
+            _state.update { it.copy(removed = q) }
+        }
+    }
+
+    fun undoRemove() {
+        viewModelScope.launch {
+            _state.value.removed?.let { x.ledger.restore(it) }
+            _state.update { it.copy(removed = null) }
+        }
+    }
+
+    fun forgetRemoved() = _state.update { it.copy(removed = null) }
 
     fun saveSettings(
         key: String,

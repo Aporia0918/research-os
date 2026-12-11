@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import json
 
+import sympy as sp
+
 from . import bkt, llm
 from . import null as zero
 from . import rule as rules
@@ -11,7 +13,7 @@ from .diagnose import diagnose, label, options
 from .engine import ROUNDS, STOP_BITS, Variant, explain, generate, key, sensitivity
 from .grade import VERIFIER, parse_answer, same
 from .method import DIFFER, REASON, Method, axes, primary, step
-from .ocr import clean, disagree, suspects
+from .ocr import clean, differ_at, disagree, suspects
 from .operators import KC
 from .problem import Problem
 from .read import methods as methods_of
@@ -55,7 +57,8 @@ def api_read(text: str, ocr: bool = False, alts: list | None = None) -> dict:
             check.insert(0, "原图那遍没读出题，这是放大后再认一遍的结果")
         if not best["problem"] or best["problem"][0].kind != "loop":  # 程序题按语法树比，空格、大小写的出入不算
             check += [d for t in tries if t not in same and (d := disagree(best["draft"], t["draft"]))]
-    extra = {"draft": best["draft"], "fixes": best["fixes"], "check": check}
+    doubts = [*best["doubts"], *(d for t in tries if t is not best and (d := differ_at(best["draft"], t["draft"])))]
+    extra = {"draft": best["draft"], "fixes": best["fixes"], "check": check, "doubts": _located(best["draft"], doubts)}
     if not best["problem"]:
         return {"ok": False, "error": best["error"], **extra}
     p, claim = best["problem"]
@@ -69,7 +72,28 @@ def _attempt(raw: str) -> dict:
     except ValueError as e:
         problem, error = None, str(e)
     check = suspects(raw, fixed["fixes"], problem and problem[0])
-    return {"raw": raw, "draft": fixed["text"], "fixes": fixed["fixes"], "problem": problem, "error": error, "check": check}
+    return {"raw": raw, "draft": fixed["text"], "fixes": fixed["fixes"], "problem": problem, "error": error, "check": check,
+            "doubts": fixed["doubts"]}
+
+
+def _located(draft: str, doubts: list[dict]) -> list[dict]:
+    """可疑处落到草稿里的位置（没给位置的按文字找第一处没被占的），同一处只留一条，按位置排好。"""
+    out: list[dict] = []
+    for d in doubts:
+        at = d.get("at")
+        if at is None:
+            at = next((i for i in _finds(draft, d["text"]) if all(i >= o["at"] + len(o["text"]) or i + len(d["text"]) <= o["at"]
+                                                                   for o in out)), -1)
+        if at >= 0 and all(at >= o["at"] + len(o["text"]) or at + len(d["text"]) <= o["at"] for o in out):
+            out.append({**d, "at": at})
+    return sorted(out, key=lambda d: d["at"])
+
+
+def _finds(text: str, part: str):
+    i = text.find(part)
+    while i >= 0:
+        yield i
+        i = text.find(part, i + 1)
 
 
 def key_of(read_result: tuple) -> str:
@@ -178,7 +202,7 @@ def api_grade(original: dict, variant: dict, answer: str = "", mastery: dict | N
                                                          1 / choices if choices else bkt.GUESS)
     predicted = None if predict not in ("change", "same") else (predict == "change") == (ax.result == DIFFER)
     return {"ok": True, **d, "correct": d["verdict"] == "correct", "assisted": assisted, "truth": truth.to_json(),
-            "verifier": VERIFIER, "role": ax.role, "predicted": predicted,
+            "verifier": VERIFIER, "solver": f"SymPy {sp.__version__}", "role": ax.role, "predicted": predicted,
             "reasonRight": None if reason is None or m is None else reason in ax.broken if ax.broken else reason == "none",
             "broken": [step(m, b).text for b in ax.broken] if m else [],
             "mastery": {k: round(v, 4) for k, v in after.items()},
@@ -208,9 +232,28 @@ def api_rule_result(content: str) -> dict:
 def api_rule(rule: dict, previous: list | None = None) -> dict:
     """一版规则：找最短反例、回归之前的反例、查条件是否被收窄成空集（v14 2.3 ②③④）。"""
     try:
-        return rules.check(rule, previous)
+        out = rules.check(rule, previous)
     except ValueError as e:
         return {"ok": False, "error": str(e)}
+    if out["counterexample"]:
+        out["counterexample"]["plot"] = _plot(out["counterexample"])
+    return out
+
+
+def _plot(e: dict, n: int = 64) -> list:
+    """反例的小折线图：区间上等距取点，算不出或趋于无穷的点给 None（图上断开）。"""
+    x = sp.Symbol("x")
+    f = sp.lambdify(x, sp.sympify(e["f"], locals={"x": x}), "math")
+    a, b = e["a"], e["b"]
+    pts = []
+    for i in range(n + 1):
+        t = a + (b - a) * i / n
+        try:
+            v = float(f(t))
+            pts.append([round(t, 4), round(v, 4) if abs(v) < 1e6 else None])
+        except (ZeroDivisionError, ValueError, OverflowError, TypeError):
+            pts.append([round(t, 4), None])
+    return pts
 
 
 def api_null(split: str = "group", model: str = "knn", csv: str | None = None, signal: float = 0.0, worlds: int = 100,
@@ -219,8 +262,8 @@ def api_null(split: str = "group", model: str = "knn", csv: str | None = None, s
     try:
         data = zero.load(csv) if csv else zero.demo(signal)
         return {**zero.audit(data, split, model, worlds, select=select, k=k), "source": "csv" if csv else "demo"}
-    except zero.Refuse as e:
-        return {"ok": False, "error": str(e)}
+    except zero.Refuse as e:  # 按设计拒跑：数据不满足组间置换的前提，说清楚为什么，不给不可信的数
+        return {"ok": False, "refused": True, "error": str(e)}
 
 
 def api_cdg(problem: dict, methods: list | None = None) -> dict:

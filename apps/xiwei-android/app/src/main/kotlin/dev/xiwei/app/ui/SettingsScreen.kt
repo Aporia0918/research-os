@@ -1,0 +1,34 @@
+package dev.xiwei.app.ui
+
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import dev.xiwei.app.Settings
+
+@Composable
+fun SettingsScreen(
+    settings: Settings,
+    onBack: () -> Unit,
+    onSave: (String, String, String, String) -> Unit,
+) {
+    var key by remember { mutableStateOf(settings.llmKey) }
+    var base by remember { mutableStateOf(settings.llmBase) }
+    var model by remember { mutableStateOf(settings.llmModel) }
+    var server by remember { mutableStateOf(settings.serverUrl) }
+    TopBar("设置", onBack)
+    Text(
+        "钥匙只存在这台手机里。不填也能用：规则读题、模板写规则，加手机内置的符号引擎。",
+        style = XwType.small,
+        color = Xw.colors.inkSecondary,
+    )
+    SectionLabel("大模型（可选）")
+    PaperField(key, { key = it }, "API Key", singleLine = true, secret = true)
+    PaperField(base, { base = it }, "接口地址（OpenAI 兼容）", singleLine = true, mono = true)
+    PaperField(model, { model = it }, "模型", singleLine = true, mono = true)
+    SectionLabel("服务器（可选）")
+    PaperField(server, { server = it }, "FastAPI 地址，空着用手机内置引擎", singleLine = true, mono = true)
+    PrimaryButton("保存", { onSave(key, base, model, server) })
+}

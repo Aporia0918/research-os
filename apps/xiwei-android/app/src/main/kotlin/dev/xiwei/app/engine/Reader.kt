@@ -59,7 +59,7 @@ class Reader(
                     put("content", content)
                 },
             )
-        return JsonObject(llm + rules.filterKeys { it == "draft" || it == "fixes" || it == "check" })
+        return JsonObject(llm + rules.filterKeys { it in OCR_KEYS })
     }
 
     /** 学生的话 → 规则草稿。没钥匙或没整理成，页面就让学生在模板里自己选。 */
@@ -117,3 +117,6 @@ fun reason(e: Throwable): String =
         is IOException -> "网络中途断了"
         else -> "出了意外"
     }
+
+/** 截图读题的纠偏结果：大模型读题时也原样带回。 */
+private val OCR_KEYS = setOf("draft", "fixes", "check", "doubts")

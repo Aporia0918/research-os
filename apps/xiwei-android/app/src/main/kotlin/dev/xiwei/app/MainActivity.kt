@@ -3,7 +3,6 @@ package dev.xiwei.app
 import android.Manifest
 import android.content.Context
 import android.content.Intent
-import android.graphics.Bitmap
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -16,51 +15,63 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.MutableTransitionState
+import androidx.compose.animation.slideInVertically
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import dev.xiwei.app.engine.NullAudit
-import dev.xiwei.app.ui.EntryScreen
-import dev.xiwei.app.ui.EvidenceScreen
-import dev.xiwei.app.ui.GlassBackdrop
+import dev.xiwei.app.ui.CheckSheet
+import dev.xiwei.app.ui.DataScreen
+import dev.xiwei.app.ui.Hairline
 import dev.xiwei.app.ui.HomeScreen
-import dev.xiwei.app.ui.LocalGlass
-import dev.xiwei.app.ui.PredictScreen
-import dev.xiwei.app.ui.RecordScreen
+import dev.xiwei.app.ui.InputScreen
+import dev.xiwei.app.ui.PremiseScreen
+import dev.xiwei.app.ui.ProgressThread
 import dev.xiwei.app.ui.RuleScreen
 import dev.xiwei.app.ui.SettingsScreen
+import dev.xiwei.app.ui.SheetHandle
+import dev.xiwei.app.ui.TextAction
+import dev.xiwei.app.ui.VariantScreen
 import dev.xiwei.app.ui.XiweiTheme
+import dev.xiwei.app.ui.Xw
+import dev.xiwei.app.ui.XwType
 import dev.xiwei.app.ui.ZeroScreen
-import dev.xiwei.app.ui.badgeBitmap
-import dev.xiwei.app.ui.glass
+import dev.xiwei.app.ui.damped
 import java.io.File
 
 class MainActivity : ComponentActivity() {
-    private val vm: SessionViewModel by viewModels()
+    val vm: SessionViewModel by viewModels()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -75,7 +86,7 @@ class MainActivity : ComponentActivity() {
         receive(intent)
     }
 
-    /** 别的 App 分享过来的文字直接进入口卡；分享来的截图先在手机上识别文字。 */
+    /** 别的 App 分享过来的文字直接读题、在抽屉里核对；分享来的截图先在手机上识别文字。 */
     private fun receive(intent: Intent?) {
         if (intent?.action != Intent.ACTION_SEND) return
         val image =
@@ -97,11 +108,11 @@ private fun App(vm: SessionViewModel) {
     val s by vm.state.collectAsStateWithLifecycle()
     val home by vm.home.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    val clipboard = LocalClipboardManager.current
     val pickCsv =
         rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
             uri?.let { readCsv(context, it)?.let { (name, text) -> vm.loadCsv(name, text) } ?: vm.notify("这个文件读不了（超过 2 MB 或不是文本）") }
         }
-    val share: (NullAudit) -> Unit = { shareBadge(context, it) }
     val album =
         rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
             uri?.let { vm.importPhoto { Photo.read(context, it) } }
@@ -111,42 +122,138 @@ private fun App(vm: SessionViewModel) {
         rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { taken ->
             if (taken) vm.importPhoto { Photo.read(context, shot) }
         }
-    BackHandler(enabled = s.screen != Screen.HOME) { vm.go(Screen.HOME) }
-    Box(Modifier.fillMaxSize()) {
-        GlassBackdrop()
+    val home0 = { vm.go(Screen.HOME) }
+    BackHandler(enabled = s.screen != Screen.HOME, onBack = home0)
+    Box(Modifier.fillMaxSize().background(Xw.colors.background)) {
         Column(
             Modifier
                 .fillMaxSize()
                 .safeDrawingPadding()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp, vertical = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
+                .padding(horizontal = 20.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             when (s.screen) {
-                Screen.HOME ->
-                    HomeScreen(home, { vm.importText("") }, vm::openRules, vm::review, { vm.open(it) }, { vm.go(Screen.ZERO) }) {
+                Screen.HOME, Screen.CHECK ->
+                    HomeScreen(home, vm::compose, vm::open, vm::openRules, { vm.go(Screen.ZERO) }, { vm.go(Screen.DATA) }) {
                         vm.go(Screen.SETTINGS)
                     }
-                Screen.ENTRY ->
-                    EntryScreen(
+                Screen.INPUT ->
+                    InputScreen(
                         s,
+                        home0,
                         vm::edit,
                         vm::parse,
-                        vm::verify,
-                        vm::save,
-                        vm::tapPremise,
                         { album.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
                     ) { camera.launch(shot) }
-                Screen.PREDICT -> PredictScreen(s, vm::guess, vm::reason, vm::hint, vm::showReference, vm::submit, vm::skip)
-                Screen.EVIDENCE -> EvidenceScreen(s) { vm.go(Screen.RECORD) }
-                Screen.RECORD -> RecordScreen(s, home, vm::nextVariant, vm::openRules) { vm.go(Screen.HOME) }
-                Screen.RULE -> RuleScreen(s, home, vm::editRule, vm::organize, vm::checkRule)
-                Screen.ZERO -> ZeroScreen(s, vm::editZero, { pickCsv.launch(arrayOf("text/*", "application/csv")) }, vm::runZero, share)
-                Screen.SETTINGS -> SettingsScreen(vm.settings, vm::saveSettings)
+                Screen.PREMISE -> PremiseScreen(s, home0, vm::pick, vm::verify, home0)
+                Screen.VARIANT ->
+                    VariantScreen(
+                        s,
+                        home,
+                        home0,
+                        vm::guess,
+                        vm::reason,
+                        vm::hint,
+                        vm::showReference,
+                        vm::submit,
+                        vm::skip,
+                        vm::nextVariant,
+                        vm::openRules,
+                        home0,
+                    )
+                Screen.RULE -> RuleScreen(s, home, home0, vm::editRule, vm::organize, vm::checkRule)
+                Screen.ZERO ->
+                    ZeroScreen(
+                        s,
+                        home0,
+                        vm::editZero,
+                        { pickCsv.launch(arrayOf("text/*", "application/csv")) },
+                        vm::runZero,
+                        { shareSvg(context, it) },
+                    ) {
+                        clipboard.setText(AnnotatedString(it))
+                        vm.notify("报告摘要已复制")
+                    }
+                Screen.SETTINGS -> SettingsScreen(vm.settings, home0, vm::saveSettings)
+                Screen.DATA -> DataScreen(home, s.removed, home0, vm::remove, vm::undoRemove, vm::forgetRemoved)
+            }
+            Spacer(Modifier.height(72.dp))
+        }
+        if (s.screen == Screen.CHECK) {
+            PaperSheet(home0) {
+                CheckSheet(s, vm::edit, vm::resolve, vm::parse, vm::confirm, vm::save)
             }
         }
-        s.notice?.let { Notice(it, vm::dismissNotice, Modifier.align(Alignment.BottomCenter)) }
-        s.busy?.let { Busy(it) }
+        // 引擎在算时挡住下面的按钮，免得算到一半又点一次
+        if (s.busy != null) Box(Modifier.fillMaxSize().pointerInput(Unit) {})
+        Column(Modifier.align(Alignment.BottomCenter)) {
+            when {
+                s.busy != null -> Busy(s.busy!!)
+                s.notice != null -> Bar(s.notice!!, "知道了", vm::dismissNotice)
+                s.removed != null && s.screen == Screen.DATA -> Bar("已删除一道题", "撤销", vm::undoRemove)
+            }
+        }
+    }
+}
+
+/** 纸张底部抽屉：PaperElevated 底，上沿 16dp 圆角，阻尼滑入；点上面的蒙层收起。 */
+@Composable
+private fun BoxScope.PaperSheet(
+    onDismiss: () -> Unit,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val quiet = remember { MutableInteractionSource() }
+    val shown = remember { MutableTransitionState(false).apply { targetState = true } }
+    Box(Modifier.fillMaxSize().background(Xw.colors.ink.copy(alpha = 0.16f)).clickable(quiet, null, onClick = onDismiss))
+    AnimatedVisibility(shown, Modifier.align(Alignment.BottomCenter), enter = slideInVertically(damped()) { it }) {
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .fillMaxHeight(0.86f)
+                .background(Xw.colors.elevated, RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp))
+                .clickable(quiet, null) {}
+                .safeDrawingPadding()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 20.dp, vertical = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            SheetHandle()
+            content()
+        }
+    }
+}
+
+/** 底部提示条：浮在纸面上的一条，上沿一根发丝线，不加投影。 */
+@Composable
+private fun Bar(
+    text: String,
+    action: String,
+    onAction: () -> Unit,
+) {
+    Column(Modifier.fillMaxWidth().background(Xw.colors.elevated)) {
+        Hairline()
+        Row(
+            Modifier.navigationBarsPadding().padding(start = 20.dp, end = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(text, style = XwType.small, color = Xw.colors.ink, modifier = Modifier.weight(1f).padding(vertical = 14.dp))
+            TextAction(action, onAction, color = Xw.colors.ink, style = XwType.small)
+        }
+    }
+}
+
+/** 引擎在算：底部一根进度细线加一句它在做什么（SymPy 首次导入要几秒）。 */
+@Composable
+private fun Busy(label: String) {
+    Column(Modifier.fillMaxWidth().background(Xw.colors.elevated)) {
+        ProgressThread(true)
+        Text(
+            label,
+            style = XwType.small,
+            color = Xw.colors.inkSecondary,
+            modifier = Modifier.navigationBarsPadding().padding(horizontal = 20.dp, vertical = 14.dp),
+        )
     }
 }
 
@@ -169,60 +276,18 @@ private fun photoUri(context: Context): Uri {
     return FileProvider.getUriForFile(context, "${context.packageName}.files", file)
 }
 
-/** 徽章画成 PNG，经 FileProvider 交给系统分享（贴进报告、发给同学）。 */
-private fun shareBadge(
+/** 矢量徽章存成 SVG，经 FileProvider 交给系统分享（贴进报告、论文附录）。 */
+private fun shareSvg(
     context: Context,
-    audit: NullAudit,
+    svg: String,
 ) {
-    val file = File(context.cacheDir, "badges").apply { mkdirs() }.resolve("零世界审计徽章.png")
-    file.outputStream().use { badgeBitmap(audit).compress(Bitmap.CompressFormat.PNG, 100, it) }
+    val file = File(context.cacheDir, "badges").apply { mkdirs() }.resolve("零世界审计徽章.svg")
+    file.writeText(svg)
     val uri = FileProvider.getUriForFile(context, "${context.packageName}.files", file)
     val send =
         Intent(Intent.ACTION_SEND)
-            .setType("image/png")
+            .setType("image/svg+xml")
             .putExtra(Intent.EXTRA_STREAM, uri)
             .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-    context.startActivity(Intent.createChooser(send, "分享审计徽章"))
-}
-
-@Composable
-private fun Notice(
-    text: String,
-    onDismiss: () -> Unit,
-    modifier: Modifier,
-) {
-    Row(
-        modifier
-            .safeDrawingPadding()
-            .padding(16.dp)
-            .fillMaxWidth()
-            .glass(LocalGlass.current, RoundedCornerShape(24.dp), elevation = 16.dp)
-            .padding(start = 18.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(text, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f).padding(vertical = 14.dp))
-        TextButton(onClick = onDismiss) { Text("知道了") }
-    }
-}
-
-/** 引擎在算时盖一层磨砂，告诉学生它在干什么（SymPy 首次导入要几秒）。 */
-@Composable
-private fun Busy(label: String) {
-    Box(
-        Modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background.copy(alpha = 0.55f))
-            // 挡住下面的按钮，免得算到一半又点一次
-            .pointerInput(Unit) {},
-        contentAlignment = Alignment.Center,
-    ) {
-        Column(
-            Modifier.padding(40.dp).glass(LocalGlass.current, RoundedCornerShape(28.dp), elevation = 20.dp).padding(28.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
-            CircularProgressIndicator(color = MaterialTheme.colorScheme.onSurface, strokeWidth = 3.dp, modifier = Modifier.size(36.dp))
-            Text(label, style = MaterialTheme.typography.bodyLarge)
-        }
-    }
+    context.startActivity(Intent.createChooser(send, "导出矢量徽章"))
 }

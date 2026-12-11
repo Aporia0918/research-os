@@ -488,3 +488,22 @@ def test_memo_forgets_a_timeout_after_a_while(monkeypatch):
 def test_new_public_problems_found_by_fresh_test(text, want):
     p, _ = read(text)
     assert solve(p).text() == want
+
+
+def test_doubts_point_into_the_draft():
+    """截图读题的可疑处都落在草稿里的确切位置：两遍读得不一样的地方给出两种读法。"""
+    r = api_read("求极限 lim(x→1) (x^2-1)/(x-1)", ocr=True, alts=["求极限 lim(x→7) (x^2-1)/(x-1)"])
+    (d,) = r["doubts"]
+    assert r["draft"][d["at"]:d["at"] + len(d["text"])] == d["text"] == "1" and d["options"] == ["1", "7"]
+    assert api_read("求极限 lim(x→0) sin(x)/x", ocr=True)["doubts"] == []
+
+
+def test_counterexample_comes_with_points_to_draw():
+    r = call("rule", json.dumps({"rule": {"if": ["odd"], "then": "zero"}}))
+    pts = json.loads(r)["counterexample"]["plot"]
+    assert len(pts) == 65 and all(len(p) == 2 for p in pts)
+
+
+def test_audit_refusal_is_marked_as_by_design():
+    r = json.loads(call("null", json.dumps({"csv": "label,x\n1,2\n0,3\n1,3"})))
+    assert r["ok"] is False and r["refused"] is True

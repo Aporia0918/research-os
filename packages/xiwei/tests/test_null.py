@@ -59,10 +59,11 @@ def test_mixed_labels_inside_a_group_are_refused():
 
 def test_csv_round_trip_through_the_api():
     d = demo(0.0, 0)
-    rows = [["f" + str(j) for j in range(len(d.x[0]))] + ["label", "subject"]]
+    rows = [["f" + str(j) for j in range(len(d.x[0]))] + ["label", "Subject_ID"]]
     rows += [[*x, y, g] for x, y, g in zip(d.x, d.y, d.g, strict=True)]
     r = json.loads(call("null", json.dumps({"csv": _csv(rows), "split": "sample", "worlds": 20})))
     assert r["ok"] and r["verdict"] == "leak" and r["source"] == "csv" and r["badge"]["lines"]
+    assert r["group"] == "Subject_ID"
 
 
 def test_api_reports_refusals_in_words():
