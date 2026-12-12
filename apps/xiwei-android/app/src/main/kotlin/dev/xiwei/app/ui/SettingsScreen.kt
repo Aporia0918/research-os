@@ -4,7 +4,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import dev.xiwei.app.Settings
 
@@ -14,10 +14,10 @@ fun SettingsScreen(
     onBack: () -> Unit,
     onSave: (String, String, String, String) -> Unit,
 ) {
-    var key by remember { mutableStateOf(settings.llmKey) }
-    var base by remember { mutableStateOf(settings.llmBase) }
-    var model by remember { mutableStateOf(settings.llmModel) }
-    var server by remember { mutableStateOf(settings.serverUrl) }
+    var key by rememberSaveable { mutableStateOf(settings.llmKey) }
+    var base by rememberSaveable { mutableStateOf(settings.llmBase) }
+    var model by rememberSaveable { mutableStateOf(settings.llmModel) }
+    var server by rememberSaveable { mutableStateOf(settings.serverUrl) }
     TopBar("设置", onBack)
     Text(
         "钥匙只存在这台手机里。不填也能用：规则读题、模板写规则，加手机内置的符号引擎。",

@@ -38,6 +38,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -128,65 +129,74 @@ private fun App(vm: SessionViewModel) {
         rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { taken ->
             if (taken) vm.importPhoto { Photo.read(context, shot) }
         }
-    val home0 = { vm.go(Screen.HOME) }
-    BackHandler(enabled = s.screen != Screen.HOME, onBack = home0)
+    val home0 = vm::back
+    // 引擎在算时返回键先吞掉：免得退回工作台以后，算完的结果又把页面拽回去
+    BackHandler(enabled = s.screen != Screen.HOME || s.busy != null) { if (s.busy == null) vm.back() }
     // 每个页面各自从顶上开始；核对弹层盖在工作台上，和工作台共用一个位置
     val scroll = remember(if (s.screen == Screen.CHECK) Screen.HOME else s.screen) { ScrollState(0) }
     Box(Modifier.fillMaxSize().background(Xw.colors.background)) {
+        // 横屏和平板上正文不铺满：一栏最宽 600dp 居中，零世界放宽到两栏
         Column(
             Modifier
                 .fillMaxSize()
                 .safeDrawingPadding()
-                .verticalScroll(scroll)
-                .padding(horizontal = 20.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
+                .verticalScroll(scroll),
+            horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            when (s.screen) {
-                Screen.HOME, Screen.CHECK ->
-                    HomeScreen(home, vm::compose, vm::open, vm::openRules, { vm.go(Screen.ZERO) }, { vm.go(Screen.DATA) }) {
-                        vm.go(Screen.SETTINGS)
-                    }
-                Screen.INPUT ->
-                    InputScreen(
-                        s,
-                        home0,
-                        vm::edit,
-                        vm::parse,
-                        { album.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
-                    ) { camera.launch(shot) }
-                Screen.PREMISE -> PremiseScreen(s, home0, vm::pick, vm::verify, home0)
-                Screen.VARIANT ->
-                    VariantScreen(
-                        s,
-                        home,
-                        home0,
-                        vm::guess,
-                        vm::reason,
-                        vm::hint,
-                        vm::showReference,
-                        vm::submit,
-                        vm::skip,
-                        vm::nextVariant,
-                        vm::openRules,
-                        home0,
-                    )
-                Screen.RULE -> RuleScreen(s, home, home0, vm::editRule, vm::organize, vm::checkRule)
-                Screen.ZERO ->
-                    ZeroScreen(
-                        s,
-                        home0,
-                        vm::editZero,
-                        { pickCsv.launch(arrayOf("text/*", "application/csv")) },
-                        vm::runZero,
-                        { shareSvg(context, it) },
-                    ) {
-                        clipboard.setText(AnnotatedString(it))
-                        vm.notify("报告摘要已复制")
-                    }
-                Screen.SETTINGS -> SettingsScreen(vm.settings, home0, vm::saveSettings)
-                Screen.DATA -> DataScreen(home, s.removed, home0, vm::remove, vm::undoRemove, vm::forgetRemoved)
+            Column(
+                Modifier
+                    .widthIn(max = if (s.screen == Screen.ZERO) 1000.dp else 600.dp)
+                    .fillMaxWidth()
+                    .padding(horizontal = 20.dp, vertical = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp),
+            ) {
+                when (s.screen) {
+                    Screen.HOME, Screen.CHECK ->
+                        HomeScreen(home, vm::compose, vm::open, vm::openRules, { vm.go(Screen.ZERO) }, { vm.go(Screen.DATA) }) {
+                            vm.go(Screen.SETTINGS)
+                        }
+                    Screen.INPUT ->
+                        InputScreen(
+                            s,
+                            home0,
+                            vm::edit,
+                            vm::parse,
+                            { album.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
+                        ) { camera.launch(shot) }
+                    Screen.PREMISE -> PremiseScreen(s, home0, vm::pick, vm::verify, home0)
+                    Screen.VARIANT ->
+                        VariantScreen(
+                            s,
+                            home,
+                            home0,
+                            vm::guess,
+                            vm::reason,
+                            vm::hint,
+                            vm::showReference,
+                            vm::submit,
+                            vm::skip,
+                            vm::nextVariant,
+                            vm::openRules,
+                            home0,
+                        )
+                    Screen.RULE -> RuleScreen(s, home, home0, vm::editRule, vm::organize, vm::checkRule)
+                    Screen.ZERO ->
+                        ZeroScreen(
+                            s,
+                            home0,
+                            vm::editZero,
+                            { pickCsv.launch(arrayOf("text/*", "application/csv")) },
+                            vm::runZero,
+                            { shareSvg(context, it) },
+                        ) {
+                            clipboard.setText(AnnotatedString(it))
+                            vm.notify("报告摘要已复制")
+                        }
+                    Screen.SETTINGS -> SettingsScreen(vm.settings, home0, vm::saveSettings)
+                    Screen.DATA -> DataScreen(home, s.removed, home0, vm::remove, vm::undoRemove, vm::forgetRemoved)
+                }
+                Spacer(Modifier.height(72.dp))
             }
-            Spacer(Modifier.height(72.dp))
         }
         if (s.screen == Screen.CHECK) {
             PaperSheet(home0) {
@@ -217,6 +227,7 @@ private fun BoxScope.PaperSheet(
     AnimatedVisibility(shown, Modifier.align(Alignment.BottomCenter), enter = slideInVertically(damped()) { it }) {
         Column(
             Modifier
+                .widthIn(max = 640.dp)
                 .fillMaxWidth()
                 .fillMaxHeight(0.86f)
                 .background(Xw.colors.elevated, RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp))

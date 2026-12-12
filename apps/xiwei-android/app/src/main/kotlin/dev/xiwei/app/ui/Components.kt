@@ -32,6 +32,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
@@ -120,7 +121,10 @@ fun HairlineListRow(
                 Text(title, style = titleStyle, color = Xw.colors.ink, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 meta?.let { Text(it, style = XwType.small, color = Xw.colors.inkMuted, maxLines = 1, overflow = TextOverflow.Ellipsis) }
             }
-            trailing?.let { Text(it, style = XwType.small, color = trailingColor, textAlign = TextAlign.End) }
+            // 右侧状态封顶宽度：字号放大时也给左边的题面留出地方
+            trailing?.let {
+                Text(it, style = XwType.small, color = trailingColor, textAlign = TextAlign.End, modifier = Modifier.widthIn(max = 132.dp))
+            }
             end()
         }
         if (divider) Hairline()
@@ -570,22 +574,5 @@ fun InlineDiffFormula(
                 }
             }
         }
-    }
-}
-
-/** 求解器审计脚注：一条发丝线下，一行等宽小字（✓ 用松绿）。 */
-@Composable
-fun SolverAuditFooter(
-    parts: List<String>,
-    passed: Boolean = true,
-    modifier: Modifier = Modifier,
-) {
-    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Hairline()
-        Text(
-            (if (passed) "✓ " else "") + parts.joinToString(" · "),
-            style = XwType.metricSmall,
-            color = if (passed) Xw.colors.verified else Xw.colors.inkMuted,
-        )
     }
 }

@@ -25,6 +25,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -91,8 +92,8 @@ fun CheckSheet(
     onConfirm: () -> Unit,
     onLater: () -> Unit,
 ) {
-    var image by remember { mutableStateOf(false) }
-    var editing by remember { mutableStateOf(false) }
+    var image by rememberSaveable { mutableStateOf(false) }
+    var editing by rememberSaveable { mutableStateOf(false) }
     var active by remember(state.doubts) { mutableStateOf<Doubt?>(null) }
     val p = state.parsed
     val idle = state.busy == null
@@ -102,7 +103,11 @@ fun CheckSheet(
         Accordion("原截图", image, { image = !image }, meta = "${bmp.width}×${bmp.height}") { Thumb(bmp) }
     }
     if (editing || (p != null && !p.ok)) {
-        PaperField(state.draft, onEdit, "题面", mono = true, minHeight = 96.dp)
+        // 读不出时直接改；一改题面读题结果就清空，这时也要留在输入框里，不能跳回只读的题面
+        PaperField(state.draft, {
+            editing = true
+            onEdit(it)
+        }, "题面", mono = true, minHeight = 96.dp)
     } else {
         DoubtText(state.draft, state.doubts, active) { active = it.takeIf { d -> d != active } }
     }

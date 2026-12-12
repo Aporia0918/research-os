@@ -12,7 +12,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -55,7 +55,7 @@ fun PremiseScreen(
 ) {
     val p = state.parsed ?: return
     val train = state.mode == Mode.TRAIN
-    var analysis by remember { mutableStateOf(false) }
+    var analysis by rememberSaveable { mutableStateOf(false) }
     TopBar(onBack = onBack)
     StepTitle("步骤 1/2", "识别关键前提")
     Accordion(
@@ -196,9 +196,9 @@ private fun Answer(
     onSubmit: (String, Int) -> Unit,
     onSkip: () -> Unit,
 ) {
-    var claim by remember(v.key) { mutableStateOf<Claim?>(null) }
-    var typed by remember(v.key) { mutableStateOf("") }
-    var picked by remember(v.key) { mutableStateOf<String?>(null) }
+    var claim by rememberSaveable(v.key) { mutableStateOf<Claim?>(null) }
+    var typed by rememberSaveable(v.key) { mutableStateOf("") }
+    var picked by rememberSaveable(v.key) { mutableStateOf<String?>(null) }
     val m = v.method
     val shown = state.mode == Mode.TRAIN || state.reference
 
@@ -286,7 +286,7 @@ private fun Reveal(
     onHome: () -> Unit,
 ) {
     val c = Xw.colors
-    var full by remember { mutableStateOf(false) }
+    var full by rememberSaveable { mutableStateOf(false) }
     val after = state.after
     val (headline, tone) =
         when {

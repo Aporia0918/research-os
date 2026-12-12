@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -110,7 +109,7 @@ fun ZeroScreen(
 ) {
     TopBar("平行零世界 · 抗泄漏统计审计", onBack)
     BoxWithConstraints {
-        if (maxWidth >= 840.dp) {
+        if (maxWidth >= 720.dp) {
             Row(horizontalArrangement = Arrangement.spacedBy(40.dp)) {
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(16.dp)) { Config(state, onEdit, onPickCsv, onRun) }
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -155,13 +154,14 @@ private fun ColumnScope.Config(
     }
 }
 
-/** 等宽的键值块：键灰、值墨，键列对齐。 */
+/** 等宽的键值块：键灰、值墨。键按字数补空格对齐，不写死列宽，放大字号也不会把键挤成两行。 */
 @Composable
 private fun Spec(rows: List<Pair<String, String>>) {
+    val w = rows.maxOf { it.first.length } + 2
     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
         rows.forEach { (k, v) ->
             Row {
-                Text(k, style = XwType.metric, color = Xw.colors.inkMuted, modifier = Modifier.width(76.dp))
+                Text(k.padEnd(w), style = XwType.metric, color = Xw.colors.inkMuted, maxLines = 1)
                 Text(v, style = XwType.metric, color = Xw.colors.ink, modifier = Modifier.weight(1f))
             }
         }
@@ -179,6 +179,7 @@ private fun ColumnScope.Result(
     val a = state.audit ?: return
     val f = state.zero
     val c = Xw.colors
+    val sha = remember(f.data, f.csv, f.signal) { fingerprint(f).take(12) } // CSV 可能有 2 MB，别每帧都算
     val tone =
         when {
             a.refused -> c.pending
@@ -203,7 +204,7 @@ private fun ColumnScope.Result(
                 "null" to "%.2f ± %.2f（B = ${a.worlds}）".format(a.nullMean, a.nullSd),
                 "p" to "%.3f".format(a.p),
                 "data" to "${a.samples} 样本 · ${a.groups} 组 · ${a.features} 特征",
-                "sha256" to fingerprint(f).take(12),
+                "sha256" to sha,
             ),
         )
         when {

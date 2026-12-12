@@ -1,11 +1,15 @@
 package dev.xiwei.app
 
 import android.Manifest
+import android.content.pm.ActivityInfo
+import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.os.Build
+import android.os.ParcelFileDescriptor
 import android.util.Base64
 import android.util.Log
 import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasSetTextAction
@@ -14,12 +18,15 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.percentOffset
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeUp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import dev.xiwei.app.engine.Sense
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.BeforeClass
 import org.junit.Rule
 import org.junit.Test
@@ -80,7 +87,7 @@ class ScreenshotTest {
         shot(name)
     }
 
-    private fun tap(text: String) = rule.onNode(hasText(text)).performClick()
+    private fun tap(text: String) = rule.onNode(hasText(text)).performScrollTo().performClick()
 
     @Test
     fun everyScreen() {
@@ -196,5 +203,113 @@ class ScreenshotTest {
         shot("18-input")
         act { go(Screen.SETTINGS) }
         shot("19-settings")
+    }
+
+    /** 以 shell 身份改系统设置（深色、字号），等命令跑完再往下走。 */
+    private fun sh(cmd: String) {
+        val fd = InstrumentationRegistry.getInstrumentation().uiAutomation.executeShellCommand(cmd)
+        ParcelFileDescriptor.AutoCloseInputStream(fd).use { it.readBytes() }
+    }
+
+    /** 系统设置一变 Activity 就重建：等新的那一屏画出来。 */
+    private fun settle() {
+        Thread.sleep(2_500)
+        rule.waitUntil(LIMIT) { runCatching { rule.onRoot().fetchSemanticsNode() }.isSuccess }
+        rule.waitForIdle()
+    }
+
+    private fun rotate(orientation: Int) {
+        rule.runOnUiThread { rule.activity.requestedOrientation = orientation }
+        settle()
+    }
+
+    /**
+     * 边界：空输入、长题面、横屏（作答到一半转屏、两栏零世界）、返回键、深色、系统字号 1.3 倍。
+     * 系统设置在 finally 里改回去，免得影响后面的测试。
+     */
+    @Test
+    fun edges() {
+        try {
+            // 空输入：读题按钮是灰的
+            act { compose() }
+            rule.onNode(hasText("读题")).assertIsNotEnabled()
+
+            // 长题面：题面、AI 的解答一起贴进来，换行排版不溢出
+            act {
+                edit(
+                    "求极限 lim(x→0+) 2|x|/x。\nAI 的解答：当 x 从右侧趋近 0 时 |x| = x，所以 2|x|/x = 2，极限等于 2。" +
+                        "这一步用到了 x > 0 才能去掉绝对值，如果换成从左侧趋近，结论会不会变？请逐步核验每一处前提。",
+                )
+            }
+            shot("20-long-input")
+            act { parse() }
+            until { it.parsed != null }
+            shot("21-long-parsed")
+
+            // 横屏：作答到一半转屏，选的判断和写的答案都还在
+            act { importText("求极限 lim(x→0+) 2|x|/x") }
+            until { it.parsed?.ok == true }
+            act { confirm() }
+            until { it.screen == Screen.PREMISE }
+            act { verify() }
+            until { it.screen == Screen.VARIANT && it.round?.variant != null }
+            tap("结论改变")
+            val answer = s.round!!.variant!!.answer.text
+            rule.onNode(hasSetTextAction()).performTextInput(answer)
+            rotate(ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE)
+            assertTrue("转屏后答案还在", rule.onAllNodes(hasSetTextAction() and hasText(answer)).fetchSemanticsNodes().isNotEmpty())
+            shot("22-landscape-variant")
+            tap("提交核验")
+            until { it.graded != null }
+
+            // 返回键：从揭示页进规则页，返回回到揭示页；再返回回工作台
+            act { openRules() }
+            until { it.screen == Screen.RULE }
+            rule.runOnUiThread { rule.activity.onBackPressedDispatcher.onBackPressed() }
+            rule.waitForIdle()
+            assertEquals(Screen.VARIANT, s.screen)
+            shot("23-landscape-back-to-reveal")
+            rule.runOnUiThread { rule.activity.onBackPressedDispatcher.onBackPressed() }
+            rule.waitForIdle()
+            assertEquals(Screen.HOME, s.screen)
+            shot("24-landscape-home")
+
+            // 横屏的零世界：配置和结果分两栏
+            act { go(Screen.ZERO) }
+            act { editZero(ZeroForm(split = "sample")) }
+            act { runZero() }
+            until { it.audit != null }
+            shot("25-landscape-zero")
+            rotate(ActivityInfo.SCREEN_ORIENTATION_PORTRAIT)
+
+            // 深色：跟随系统
+            sh("cmd uimode night yes")
+            settle()
+            val night = rule.activity.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK
+            assertEquals(Configuration.UI_MODE_NIGHT_YES, night)
+            act { go(Screen.HOME) }
+            shot("26-dark-home")
+            act { go(Screen.VARIANT) }
+            shot("27-dark-reveal")
+            act { go(Screen.ZERO) }
+            shot("28-dark-zero")
+            sh("cmd uimode night no")
+            settle()
+
+            // 系统字号放大到 1.3 倍
+            sh("settings put system font_scale 1.3")
+            settle()
+            act { go(Screen.HOME) }
+            shot("29-font-home")
+            act { go(Screen.VARIANT) }
+            shot("30-font-reveal")
+            scrolled("30-font-reveal-2")
+            act { go(Screen.ZERO) }
+            scrolled("31-font-zero")
+        } finally {
+            sh("cmd uimode night no")
+            sh("settings put system font_scale 1.0")
+            rule.runOnUiThread { rule.activity.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED }
+        }
     }
 }

@@ -86,6 +86,8 @@ data class ZeroForm(
 
 data class UiState(
     val screen: Screen = Screen.HOME,
+    /** 规则页返回到哪：从揭示页点「写成规则」进来的回揭示页，别处进来的回工作台。 */
+    val ruleFrom: Screen = Screen.HOME,
     val busy: String? = null,
     val notice: String? = null,
     val draft: String = "",
@@ -159,6 +161,9 @@ class SessionViewModel(
     val settings get() = x.settings
 
     fun go(screen: Screen) = _state.update { it.copy(screen = screen, notice = null) }
+
+    /** 返回键和左上角返回：规则页回到进来的地方，其余各页回工作台。 */
+    fun back() = go(if (_state.value.screen == Screen.RULE) _state.value.ruleFrom else Screen.HOME)
 
     fun dismissNotice() = _state.update { it.copy(notice = null) }
 
@@ -489,7 +494,10 @@ class SessionViewModel(
     fun openRules() =
         work("取规则模板") {
             val t = _state.value.template ?: template()
-            _state.update { it.copy(screen = Screen.RULE, template = t, notice = null) }
+            _state.update {
+                val from = if (it.screen == Screen.VARIANT && it.round?.variant != null) Screen.VARIANT else Screen.HOME
+                it.copy(screen = Screen.RULE, ruleFrom = from, template = t, notice = null)
+            }
         }
 
     private suspend fun template() =

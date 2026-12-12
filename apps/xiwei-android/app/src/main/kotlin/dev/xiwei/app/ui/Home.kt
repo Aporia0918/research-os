@@ -152,6 +152,7 @@ fun HomeScreen(
             onClick = { onOpen(q, if (st.due) Mode.VERIFY else Mode.TRAIN) },
         )
     }
+    if (queue.size > 30) Text("还有 ${queue.size - 30} 题，在本地数据里看全部", style = XwType.small, color = Xw.colors.inkMuted)
 
     Spacer(Modifier.height(4.dp))
     SectionLabel("工具")
@@ -183,12 +184,18 @@ private fun RadarChart(
                 detectTapGestures { tap ->
                     val center = Offset(size.width / 2f, size.height / 2f)
                     val r = size.height * 0.34f
-                    val hit =
-                        points.indices.minByOrNull { i ->
-                            val p = center + Offset(cos(angle(i)).toFloat(), sin(angle(i)).toFloat()) * (r * 1.2f)
-                            hypot(tap.x - p.x, tap.y - p.y)
-                        }
-                    hit?.let { onTap(points[it].axis) }
+
+                    // 点到某个方向的标签或节点附近才算；点中间空白处不筛
+                    fun gap(i: Int): Float {
+                        val dir = Offset(cos(angle(i)).toFloat(), sin(angle(i)).toFloat())
+                        val node = center + dir * (r * (points[i].weakness ?: 0.0).toFloat().coerceIn(0f, 1f))
+                        val tip = center + dir * (r * 1.2f)
+                        return minOf(hypot(tap.x - tip.x, tap.y - tip.y), hypot(tap.x - node.x, tap.y - node.y))
+                    }
+                    points.indices
+                        .minByOrNull(::gap)
+                        ?.takeIf { gap(it) < 40.dp.toPx() }
+                        ?.let { onTap(points[it].axis) }
                 }
             },
     ) {
