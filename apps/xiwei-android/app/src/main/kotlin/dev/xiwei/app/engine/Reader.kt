@@ -15,6 +15,7 @@ import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 import java.io.IOException
 import java.net.ConnectException
+import java.net.MalformedURLException
 import java.net.SocketTimeoutException
 import java.net.UnknownHostException
 
@@ -114,6 +115,7 @@ fun reason(e: Throwable): String =
         is BadReply, is IllegalArgumentException -> "回来的内容格式不对"
         is SocketTimeoutException -> "等太久没回应"
         is UnknownHostException, is ConnectException -> "连不上，检查网络和接口地址"
+        is MalformedURLException -> "接口地址写得不对，要以 https:// 开头"
         is IOException -> "网络中途断了"
         else -> "出了意外"
     }

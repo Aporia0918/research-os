@@ -300,7 +300,7 @@ class SessionViewModel(
         val p = s.parsed!!
         if (s.questionId != 0L) return s.questionId
         val raw = EngineJson.encodeToJsonElement(Parsed.serializer(), p).toString()
-        val id = x.ledger.remember(s.draft, raw, p.premises.map { it.kc }, System.currentTimeMillis())
+        val id = x.ledger.remember(s.draft, raw, p.premises.map { it.kc }, System.currentTimeMillis(), key = p.problem.toString())
         _state.update { it.copy(questionId = id) }
         return id
     }

@@ -23,7 +23,7 @@ class Settings(
         override fun getValue(
             thisRef: Any?,
             property: kotlin.reflect.KProperty<*>,
-        ) = prefs.getString(key, default) ?: default
+        ) = prefs.getString(key, null)?.ifBlank { null } ?: default // 清空了就回到默认的接口地址和模型
 
         override fun setValue(
             thisRef: Any?,

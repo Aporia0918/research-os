@@ -196,17 +196,21 @@ class Ledger(
         now: Long,
     ) = dao.saveRule(RuleVersion(at = now, ruleJson = ruleJson, text = text, resultJson = resultJson))
 
-    /** 记一道题；题面去掉空白后取 SHA-256 去重，已有就返回原来那笔的编号。 */
+    /**
+     * 记一道题；按读出的题目结构（key）去掉空白取 SHA-256 去重，已有就返回原来那笔的编号。
+     * 同一道题带不带 AI 的解答、换个说法贴进来，读出来是同一题，就只记一笔。
+     */
     suspend fun remember(
         text: String,
         parsedJson: String,
         kcs: List<String>,
         now: Long,
+        key: String = text,
     ): Long {
         val hash =
             MessageDigest
                 .getInstance("SHA-256")
-                .digest(text.filterNot(Char::isWhitespace).toByteArray())
+                .digest(key.filterNot(Char::isWhitespace).toByteArray())
                 .joinToString("") { "%02x".format(it) }
         val id =
             dao.insert(

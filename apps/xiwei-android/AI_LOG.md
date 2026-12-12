@@ -83,6 +83,16 @@
 | --- | --- | --- | --- | --- | --- |
 | V14-15 | 界面重写 | App `ui/Color.kt` / `Type.kt` / `Theme.kt` / `Components.kt`（设计系统），`ui/Home.kt` / `Check.kt` / `Verify.kt` / `Rule.kt` / `Zero.kt` / `SettingsScreen.kt`（新），`MainActivity.kt`、`SessionViewModel.kt`、`engine/Models.kt`、`Photo.kt`、`ledger/Ledger.kt`；`core/Radar.kt`（轴名）；引擎 `xiwei/ocr.py`（可疑字位置）、`api.py`（求解器版本、反例图、拒跑）、`null.py`（分组列名）；移走 `ui/Parts.kt`、`ui/Screens.kt`（旧玻璃界面） | 纸面配色与衬线/等宽字体、0.5dp 细线代替卡片；工作台极坐标雷达可点选筛队列；截图核对底部弹层（存疑字琥珀虚线、候选条）；步骤 1 前提芯片与干扰项脚注、步骤 2 三段判断与按需提示、揭晓页行内差异与求解器页脚；规则与反例（反例图、修补、回归）；零世界 KDE、回执三态、SHA-256 指纹、矢量徽章；低置信度、引擎拒出、按设计拒跑三个边界态；删除可撤销 | 引擎 `tests/` 共 158 条（电脑上）；ktlint；模拟器 `ScreenshotTest` 逐屏截图 | 待核验（只在模拟器和云端跑过，没上真机） |
 
+### 全面找 bug、逐屏打磨（2026-12-12）
+
+- 需求单：把软件再仔仔细细打磨一遍，找 bug、打磨 UI。
+- 核心提示词（团队原话）：「那个软件再重新仔仔细细打磨一下，肯定会很多 bu还有 UI 仔仔细细打磨」。
+- 约束同上。
+
+| 需求编号 | 模块 | 位置 | AI 做了什么 | 测试 | 人工核验 |
+| --- | --- | --- | --- | --- | --- |
+| V14-16 | 打磨 | App `MainActivity.kt`、`SessionViewModel.kt`、`Settings.kt`、`engine/Reader.kt`、`ledger/Ledger.kt`、`ui/Verify.kt` / `Check.kt` / `Home.kt` / `Zero.kt` / `Components.kt` / `SettingsScreen.kt`；测试 `ScreenshotTest.kt` | 逐文件通读找 bug：转屏保留作答与输入；返回键回到来处、引擎在算时不退页；改题面时输入框不消失；雷达只在点到方向附近时筛选；按读出的题目结构去重；横屏正文限宽 600dp、雷达封顶 420dp、零世界 720dp 起两栏；键值块按字数对齐；接口地址清空回默认；零世界指纹只在数据变时重算；删掉没用的页脚组件 | ktlint；模拟器 `ScreenshotTest` 新增 `edges`（空输入、长题面、横屏、返回键、深色、1.3 倍字号），共 37 张截图；引擎 158 条（电脑上） | 待核验（只在模拟器和云端跑过，没上真机） |
+
 ## 真实测试输出
 
 见同目录 `TEST_REPORT.md`，数字都是 CI 和云端机器实际跑出来的，没有手填。

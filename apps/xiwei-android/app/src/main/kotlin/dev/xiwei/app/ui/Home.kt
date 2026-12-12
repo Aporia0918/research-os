@@ -3,6 +3,7 @@ package dev.xiwei.app.ui
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -10,6 +11,7 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -171,6 +173,16 @@ private fun RadarChart(
     selected: Radar.Axis?,
     onTap: (Radar.Axis) -> Unit,
 ) {
+    // 横屏、平板上雷达不跟着放大，封顶 420dp 居中
+    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { RadarCanvas(points, selected, onTap) }
+}
+
+@Composable
+private fun RadarCanvas(
+    points: List<Radar.Point>,
+    selected: Radar.Axis?,
+    onTap: (Radar.Axis) -> Unit,
+) {
     val c = Xw.colors
     val measurer = rememberTextMeasurer()
     val n = points.size
@@ -178,6 +190,7 @@ private fun RadarChart(
     fun angle(i: Int) = -PI / 2 + 2 * PI * i / n
     Canvas(
         Modifier
+            .widthIn(max = 420.dp)
             .fillMaxWidth()
             .aspectRatio(1.35f)
             .pointerInput(points) {
