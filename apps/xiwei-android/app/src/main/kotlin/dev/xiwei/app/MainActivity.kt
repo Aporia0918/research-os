@@ -52,6 +52,7 @@ import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -158,7 +159,7 @@ private fun App(vm: SessionViewModel) {
             }
         }
         if (s.screen == Screen.CHECK) {
-            PaperSheet(vm::back) {
+            PaperSheet(vm::back, bottom = if (bar || s.busy != null) 88.dp else 16.dp) {
                 CheckSheet(s, vm::edit, vm::resolve, vm::parse, vm::confirm, vm::save)
             }
         }
@@ -236,10 +237,11 @@ private fun ColumnScope.Pages(
     }
 }
 
-/** 纸张底部抽屉：PaperElevated 底，上沿 16dp 圆角，阻尼滑入；高度随内容，最多九成屏；点上面的蒙层收起。 */
+/** 纸张底部抽屉：PaperElevated 底，上沿 16dp 圆角，阻尼滑入；高度随内容，最多九成屏，底下有提示条时让出位置；点上面的蒙层收起。 */
 @Composable
 private fun BoxScope.PaperSheet(
     onDismiss: () -> Unit,
+    bottom: Dp,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val quiet = remember { MutableInteractionSource() }
@@ -256,7 +258,7 @@ private fun BoxScope.PaperSheet(
                 .clickable(quiet, null) {}
                 .safeDrawingPadding()
                 .verticalScroll(rememberScrollState())
-                .padding(start = 20.dp, end = 20.dp, top = 10.dp, bottom = 16.dp),
+                .padding(start = 20.dp, end = 20.dp, top = 10.dp, bottom = bottom),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             SheetHandle()

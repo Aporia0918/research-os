@@ -291,7 +291,17 @@ fun PaperField(
     minHeight: Dp = 0.dp,
 ) {
     var focused by remember { mutableStateOf(false) }
-    val style = (if (mono) XwType.formula else XwType.body).copy(color = Xw.colors.ink)
+    val style =
+        (
+            if (mono) {
+                XwType.formula.copy(
+                    fontFamily = XwType.Mono,
+                    fontSize = XwType.body.fontSize,
+                )
+            } else {
+                XwType.body
+            }
+        ).copy(color = Xw.colors.ink)
     BasicTextField(
         value,
         onChange,

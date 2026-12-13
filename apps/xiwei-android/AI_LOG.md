@@ -93,6 +93,17 @@
 | --- | --- | --- | --- | --- | --- |
 | V14-16 | 打磨 | App `MainActivity.kt`、`SessionViewModel.kt`、`Settings.kt`、`engine/Reader.kt`、`ledger/Ledger.kt`、`ui/Verify.kt` / `Check.kt` / `Home.kt` / `Zero.kt` / `Components.kt` / `SettingsScreen.kt`；测试 `ScreenshotTest.kt` | 逐文件通读找 bug：转屏保留作答与输入；返回键回到来处、引擎在算时不退页；改题面时输入框不消失；雷达只在点到方向附近时筛选；按读出的题目结构去重；横屏正文限宽 600dp、雷达封顶 420dp、零世界 720dp 起两栏；键值块按字数对齐；接口地址清空回默认；零世界指纹只在数据变时重算；删掉没用的页脚组件 | ktlint；模拟器 `ScreenshotTest` 新增 `edges`（空输入、长题面、横屏、返回键、深色、1.3 倍字号），共 37 张截图；引擎 158 条（电脑上） | 待核验（只在模拟器和云端跑过，没上真机） |
 
+### 大模型看图读题、界面重排（2026-12-13）
+
+- 需求单：本地识别读题太差，改由大模型看图读题；界面太丑，整体重做。
+- 核心提示词（团队原话）：「本地识别实在不行」「DeepSeek 应该可以吧」「UI 太丑了」。
+- 约束同上；模型钥匙只放在手机设置或环境变量里，不写进代码，也不打进云端安装包（仓库是公开的）。
+
+| 需求编号 | 模块 | 位置 | AI 做了什么 | 测试 | 人工核验 |
+| --- | --- | --- | --- | --- | --- |
+| V14-17 | 大模型看图读题 | 引擎 `xiwei/llm.py`（看图提示词、JSON 模式、关思考）、`api.py`（`see_request` / `see_result`）、`server.py`（默认 DeepSeek）；App `Photo.kt`（缩图转 JPEG）、`engine/Reader.kt`（`see`、`withImage`）、`SessionViewModel.kt`（先看图、失败回落本地）、`Settings.kt` / `SettingsScreen.kt`（默认 DeepSeek）、`engine/Engine.kt`（60 秒超时） | 截图先发给 DeepSeek 抄题面并出结构，本地 ML Kit 只兜底；没钥匙、出错都在提示条里说人话；图片不经过引擎进程 | 引擎 `tests/` 共 167 条（电脑上）；模拟器 `LlmReplyTest`、`ScreenshotTest` | 待核验（没用真钥匙调过，只用模拟回包测过） |
+| V14-18 | 界面重排 | App `ui/Type.kt`、`Components.kt`（`math`、`Push`、`Stage`、`Steps`、`Figure`）、`Home.kt`、`Verify.kt`、`Check.kt`、`SettingsScreen.kt`、`Rule.kt`、`MainActivity.kt` | 公式改衬线数学排版；正文至少一屏高，主按钮推到页底；首页大号数字、常驻新建按钮；雷达未测方向按先验画空心点；步骤页顶上加步骤刻度；揭晓页答案两栏对照；抽屉随内容高；底栏透明 | ktlint；模拟器 `ScreenshotTest` 37 张截图逐张看过 | 待核验（只在模拟器和云端跑过，没上真机） |
+
 ## 真实测试输出
 
 见同目录 `TEST_REPORT.md`，数字都是 CI 和云端机器实际跑出来的，没有手填。
