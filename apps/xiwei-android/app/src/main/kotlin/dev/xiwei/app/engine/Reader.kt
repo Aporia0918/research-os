@@ -6,13 +6,16 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
+import kotlinx.serialization.json.putJsonObject
 import java.io.IOException
 import java.net.ConnectException
 import java.net.MalformedURLException
@@ -20,7 +23,7 @@ import java.net.SocketTimeoutException
 import java.net.UnknownHostException
 
 /**
- * 大模型只做理解和整理：读题时按严格 JSON Schema 拆成 Q = <E, C, S>，写规则时把学生的话整理成「条件 ⇒ 结论」。
+ * 大模型只做理解和整理：读题时拆成 Q = <E, C, S>（截图和照片直接看图读），写规则时把学生的话整理成「条件 ⇒ 结论」。
  * 请求体和回包校验都由引擎给；没钥匙、超时、结构不合格都有退路。钥匙只存在这台手机上。
  */
 class Reader(
@@ -63,6 +66,17 @@ class Reader(
         return JsonObject(llm + rules.filterKeys { it in OCR_KEYS })
     }
 
+    /**
+     * 看图读题：整张图交给大模型，抄题面和拆结构一步做完（结构不合格就拿抄下的题面按规则读）。
+     * 连题面都没抄出来、或者连不上，就抛出去，调用方改用手机本地识别。
+     */
+    suspend fun see(jpeg: String): JsonObject {
+        val body = engine.call("see_request", buildJsonObject { put("model", settings.llmModel) })["body"] ?: throw BadReply()
+        val r = engine.call("see_result", buildJsonObject { put("content", send(withImage(body.jsonObject, jpeg))) })
+        if (r["seen"]?.jsonPrimitive?.booleanOrNull != true) throw BadReply()
+        return r
+    }
+
     /** 学生的话 → 规则草稿。没钥匙或没整理成，页面就让学生在模板里自己选。 */
     suspend fun rule(words: String): RuleDraft {
         if (settings.llmKey.isBlank()) return RuleDraft(false, error = "没填大模型钥匙，请在下面的模板里自己选")
@@ -79,10 +93,28 @@ class Reader(
         args: JsonObject,
     ): String {
         val body = engine.call(request, JsonObject(args + ("model" to JsonPrimitive(settings.llmModel))))["body"] ?: throw BadReply()
-        return withContext(Dispatchers.IO) {
+        return send(body)
+    }
+
+    private suspend fun send(body: JsonElement): String =
+        withContext(Dispatchers.IO) {
             answerText(Http.post("${settings.llmBase.trimEnd('/')}/chat/completions", body.toString(), settings.llmKey))
         }
-    }
+}
+
+/** 把图接到请求体第一条消息的 content 末尾（OpenAI 兼容的图文写法）。图在这里才放进去，不经过引擎进程。 */
+fun withImage(
+    body: JsonObject,
+    jpeg: String,
+): JsonObject {
+    val message = body["messages"]!!.jsonArray[0].jsonObject
+    val image =
+        buildJsonObject {
+            put("type", "image_url")
+            putJsonObject("image_url") { put("url", "data:image/jpeg;base64,$jpeg") }
+        }
+    val content = JsonArray(message["content"]!!.jsonArray + image)
+    return JsonObject(body + ("messages" to JsonArray(listOf(JsonObject(message + ("content" to content))))))
 }
 
 /** 大模型回包不是约定的样子（不是 JSON、没有 choices、内容是空的……）。 */

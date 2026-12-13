@@ -8,7 +8,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from xiwei import server
-from xiwei.api import api_generate, api_grade, api_llm_request, api_llm_result, api_read
+from xiwei.api import api_generate, api_grade, api_llm_request, api_llm_result, api_read, api_see_request, api_see_result
 
 TEXT = "DeepSeek：lim(x→0+) |x|/x = 1，因为 x>0 时 |x|=x"
 REPLY = {
@@ -19,11 +19,35 @@ REPLY = {
 }
 
 
-def test_request_carries_strict_schema():
-    body = api_llm_request(TEXT, "m")["body"]
-    fmt = body["response_format"]["json_schema"]
-    assert fmt["strict"] is True and fmt["schema"]["additionalProperties"] is False
-    assert TEXT in body["messages"][0]["content"]
+def test_request_asks_for_json_without_thinking():
+    body = api_llm_request(TEXT, "deepseek-flash")["body"]
+    assert body["response_format"] == {"type": "json_object"} and body["thinking"] == {"type": "disabled"}
+    prompt = body["messages"][0]["content"]
+    assert prompt.endswith(TEXT) and "JSON" in prompt  # DeepSeek 的 JSON 模式要求提示词里出现 json 并给例子
+
+
+def test_see_request_leaves_room_for_the_image():
+    body = api_see_request("deepseek-flash")["body"]
+    content = body["messages"][0]["content"]
+    assert body["model"] == "deepseek-flash" and [c["type"] for c in content] == ["text"]
+    assert '"text"' in content[0]["text"] and "照原样抄" in content[0]["text"]
+
+
+def test_seen_photo_becomes_problem_with_draft():
+    r = api_see_result(json.dumps({"text": TEXT, **REPLY}, ensure_ascii=False))
+    assert r["ok"] and r["seen"] and r["source"] == "llm" and r["draft"] == TEXT and r["aiKey"] == "c2"
+    assert r["check"]  # 抄下来的题面也要对照原图核对
+
+
+def test_seen_text_with_bad_structure_reads_by_rules():
+    r = api_see_result(json.dumps({"text": TEXT, "kind": "derivative"}, ensure_ascii=False))
+    assert r["ok"] and r["seen"] and r["source"] == "rules" and r["llmError"] and r["draft"] == TEXT
+
+
+@pytest.mark.parametrize("broken", ["", "   ", "不是 JSON", "[]", json.dumps(REPLY), json.dumps({**REPLY, "text": " "})])
+def test_unseen_photo_falls_back_to_phone(broken):
+    r = api_see_result(broken)
+    assert not r["ok"] and not r["seen"] and r["error"]
 
 
 def test_valid_reply_becomes_problem_with_ai_key():

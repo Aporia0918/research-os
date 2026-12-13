@@ -10,8 +10,10 @@ class Settings(
     private val prefs = context.getSharedPreferences("settings", Context.MODE_PRIVATE)
 
     var llmKey by text("llm_key", "")
-    var llmBase by text("llm_base", "https://openrouter.ai/api/v1")
-    var llmModel by text("llm_model", "deepseek/deepseek-chat")
+
+    // 默认 DeepSeek 官方接口，deepseek-flash 能看图。存盘的键换过名：旧版存下的 OpenRouter 地址不再沿用
+    var llmBase by text("api_base", "https://api.deepseek.com")
+    var llmModel by text("api_model", "deepseek-flash")
 
     /** 空着就用手机里的引擎；填了就走 FastAPI 服务器。 */
     var serverUrl by text("server_url", "")

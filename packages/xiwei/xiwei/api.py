@@ -115,6 +115,22 @@ def api_llm_result(text: str, content: str) -> dict:
             "methods": methods_of(text + " ".join(r["steps"])), "source": "llm"}
 
 
+def api_see_request(model: str) -> dict:
+    """看图读题的请求体，图片由调用方补到 content 末尾（见 llm.see_request）。"""
+    return {"ok": True, "body": llm.see_request(model)}
+
+
+def api_see_result(content: str) -> dict:
+    """看图读题的回复：抄出了题面就按大模型读题的路子校验结构（结构不合格就拿抄下的题面按规则读）；
+    连题面都没抄出来就 seen=False，调用方改用手机本地识别。"""
+    try:
+        text, rest = llm.seen(content)
+    except Exception as e:  # 不可信文本，任何一处不对都同样处理
+        return {"ok": False, "seen": False, "error": str(e) or type(e).__name__}
+    return {**api_llm_result(text, rest), "seen": True, "draft": text,
+            "check": ["题面是大模型看图抄下来的，对照上面的原图核对一遍"]}
+
+
 def api_generate(problem: dict, mastery: dict | None = None, methods: list | None = None, claim: str | None = None,
                  exclude: list | None = None, asked: int = 0, slots: list | None = None) -> dict:
     """出下一道变式。exclude 是这一轮出过的改动（不重复出）；asked 是这一轮已出的题数，到 ROUNDS 或信息增益太小就停。
@@ -276,7 +292,8 @@ def api_cdg(problem: dict, methods: list | None = None) -> dict:
     return {"ok": True, "premises": [{**r, "label": LABELS[p.slot(r["id"]).type]} for r in rows]}
 
 
-CALLS = {"read": api_read, "llm_request": api_llm_request, "llm_result": api_llm_result, "generate": api_generate,
+CALLS = {"read": api_read, "llm_request": api_llm_request, "llm_result": api_llm_result,
+         "see_request": api_see_request, "see_result": api_see_result, "generate": api_generate,
          "grade": api_grade, "rule_template": api_rule_template, "rule_request": api_rule_request,
          "rule_result": api_rule_result, "rule": api_rule,
          "null": api_null, "cdg": api_cdg}

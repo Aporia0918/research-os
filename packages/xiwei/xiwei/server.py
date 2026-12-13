@@ -16,8 +16,8 @@ from pydantic import BaseModel
 from .api import CALLS, api_llm_request
 from .worker import Worker
 
-BASE = os.environ.get("XIWEI_LLM_BASE", "https://openrouter.ai/api/v1")
-MODEL = os.environ.get("XIWEI_LLM_MODEL", "deepseek/deepseek-chat")
+BASE = os.environ.get("XIWEI_LLM_BASE", "https://api.deepseek.com")
+MODEL = os.environ.get("XIWEI_LLM_MODEL", "deepseek-flash")
 TIMEOUT = 30
 
 app = FastAPI(title="析微引擎", version="0.2.0")

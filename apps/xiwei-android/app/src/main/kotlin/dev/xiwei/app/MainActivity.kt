@@ -93,7 +93,7 @@ class MainActivity : ComponentActivity() {
         receive(intent)
     }
 
-    /** 别的 App 分享过来的文字直接读题、在抽屉里核对；分享来的截图先在手机上识别文字。 */
+    /** 别的 App 分享过来的文字直接读题、在抽屉里核对；分享来的截图按拍照读题走。 */
     private fun receive(intent: Intent?) {
         if (intent?.action != Intent.ACTION_SEND) return
         val image =
@@ -104,7 +104,7 @@ class MainActivity : ComponentActivity() {
                 intent.getParcelableExtra(Intent.EXTRA_STREAM)
             }
         when {
-            intent.type?.startsWith("image/") == true && image != null -> vm.importPhoto { Photo.read(this, image) }
+            intent.type?.startsWith("image/") == true && image != null -> vm.importPhoto({ Photo.load(this, image) })
             else -> intent.getStringExtra(Intent.EXTRA_TEXT)?.let(vm::importText)
         }
     }
@@ -122,12 +122,12 @@ private fun App(vm: SessionViewModel) {
         }
     val album =
         rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
-            uri?.let { vm.importPhoto { Photo.read(context, it) } }
+            uri?.let { vm.importPhoto({ Photo.load(context, it) }) }
         }
     val shot = remember { photoUri(context) }
     val camera =
         rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { taken ->
-            if (taken) vm.importPhoto { Photo.read(context, shot) }
+            if (taken) vm.importPhoto({ Photo.load(context, shot) })
         }
     val home0 = vm::back
     // 引擎在算时返回键先吞掉：免得退回工作台以后，算完的结果又把页面拽回去

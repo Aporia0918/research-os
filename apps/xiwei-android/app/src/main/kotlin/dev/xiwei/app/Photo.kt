@@ -7,6 +7,7 @@ import android.graphics.Color
 import android.graphics.Matrix
 import android.media.ExifInterface
 import android.net.Uri
+import android.util.Base64
 import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.text.Text
 import com.google.mlkit.vision.text.TextRecognition
@@ -15,40 +16,60 @@ import com.google.mlkit.vision.text.chinese.ChineseTextRecognizerOptions
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
+import java.io.ByteArrayOutputStream
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 
 /**
- * 一张截图的识别结果。text 是原图的读数；alts 是同一张图预处理后再读的结果，几次读得不一样就说明有字没认准。
+ * 手机本地识别一张图的结果。text 是原图的读数；alts 是同一张图预处理后再读的结果，几次读得不一样就说明有字没认准。
  * 两样一起交给引擎去纠偏、比对、标「需核对」。（ML Kit 中文模型逐字给的置信度在对的字上也常只有 0.2，不用。）
  */
 data class Reading(
     val text: String,
     val alts: List<String> = emptyList(),
-    /** 原图的缩略图（宽 480 像素），核对题面时折叠显示，对照用；不存盘。 */
-    val thumb: Bitmap? = null,
 )
 
-/** 截图或照片 → 文字。ML Kit 的中文识别模型打包在 App 里，离线识别，图片不离开手机。纠偏交给引擎。 */
+/**
+ * 截图或照片。填了大模型钥匙时整张图交给大模型读（jpeg）；没钥匙或没读成，用打包在 App 里的 ML Kit 中文模型
+ * 离线识别文字（read），纠偏交给引擎。
+ */
 object Photo {
-    suspend fun read(
+    suspend fun load(
         context: Context,
         uri: Uri,
-    ): Reading = read(withContext(Dispatchers.IO) { load(context, uri) })
+    ): Bitmap = withContext(Dispatchers.IO) { decode(context, uri) }
 
     suspend fun read(bitmap: Bitmap): Reading {
         val recognizer = TextRecognition.getClient(ChineseTextRecognizerOptions.Builder().build())
         return try {
             val main = recognize(recognizer, bitmap)
             val alts = PASSES.map { layout(recognize(recognizer, it(bitmap))) }
-            Reading(layout(main), alts, thumb(bitmap))
+            Reading(layout(main), alts)
         } finally {
             recognizer.close()
         }
     }
 
-    private fun thumb(b: Bitmap): Bitmap =
-        if (b.width <= 480) b else Bitmap.createScaledBitmap(b, 480, (b.height * 480f / b.width).toInt().coerceAtLeast(1), true)
+    /** 核对题面时折叠显示的原图（宽 480 像素），对照用；不存盘。 */
+    fun thumb(b: Bitmap): Bitmap = fit(b, 480, b.width)
+
+    /** 发给大模型的图：长边 1600 像素以内的 JPEG，base64。对方本来就会缩到约 1300×1300，再大只是多传。 */
+    fun jpeg(b: Bitmap): String {
+        val out = ByteArrayOutputStream()
+        fit(b, 1600, maxOf(b.width, b.height)).compress(Bitmap.CompressFormat.JPEG, 85, out)
+        return Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP)
+    }
+
+    /** 把 side 这条边缩到 max 以内，等比例；本来就够小就原样返回。 */
+    private fun fit(
+        b: Bitmap,
+        max: Int,
+        side: Int,
+    ): Bitmap {
+        if (side <= max) return b
+        val k = max.toFloat() / side
+        return Bitmap.createScaledBitmap(b, (b.width * k).toInt().coerceAtLeast(1), (b.height * k).toInt().coerceAtLeast(1), true)
+    }
 
     /** 原图之外再读的几遍：小图放大两倍后二值化（深色模式自动反相成白底黑字）；拍的大照片不放大，免得内存不够。 */
     private val PASSES: List<(Bitmap) -> Bitmap> = listOf { Prep.binarize(if (it.width < 1600) Prep.scale(it) else it) }
@@ -68,7 +89,7 @@ object Photo {
     private const val MAX_SIDE = 3000
 
     /** 读图并按 EXIF 转正（手机拍的照片常常是横着存的）。 */
-    private fun load(
+    private fun decode(
         context: Context,
         uri: Uri,
     ): Bitmap {

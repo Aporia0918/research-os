@@ -50,17 +50,47 @@ PROMPT = """你是理工科题目的结构化解析器。读下面这段学生�
   其余字段不用时填 ""。
 - steps：AI 给的解法，每步一句，最多 6 句。claim：AI 给的最终答案原文，没有就填 ""。
 - load_bearing：你认为哪条前提一改、整个解法就不能照搬（premises 的下标，从 0 数）；看不出填 -1。
-对话："""
+"""
+
+
+EXAMPLE = ('输出一个 JSON 对象，例如：{"kind": "limit", "expr": "Abs(x)/x", "var": "x", "ask": "value", "rhs": [], '
+           '"premises": [{"type": "point", "value": "0", "name": ""}, {"type": "side", "value": "+", "name": ""}], '
+           '"steps": ["x>0 时 |x|=x"], "claim": "1", "load_bearing": 1}\n')
+
+SEE_PROMPT = (PROMPT.replace("读下面这段学生和 AI 的对话（可能来自截图识别，有错字）",
+                             "看这张图（题目照片，或学生和 AI 的对话截图）")
+              .replace("输出 JSON：\n", "输出 JSON：\n- text：把图里的题面和 AI 的解答照原样抄成文字，公式用常见写法"
+                                       "（lim(x→0+)、∫、|x|、x^2、√），不要改动。\n")
+              + EXAMPLE.replace('{"kind"', '{"text": "求 lim(x→0+) |x|/x", "kind"'))
+
+
+def _body(model: str, content: object) -> dict:
+    """OpenAI 兼容的 chat/completions 请求体（DeepSeek、OpenRouter 都认）。
+
+    只要 JSON 对象，不用 json_schema：DeepSeek 官方接口只认 json_object。字段对不对由下面的 _check 自己查。
+    思考模式关掉：读题不用推理，开着要多花几倍的输出钱。
+    """
+    return {"model": model, "temperature": 0, "max_tokens": 2000, "thinking": {"type": "disabled"},
+            "response_format": {"type": "json_object"}, "messages": [{"role": "user", "content": content}]}
 
 
 def request(text: str, model: str) -> dict:
-    """OpenAI 兼容的 chat/completions 请求体（OpenRouter、DeepSeek、智谱都认这种写法）。"""
-    return {
-        "model": model,
-        "temperature": 0,
-        "messages": [{"role": "user", "content": PROMPT + text}],
-        "response_format": {"type": "json_schema", "json_schema": {"name": "question", "strict": True, "schema": SCHEMA}},
-    }
+    return _body(model, PROMPT + EXAMPLE + "对话：" + text)
+
+
+def see_request(model: str) -> dict:
+    """看图读题的请求体。图片不在这里：调用方把 {"type": "image_url", ...} 补到 content 末尾，
+    几百 KB 的图就不用经过引擎进程。"""
+    return _body(model, [{"type": "text", "text": SEE_PROMPT}])
+
+
+def seen(content: str) -> tuple[str, str]:
+    """看图读题的回复 → (抄下来的题面, 去掉 text 后的结构)；结构交给 result 照常校验。连题面都没抄出来就报错。"""
+    data = json.loads(content)
+    text = data.pop("text", None) if isinstance(data, dict) else None
+    if not isinstance(text, str) or not text.strip():
+        raise ValueError("没从图里读出题面")
+    return text.strip(), json.dumps(data, ensure_ascii=False)
 
 
 def _check(value: object, schema: dict, path: str = "") -> None:
@@ -121,12 +151,12 @@ RULE_SCHEMA = {
 RULE_PROMPT = ("把学生用自己的话写的定积分规则整理成结构，不要补充学生没说的条件，也不要判断对错。\n"
                "if：学生说的条件，只能从这些里挑：" + "；".join(f"{k}={v}" for k, v in ATOMS.items()) + "。\n"
                "then：学生说的结论，只能是：" + "；".join(f"{k}={v}" for k, v in CLAIMS.items()) + "。\n"
-               "iff：学生说的是「当且仅当」「反过来也对」时为 true，只说「如果…那么…」时为 false。\n学生的话：")
+               "iff：学生说的是「当且仅当」「反过来也对」时为 true，只说「如果…那么…」时为 false。\n"
+               '输出一个 JSON 对象，例如：{"if": ["条件代号"], "then": "结论代号", "iff": false}\n学生的话：')
 
 
 def rule_request(words: str, model: str) -> dict:
-    return {"model": model, "temperature": 0, "messages": [{"role": "user", "content": RULE_PROMPT + words}],
-            "response_format": {"type": "json_schema", "json_schema": {"name": "rule", "strict": True, "schema": RULE_SCHEMA}}}
+    return _body(model, RULE_PROMPT + words)
 
 
 def rule_result(content: str) -> dict:

@@ -207,7 +207,7 @@ class RemoteEngine(
 }
 
 object Http {
-    private const val TIMEOUT_MS = 30_000
+    private const val TIMEOUT_MS = 60_000 // 大模型看一张图常要十几二十秒
 
     fun post(
         url: String,

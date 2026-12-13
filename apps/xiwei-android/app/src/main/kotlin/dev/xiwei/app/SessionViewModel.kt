@@ -144,6 +144,8 @@ data class Home(
     fun evidenceOf(kc: String) = evidence.firstOrNull { it.kc == kc }
 }
 
+const val NO_KEY = "还没填大模型钥匙，先用手机本地识别。在设置里填上 DeepSeek 的 API Key，就由大模型看图读题"
+
 /** 还没作答过的前提，掌握度按引擎的初值算（和 xiwei/bkt.py 的 P0 一致）。 */
 const val P0 = 0.3
 
@@ -180,18 +182,33 @@ class SessionViewModel(
 
     fun edit(text: String) = _state.update { it.copy(draft = text, parsed = null, shot = null, doubts = emptyList()) }
 
-    /** 截图或照片：先在手机上识别文字，再按 OCR 来源读题（引擎纠偏，读不出就把纠偏后的草稿交给学生改）。 */
-    fun importPhoto(recognize: suspend () -> Reading) =
-        work("识别截图里的文字") {
-            val shot = recognize()
-            val text = shot.text.trim()
-            if (text.isBlank()) {
-                _state.update { UiState(screen = Screen.INPUT, template = it.template, notice = "图里没认出文字，换一张清楚些的，或直接粘贴题面") }
-                return@work
-            }
-            _state.update { UiState(screen = Screen.CHECK, draft = text, shot = shot, image = shot.thumb, template = it.template) }
-            read()
+    /**
+     * 截图或照片。填了大模型钥匙：整张图交给大模型，抄题面、拆结构一步做完。没钥匙或这次没读成：
+     * 在手机上识别文字，按 OCR 来源读题（引擎纠偏，读不出就把纠偏后的草稿交给学生改），并说明为什么没用大模型。
+     */
+    fun importPhoto(
+        load: suspend () -> Bitmap,
+        local: suspend (Bitmap) -> Reading = Photo::read,
+    ) = work(if (settings.llmKey.isBlank()) "识别图里的文字" else "大模型看图读题") {
+        val bmp = load()
+        val image = Photo.thumb(bmp)
+        val ai = if (settings.llmKey.isBlank()) null else runCatching { x.reader.see(Photo.jpeg(bmp)) }
+        ai?.getOrNull()?.let { seen ->
+            _state.update { UiState(screen = Screen.CHECK, image = image, template = it.template) }
+            show(seen, fresh = true)
+            return@work
         }
+        val why = ai?.exceptionOrNull()?.let { "大模型这次没读成（${reason(it)}），先用手机本地识别，题面多核对一下" } ?: NO_KEY
+        _state.update { it.copy(busy = "改用手机本地识别") }
+        val shot = local(bmp)
+        val text = shot.text.trim()
+        if (text.isBlank()) {
+            _state.update { UiState(screen = Screen.INPUT, template = it.template, notice = "图里没认出文字，换一张清楚些的，或直接粘贴题面") }
+            return@work
+        }
+        _state.update { UiState(screen = Screen.CHECK, draft = text, shot = shot, image = image, template = it.template, notice = why) }
+        read()
+    }
 
     private fun work(
         label: String,
@@ -218,11 +235,20 @@ class SessionViewModel(
     /** 读题。读不出时（低置信度）不硬出题：错误留在页面上，草稿交给学生改。 */
     private suspend fun read(): Boolean {
         val s = _state.value
-        val parsed = EngineJson.decodeFromJsonElement(Parsed.serializer(), x.reader.parse(s.draft, s.shot))
+        return show(x.reader.parse(s.draft, s.shot), fresh = s.shot != null)
+    }
+
+    /** 把读题结果放上核对页。fresh：刚从图里读出来的，改动、核对清单和可疑字都用这次的；否则沿用旧的。 */
+    private fun show(
+        raw: JsonObject,
+        fresh: Boolean,
+    ): Boolean {
+        val s = _state.value
+        val parsed = EngineJson.decodeFromJsonElement(Parsed.serializer(), raw)
         val draft = parsed.draft ?: s.draft
-        val fixes = if (s.shot != null) parsed.fixes else s.fixes
-        val check = if (s.shot != null) parsed.check else s.check
-        val doubts = if (s.shot != null) parsed.doubts else s.doubts.filter { draft.startsWith(it.text, it.at) }
+        val fixes = if (fresh) parsed.fixes else s.fixes
+        val check = if (fresh) parsed.check else s.check
+        val doubts = if (fresh) parsed.doubts else s.doubts.filter { draft.startsWith(it.text, it.at) }
         if (!parsed.ok) {
             _state.update { it.copy(draft = draft, fixes = fixes, check = check, doubts = doubts, shot = null, parsed = parsed) }
             return false

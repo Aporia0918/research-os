@@ -93,8 +93,8 @@ class ScreenshotTest {
     fun everyScreen() {
         // ① 截图读题：两处没把握的字带虚下划线；点其中一处，行内弹出候选
         act {
-            importPhoto {
-                Reading("求极限 lim(x→0t) 21x1/x", listOf("求极限 lim(x→0t) 2|x|/x"), Shot.draw("求极限 lim(x→0+) 2|x|/x"))
+            importPhoto({ Shot.draw("求极限 lim(x→0+) 2|x|/x") }) {
+                Reading("求极限 lim(x→0t) 21x1/x", listOf("求极限 lim(x→0t) 2|x|/x"))
             }
         }
         until { it.screen == Screen.CHECK && it.parsed != null }

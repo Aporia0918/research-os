@@ -40,7 +40,7 @@ def test_contradictory_conditions_are_flagged_as_empty():
 
 def test_llm_rule_is_schema_checked():
     body = api_rule_request("奇函数在对称区间上积分为 0", "m")["body"]
-    assert body["response_format"]["json_schema"]["strict"] is True
+    assert body["response_format"] == {"type": "json_object"} and "JSON" in body["messages"][0]["content"]
     ok = api_rule_result(json.dumps({"if": ["odd", "sym"], "then": "zero", "iff": False}))
     assert ok["ok"] and "奇函数" in ok["text"]
     assert not api_rule_result(json.dumps({"if": ["prime"], "then": "zero", "iff": False}))["ok"]
