@@ -12,6 +12,7 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
@@ -46,7 +47,7 @@ import dev.xiwei.app.engine.Doubt
 // ———————————————————— 新建核验：手输或选图 ————————————————————
 
 @Composable
-fun InputScreen(
+fun ColumnScope.InputScreen(
     state: UiState,
     onBack: () -> Unit,
     onEdit: (String) -> Unit,
@@ -62,8 +63,9 @@ fun InputScreen(
     Text("题面、AI 的答案和解法可以一起贴进来。这一步只读题，不判对错。", style = XwType.small, color = Xw.colors.inkSecondary)
     PaperField(state.draft, onEdit, "例：求极限 lim(x→0+) 2|x|/x", mono = true, minHeight = 160.dp)
     state.parsed?.takeIf { !it.ok }?.let { LowConfidence(it.error) }
-    PrimaryButton("读题", onParse, enabled = state.draft.isNotBlank() && idle)
     Text("也可以在 DeepSeek、豆包里选中题目和解答，点「分享 → 析微」。", style = XwType.small, color = Xw.colors.inkMuted)
+    Push()
+    PrimaryButton("读题", onParse, enabled = state.draft.isNotBlank() && idle)
 }
 
 /** 低置信度边界态：读不出结构就不硬出题，标明退到哪一层、现在能做什么。 */
@@ -186,13 +188,13 @@ private fun DoubtText(
             var i = 0
             spans.sortedBy { it.at }.forEach { d ->
                 if (d.at < i) return@forEach
-                append(text.substring(i, d.at))
+                append(math(text.substring(i, d.at)))
                 withStyle(SpanStyle(color = c.pending, background = if (d == active) c.pendingTint else c.background.copy(alpha = 0f))) {
-                    append(d.text)
+                    append(math(d.text))
                 }
                 i = d.at + d.text.length
             }
-            append(text.substring(i))
+            append(math(text.substring(i)))
         }
     Text(
         styled,

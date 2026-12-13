@@ -6,10 +6,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.Text
@@ -25,6 +23,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Fill
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
@@ -93,7 +92,6 @@ private fun subject(q: Question) =
 @Composable
 fun HomeScreen(
     home: Home,
-    onNew: () -> Unit,
     onOpen: (Question, Mode) -> Unit,
     onRules: () -> Unit,
     onZero: () -> Unit,
@@ -105,18 +103,27 @@ fun HomeScreen(
     val solo = home.evidence.sumOf { it.solo }
     var axis by rememberSaveable { mutableStateOf<Radar.Axis?>(null) }
 
-    Row(verticalAlignment = Alignment.Top) {
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text("《析微》", style = XwType.display, color = Xw.colors.ink)
-            Text("待复测 $due · 独立通过 $solo", style = XwType.metric, color = Xw.colors.inkSecondary)
+    Row(Modifier.padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            Text("析微", style = XwType.display, color = Xw.colors.ink)
+            Text("核验工作台", style = XwType.small, color = Xw.colors.inkMuted)
         }
         IconAction(Glyph.LEDGER, onData)
         IconAction(Glyph.TUNE, onSettings)
     }
+    Row(Modifier.padding(top = 10.dp, bottom = 4.dp), horizontalArrangement = Arrangement.spacedBy(36.dp)) {
+        Figure("$due", "待复测", if (due > 0) Xw.colors.pending else Xw.colors.ink)
+        Figure("$solo", "独立通过", if (solo > 0) Xw.colors.verified else Xw.colors.ink)
+        Figure("${home.questions.size}", "账本里的题")
+    }
+    Hairline()
 
     SectionLabel("脆弱前提 · 越靠外越薄弱", trailing = "1 − P(L)")
     val points = Radar.points(home.mastery)
     RadarChart(points, axis) { axis = if (it == axis) null else it }
+    if (points.any { it.weakness == null }) {
+        Text("空心点：这一类还没独立作答过，先按先验 ${"%.2f".format(PRIOR)} 画", style = XwType.metricSmall, color = Xw.colors.inkMuted)
+    }
     Radar.alerts(points).forEach { a ->
         Note(
             "「${a.meta.label}」上不止一处薄弱：${a.axes.joinToString("、") { it.label }}" + if (a.crossSubject) "，跨了学科" else "",
@@ -136,7 +143,7 @@ fun HomeScreen(
     if (axis != null) TextAction("显示全部", { axis = null }, style = XwType.small)
     if (queue.isEmpty()) {
         Text(
-            if (axis == null) "还没有题。AI 讲完一道题后，选中题面分享到析微，或者在下面新建核验。" else "这个方向上还没有题。",
+            if (axis == null) "还没有题。AI 讲完一道题后，选中题面分享到析微，或者点下面的新建核验。" else "这个方向上还没有题。",
             style = XwType.small,
             color = Xw.colors.inkMuted,
             modifier = Modifier.padding(vertical = 12.dp),
@@ -156,12 +163,21 @@ fun HomeScreen(
     }
     if (queue.size > 30) Text("还有 ${queue.size - 30} 题，在本地数据里看全部", style = XwType.small, color = Xw.colors.inkMuted)
 
-    Spacer(Modifier.height(4.dp))
     SectionLabel("工具")
-    HairlineListRow("新建核验", meta = "粘贴题面，或从相册、相机读题", titleStyle = XwType.heading, onClick = onNew)
-    HairlineListRow("规则与反例", meta = "把理解写成规则，在有界函数族里找最短反例", titleStyle = XwType.heading, onClick = onRules)
-    HairlineListRow("平行零世界", meta = "组间置换，审计数据泄漏", titleStyle = XwType.heading, onClick = onZero)
+    HairlineListRow("规则与反例", meta = "把理解写成规则，在有界函数族里找最短反例", titleStyle = XwType.heading, onClick = onRules) {
+        LineIcon(Glyph.NEXT, Xw.colors.inkMuted, 16.dp)
+    }
+    HairlineListRow(
+        "平行零世界",
+        meta = "组间置换，审计数据泄漏",
+        titleStyle = XwType.heading,
+        divider = false,
+        onClick = onZero,
+    ) { LineIcon(Glyph.NEXT, Xw.colors.inkMuted, 16.dp) }
 }
+
+/** 还没独立作答过的方向按 BKT 先验掌握度 0.30 画，薄弱度就是 0.70。 */
+private const val PRIOR = 0.7
 
 /**
  * 极坐标雷达：三圈细灰环、六根发丝辐条，低饱和多边形是各方向的薄弱度。点一个方向（节点或标签）就按它筛队列。
@@ -201,7 +217,7 @@ private fun RadarCanvas(
                     // 点到某个方向的标签或节点附近才算；点中间空白处不筛
                     fun gap(i: Int): Float {
                         val dir = Offset(cos(angle(i)).toFloat(), sin(angle(i)).toFloat())
-                        val node = center + dir * (r * (points[i].weakness ?: 0.0).toFloat().coerceIn(0f, 1f))
+                        val node = center + dir * (r * (points[i].weakness ?: PRIOR).toFloat().coerceIn(0f, 1f))
                         val tip = center + dir * (r * 1.2f)
                         return minOf(hypot(tap.x - tip.x, tap.y - tip.y), hypot(tap.x - node.x, tap.y - node.y))
                     }
@@ -225,20 +241,24 @@ private fun RadarCanvas(
         val shape =
             Path().apply {
                 points.forEachIndexed { i, p ->
-                    val o = at(i, (p.weakness ?: 0.0).toFloat().coerceIn(0f, 1f))
+                    val o = at(i, (p.weakness ?: PRIOR).toFloat().coerceIn(0f, 1f))
                     if (i == 0) moveTo(o.x, o.y) else lineTo(o.x, o.y)
                 }
                 close()
             }
-        if (points.any { it.weakness != null }) {
-            drawPath(shape, c.inkSecondary.copy(alpha = 0.08f), style = Fill)
-            drawPath(shape, c.inkSecondary.copy(alpha = 0.7f), style = Stroke(1.dp.toPx()))
-        }
+        drawPath(shape, c.ink.copy(alpha = 0.05f), style = Fill)
+        drawPath(shape, c.inkSecondary.copy(alpha = 0.6f), style = Stroke(1.dp.toPx(), join = StrokeJoin.Round))
         points.forEachIndexed { i, p ->
-            val o = at(i, (p.weakness ?: 0.0).toFloat().coerceIn(0f, 1f))
+            val o = at(i, (p.weakness ?: PRIOR).toFloat().coerceIn(0f, 1f))
             val on = p.axis == selected
             val dot = if ((p.weakness ?: 0.0) >= Radar.WEAK) c.pending else c.ink
-            if (p.weakness != null) drawCircle(dot, if (on) 4.5.dp.toPx() else 3.dp.toPx(), o)
+            val rad = if (on) 4.5.dp.toPx() else 3.dp.toPx()
+            if (p.weakness != null) {
+                drawCircle(dot, rad, o)
+            } else {
+                drawCircle(c.background, rad, o)
+                drawCircle(c.inkMuted, rad, o, style = Stroke(1.dp.toPx()))
+            }
             val tone =
                 when {
                     on -> c.ink

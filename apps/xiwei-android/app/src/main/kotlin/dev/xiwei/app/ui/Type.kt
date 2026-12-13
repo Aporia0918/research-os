@@ -6,20 +6,25 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 
-/** 界面正文用系统无衬线；标题、规则、结论用衬线（中文落到系统的思源宋体）；公式、代码和所有数字用等宽，数字等宽对齐。 */
+/**
+ * 界面正文用系统无衬线；标题、规则、结论和公式用衬线（中文落到系统的思源宋体，公式再经 [math] 把变量排成斜体）；
+ * 代码和所有指标数字用等宽，数字等宽对齐。
+ */
 object XwType {
     val Serif = FontFamily.Serif
     val Mono = FontFamily.Monospace
     private const val TNUM = "tnum"
 
-    val display = TextStyle(fontFamily = Serif, fontWeight = FontWeight.Medium, fontSize = 26.sp, lineHeight = 34.sp)
-    val title = TextStyle(fontFamily = Serif, fontWeight = FontWeight.Medium, fontSize = 20.sp, lineHeight = 28.sp)
+    val display =
+        TextStyle(fontFamily = Serif, fontWeight = FontWeight.SemiBold, fontSize = 30.sp, lineHeight = 38.sp, letterSpacing = 2.sp)
+    val title = TextStyle(fontFamily = Serif, fontWeight = FontWeight.SemiBold, fontSize = 22.sp, lineHeight = 30.sp)
     val heading = TextStyle(fontFamily = Serif, fontWeight = FontWeight.Medium, fontSize = 16.sp, lineHeight = 24.sp)
     val body = TextStyle(fontSize = 15.sp, lineHeight = 23.sp)
     val small = TextStyle(fontSize = 13.sp, lineHeight = 19.sp)
     val label = TextStyle(fontSize = 12.sp, lineHeight = 16.sp, letterSpacing = 0.4.sp, fontWeight = FontWeight.Medium)
-    val formula = TextStyle(fontFamily = Mono, fontSize = 17.sp, lineHeight = 26.sp, fontFeatureSettings = TNUM)
-    val formulaLarge = TextStyle(fontFamily = Mono, fontSize = 21.sp, lineHeight = 32.sp, fontFeatureSettings = TNUM)
+    val formula = TextStyle(fontFamily = Serif, fontSize = 17.sp, lineHeight = 26.sp, fontFeatureSettings = TNUM)
+    val formulaLarge = TextStyle(fontFamily = Serif, fontSize = 23.sp, lineHeight = 36.sp, fontFeatureSettings = TNUM)
+    val figure = TextStyle(fontFamily = Mono, fontSize = 28.sp, lineHeight = 32.sp, fontFeatureSettings = TNUM)
     val metric = TextStyle(fontFamily = Mono, fontSize = 13.sp, lineHeight = 19.sp, fontFeatureSettings = TNUM)
     val metricSmall = TextStyle(fontFamily = Mono, fontSize = 11.sp, lineHeight = 15.sp, fontFeatureSettings = TNUM)
     val verdict =

@@ -1,5 +1,6 @@
 package dev.xiwei.app.ui
 
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -9,7 +10,7 @@ import androidx.compose.runtime.setValue
 import dev.xiwei.app.Settings
 
 @Composable
-fun SettingsScreen(
+fun ColumnScope.SettingsScreen(
     settings: Settings,
     onBack: () -> Unit,
     onSave: (String, String, String, String) -> Unit,
@@ -33,6 +34,7 @@ fun SettingsScreen(
     PaperField(model, { model = it }, "deepseek-flash（要能看图）", singleLine = true, mono = true)
     SectionLabel("服务器（可选）")
     PaperField(server, { server = it }, "FastAPI 地址，空着用手机内置引擎", singleLine = true, mono = true)
+    Push()
     PrimaryButton("保存", { onSave(key, base, model, server) })
 }
 

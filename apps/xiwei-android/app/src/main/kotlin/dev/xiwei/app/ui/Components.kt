@@ -59,7 +59,11 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -67,6 +71,7 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.xiwei.app.engine.Side
@@ -118,7 +123,7 @@ fun HairlineListRow(
         ) {
             dot?.let { Box(Modifier.width(6.dp)) { StatusDot(it, hollowDot) } }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(title, style = titleStyle, color = Xw.colors.ink, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(typeset(title, titleStyle), style = titleStyle, color = Xw.colors.ink, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 meta?.let { Text(it, style = XwType.small, color = Xw.colors.inkMuted, maxLines = 1, overflow = TextOverflow.Ellipsis) }
             }
             // 右侧状态封顶宽度：字号放大时也给左边的题面留出地方
@@ -138,7 +143,7 @@ fun SectionLabel(
     modifier: Modifier = Modifier,
     trailing: String? = null,
 ) {
-    Row(modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(modifier.fillMaxWidth().padding(top = 18.dp, bottom = 2.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(text, style = XwType.label, color = Xw.colors.inkMuted, modifier = Modifier.weight(1f))
         trailing?.let { Text(it, style = XwType.metricSmall, color = Xw.colors.inkMuted) }
     }
@@ -245,17 +250,19 @@ fun <T> SegmentedControl(
     modifier: Modifier = Modifier,
 ) {
     Row(
-        modifier.fillMaxWidth().background(Xw.colors.surface, RoundedCornerShape(10.dp)).padding(3.dp),
+        modifier.fillMaxWidth().background(Xw.colors.surface, RoundedCornerShape(10.dp)).padding(4.dp),
         horizontalArrangement = Arrangement.spacedBy(3.dp),
     ) {
         options.forEach { (key, label) ->
             val on = key == selected
             val bg by animateColorAsState(if (on) Xw.colors.elevated else Color.Transparent, damped(), label = "segment")
+            val edge by animateColorAsState(if (on) Xw.colors.hairline else Color.Transparent, damped(), label = "edge")
             Box(
                 Modifier
                     .weight(1f)
-                    .heightIn(min = 38.dp)
-                    .background(bg, RoundedCornerShape(8.dp))
+                    .heightIn(min = 40.dp)
+                    .background(bg, RoundedCornerShape(7.dp))
+                    .border(0.5.dp, edge, RoundedCornerShape(7.dp))
                     .clickable { onSelect(key) }
                     .padding(horizontal = 6.dp, vertical = 8.dp),
                 contentAlignment = Alignment.Center,
@@ -391,9 +398,9 @@ fun IconAction(
     LineIcon(glyph, Xw.colors.inkSecondary, 20.dp)
 }
 
-enum class Glyph { BACK, LOCK, CHEVRON, CLOSE, TUNE, LEDGER }
+enum class Glyph { BACK, NEXT, LOCK, CHEVRON, CLOSE, TUNE, LEDGER }
 
-/** 1.5dp 线描图标，只画有功能的几个：返回、锁、展开、关闭、设置（两根滑杆）、本地数据（三行）。 */
+/** 1.5dp 线描图标，只画有功能的几个：返回、进入、锁、展开、关闭、设置（两根滑杆）、本地数据（三行）。 */
 @Composable
 fun LineIcon(
     glyph: Glyph,
@@ -415,6 +422,10 @@ fun LineIcon(
             Glyph.BACK -> {
                 line(0.62f, 0.2f, 0.32f, 0.5f)
                 line(0.32f, 0.5f, 0.62f, 0.8f)
+            }
+            Glyph.NEXT -> {
+                line(0.38f, 0.2f, 0.68f, 0.5f)
+                line(0.68f, 0.5f, 0.38f, 0.8f)
             }
             Glyph.CHEVRON -> {
                 line(0.25f, 0.38f, 0.5f, 0.63f)
@@ -468,7 +479,7 @@ fun FormulaPremiseChip(
         label = "chip",
     )
     Text(
-        text,
+        typeset(text, style),
         style = style,
         color =
             when (state) {
@@ -480,7 +491,7 @@ fun FormulaPremiseChip(
             Modifier
                 .background(bg, RoundedCornerShape(6.dp))
                 .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
-                .padding(horizontal = 5.dp, vertical = 1.dp),
+                .padding(horizontal = 6.dp, vertical = 2.dp),
     )
 }
 
@@ -490,18 +501,24 @@ fun FormulaPremiseChip(
 fun FormulaText(
     segments: List<List<String?>>,
     style: TextStyle = XwType.formulaLarge,
+    center: Boolean = false,
     chip: (List<String>) -> ChipState? = { null },
     onTap: ((List<String>) -> Unit)? = null,
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        for (line in lines(segments)) {
-            FlowRow(verticalArrangement = Arrangement.spacedBy(6.dp), horizontalArrangement = Arrangement.spacedBy(1.dp)) {
+    val rows = lines(segments)
+    // 多行的是程序题：照代码排，等宽、左对齐、不排斜体
+    val code = rows.size > 1
+    val st = if (code) style.copy(fontFamily = XwType.Mono, fontSize = style.fontSize * 0.8f) else style
+    val align = if (center && !code) Alignment.CenterHorizontally else Alignment.Start
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp), horizontalAlignment = align) {
+        for (line in rows) {
+            FlowRow(verticalArrangement = Arrangement.spacedBy(6.dp), horizontalArrangement = Arrangement.spacedBy(1.dp, align)) {
                 for ((text, ids) in line) {
                     val state = if (ids.isEmpty()) null else chip(ids)
                     if (state == null) {
-                        Text(text, style = style, color = Xw.colors.ink, modifier = Modifier.padding(vertical = 1.dp))
+                        Text(typeset(text, st), style = st, color = Xw.colors.ink, modifier = Modifier.padding(vertical = 2.dp))
                     } else {
-                        FormulaPremiseChip(text, state, style, onTap?.let { { it(ids) } })
+                        FormulaPremiseChip(text, state, st, onTap?.let { { it(ids) } })
                     }
                 }
             }
@@ -540,39 +557,103 @@ fun InlineDiffFormula(
     original: Side,
     variant: Side,
     style: TextStyle = XwType.formulaLarge,
+    center: Boolean = true,
 ) {
     val changed = variant.changed
     val before = lines(original.segments).flatten().filter { changed != null && changed in it.second }.map { it.first }
     var k = 0
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        for (line in lines(variant.segments)) {
-            FlowRow(verticalArrangement = Arrangement.spacedBy(6.dp), horizontalArrangement = Arrangement.spacedBy(1.dp)) {
+    val rows = lines(variant.segments)
+    val code = rows.size > 1
+    val st = if (code) style.copy(fontFamily = XwType.Mono, fontSize = style.fontSize * 0.8f) else style
+    val align = if (center && !code) Alignment.CenterHorizontally else Alignment.Start
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp), horizontalAlignment = align) {
+        for (line in rows) {
+            FlowRow(verticalArrangement = Arrangement.spacedBy(6.dp), horizontalArrangement = Arrangement.spacedBy(1.dp, align)) {
                 for ((text, ids) in line) {
                     if (changed != null && changed in ids) {
                         before.getOrNull(k++)?.takeIf { it != text }?.let { old ->
                             // 单个正负号划掉以后像 ±，只把它变灰，新值紧跟在后面
                             val sign = old.trim() in setOf("+", "-", "⁺", "⁻")
                             Text(
-                                old,
-                                style = if (sign) style else style.copy(textDecoration = TextDecoration.LineThrough),
+                                typeset(old, st),
+                                style = if (sign) st else st.copy(textDecoration = TextDecoration.LineThrough),
                                 color = Xw.colors.inkMuted,
                                 modifier = Modifier.padding(end = 4.dp, top = 1.dp, bottom = 1.dp),
                             )
                         }
                         Text(
-                            text,
-                            style = style.copy(fontWeight = FontWeight.Medium),
+                            typeset(text, st),
+                            style = st.copy(fontWeight = FontWeight.Medium),
                             color = Xw.colors.perturb,
                             modifier =
                                 Modifier
                                     .background(Xw.colors.perturbTint, RoundedCornerShape(6.dp))
-                                    .padding(horizontal = 5.dp, vertical = 1.dp),
+                                    .padding(horizontal = 6.dp, vertical = 2.dp),
                         )
                     } else {
-                        Text(text, style = style, color = Xw.colors.ink, modifier = Modifier.padding(vertical = 1.dp))
+                        Text(typeset(text, st), style = st, color = Xw.colors.ink, modifier = Modifier.padding(vertical = 2.dp))
                     }
                 }
             }
         }
     }
+}
+
+private val variable = Regex("(?<![A-Za-z])[A-Za-z](?![A-Za-z])")
+
+/** 公式排版：单个拉丁字母是变量，排斜体；lim、sin、ln 这类函数名照旧正体；连字符换成真正的减号。 */
+fun math(text: String): AnnotatedString =
+    buildAnnotatedString {
+        val t = text.replace(Regex("-(?!>)"), "−")
+        var last = 0
+        for (m in variable.findAll(t)) {
+            append(t, last, m.range.first)
+            withStyle(SpanStyle(fontStyle = FontStyle.Italic)) { append(m.value) }
+            last = m.range.last + 1
+        }
+        append(t, last, t.length)
+    }
+
+/** 衬线的公式字体走数学排版，其余（等宽代码、正文）原样。 */
+fun typeset(
+    text: String,
+    style: TextStyle,
+) = if (style.fontFamily == XwType.Serif && style.fontFeatureSettings != null) math(text) else AnnotatedString(text)
+
+// ———————————————————— 版面 ————————————————————
+
+/** 把后面的内容推到页底：主按钮总在拇指够得着的地方，不悬在半屏。 */
+@Composable
+fun ColumnScope.Push() = Spacer(Modifier.weight(1f))
+
+/** 稿纸区：题面居中，上下留足白。 */
+@Composable
+fun Stage(content: @Composable ColumnScope.() -> Unit) =
+    Column(
+        Modifier.fillMaxWidth().padding(vertical = 20.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+        content = content,
+    )
+
+/** 顶栏右侧的步骤刻度：等宽「1/2」加两段短线，走过的一段是墨色。 */
+@Composable
+fun Steps(at: Int) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text("步骤 $at/2", style = XwType.metricSmall, color = Xw.colors.inkMuted, modifier = Modifier.padding(end = 6.dp))
+        repeat(2) {
+            Box(Modifier.size(18.dp, 2.dp).background(if (it < at) Xw.colors.ink else Xw.colors.hairline, RoundedCornerShape(1.dp)))
+        }
+    }
+}
+
+/** 一个大号等宽数字，下面一行小字说它是什么。 */
+@Composable
+fun Figure(
+    value: String,
+    label: String,
+    color: Color = Xw.colors.ink,
+) = Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+    Text(value, style = XwType.figure, color = color)
+    Text(label, style = XwType.label, color = Xw.colors.inkMuted)
 }

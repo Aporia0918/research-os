@@ -2,12 +2,12 @@ package dev.xiwei.app.ui
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -26,16 +26,15 @@ import dev.xiwei.app.engine.Side
 import dev.xiwei.app.ledger.Evidence
 import java.util.Date
 
-/** 步骤标题：衬线，一行，前面是步骤号。 */
+/** 步骤页顶上：返回、右边的步骤刻度，下面一行衬线标题。 */
 @Composable
-private fun StepTitle(
-    step: String,
+private fun StepHeader(
+    step: Int,
     title: String,
+    onBack: () -> Unit,
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        Text(step, style = XwType.metricSmall, color = Xw.colors.inkMuted)
-        Text(title, style = XwType.title, color = Xw.colors.ink)
-    }
+    TopBar(onBack = onBack) { Steps(step) }
+    Text(title, style = XwType.title, color = Xw.colors.ink)
 }
 
 // ———————————————————— 步骤 1/2 · 识别关键前提 ————————————————————
@@ -46,7 +45,7 @@ private fun StepTitle(
  * 第一道变式在后台预计算时，底部一根 1.5dp 细线。
  */
 @Composable
-fun PremiseScreen(
+fun ColumnScope.PremiseScreen(
     state: UiState,
     onBack: () -> Unit,
     onPick: (List<String>) -> Unit,
@@ -56,8 +55,7 @@ fun PremiseScreen(
     val p = state.parsed ?: return
     val train = state.mode == Mode.TRAIN
     var analysis by rememberSaveable { mutableStateOf(false) }
-    TopBar(onBack = onBack)
-    StepTitle("步骤 1/2", "识别关键前提")
+    StepHeader(1, "识别关键前提", onBack)
     Accordion(
         "原题与 AI 解析",
         analysis,
@@ -75,19 +73,22 @@ fun PremiseScreen(
         color = Xw.colors.inkSecondary,
     )
     val picked = state.picked
-    FormulaText(
-        p.segments,
-        XwType.formulaLarge,
-        chip = { ids ->
-            when {
-                train && state.lit != null && ids.none { it in state.lit } -> null
-                ids.all { it in state.notWalls } -> ChipState.MUTED
-                picked != null && ids == picked -> ChipState.SELECTED
-                else -> ChipState.IDLE
-            }
-        },
-        onTap = if (state.busy == null) onPick else null,
-    )
+    Stage {
+        FormulaText(
+            p.segments,
+            XwType.formulaLarge,
+            center = true,
+            chip = { ids ->
+                when {
+                    train && state.lit != null && ids.none { it in state.lit } -> null
+                    ids.all { it in state.notWalls } -> ChipState.MUTED
+                    picked != null && ids == picked -> ChipState.SELECTED
+                    else -> ChipState.IDLE
+                }
+            },
+            onTap = if (state.busy == null) onPick else null,
+        )
+    }
     if (!train && picked != null) Footnote(state, picked)
     if (train) {
         p.aiKey?.let { key ->
@@ -98,11 +99,11 @@ fun PremiseScreen(
     p.premises.filter { it.id in state.notWalls }.forEach {
         Text("${it.label}「${it.text}」：改了答案和方法都不变", style = XwType.small, color = Xw.colors.inkMuted)
     }
-    Spacer(Modifier.height(8.dp))
-    PrimaryButton(if (train) "让引擎挑一处" else "进入步骤 2 · 反事实变式核验", onNext, enabled = state.busy == null)
-    if (!train) TextAction("稍后再核验", onLater, style = XwType.small)
-    ProgressThread(state.precomputing)
+    Push()
     if (state.precomputing) Text("正在后台出第一道变式、过四道门控", style = XwType.metricSmall, color = Xw.colors.inkMuted)
+    ProgressThread(state.precomputing)
+    PrimaryButton(if (train) "让引擎挑一处" else "进入步骤 2 · 反事实变式核验", onNext, enabled = state.busy == null)
+    if (!train) TextAction("稍后再核验", onLater, Modifier.align(Alignment.CenterHorizontally), style = XwType.small)
 }
 
 /** 点中一处之后的脚注：关键前提给一句确认，干扰项展开灰色脚注说为什么无关；还没算出敏感度就照实说。 */
@@ -140,7 +141,7 @@ private enum class Claim(
 }
 
 @Composable
-fun VariantScreen(
+fun ColumnScope.VariantScreen(
     state: UiState,
     home: Home,
     onBack: () -> Unit,
@@ -155,14 +156,14 @@ fun VariantScreen(
     onHome: () -> Unit,
 ) {
     val g = state.round ?: return
-    TopBar(onBack = onBack)
-    StepTitle("步骤 2/2", "反事实变式核验")
+    StepHeader(2, "反事实变式核验", onBack)
     val o = g.original
     val v = g.variant
     if (o == null || v == null) {
         Text("本题暂无通过门控的有效变式", style = XwType.heading, color = Xw.colors.ink)
         Note(g.error ?: "每一处前提改动都没能同时过完四道门控。", Xw.colors.inkMuted)
         Text("引擎宁可不出题，也不出一道答案判不准的题。这道题已留在队列里。", style = XwType.small, color = Xw.colors.inkSecondary)
+        Push()
         PrimaryButton("回到工作台", onHome)
         return
     }
@@ -185,7 +186,7 @@ fun VariantScreen(
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun Answer(
+private fun ColumnScope.Answer(
     state: UiState,
     o: Side,
     v: Side,
@@ -202,9 +203,11 @@ private fun Answer(
     val m = v.method
     val shown = state.mode == Mode.TRAIN || state.reference
 
-    if (shown) InlineDiffFormula(o, v) else FormulaText(v.segments, XwType.formulaLarge)
-    if (!shown) TextAction("翻开原题对照", onReference, style = XwType.small)
     if (state.assisted) MonoBadge("带参照模式 · 本次不提升独立掌握度", Xw.colors.pending)
+    Stage {
+        if (shown) InlineDiffFormula(o, v) else FormulaText(v.segments, XwType.formulaLarge, center = true)
+        if (!shown) TextAction("翻开原题对照", onReference, style = XwType.small)
+    }
 
     SectionLabel("和原题比")
     SegmentedControl(
@@ -236,7 +239,7 @@ private fun Answer(
                 picked = null
             }, "或自己写：-1、1/2、不存在、∞", mono = true, singleLine = true)
         }
-        Claim.SAME -> Text("答案照原题：${o.answer.text}", style = XwType.formula, color = Xw.colors.inkSecondary)
+        Claim.SAME -> Text(math("答案照原题：${o.answer.text}"), style = XwType.formula, color = Xw.colors.inkSecondary)
         Claim.BROKEN ->
             m?.let {
                 SectionLabel("原来用「${it.name}」。哪一步在新题上不成立？")
@@ -263,7 +266,7 @@ private fun Answer(
             Claim.BROKEN -> state.reason != null
             null -> false
         }
-    Spacer(Modifier.height(4.dp))
+    Push()
     PrimaryButton("提交核验", {
         if (picked != null) onSubmit(picked!!, v.options.size) else onSubmit(typed, 0)
     }, enabled = ready && state.busy == null)
@@ -275,7 +278,7 @@ private fun Answer(
 }
 
 @Composable
-private fun Reveal(
+private fun ColumnScope.Reveal(
     state: UiState,
     home: Home,
     r: Graded,
@@ -296,12 +299,16 @@ private fun Reveal(
             r.verdict == "reason" -> "答案对了，失效的那一步没指中" to c.pending
             else -> blindSpot(r.verdict, r.missed, r.errors) to c.perturb
         }
-    Text(headline, style = XwType.title, color = tone)
-    after?.due?.takeIf { r.verdict != "skipped" }?.let {
-        Text("下次复测 ${day.format(Date(it))}", style = XwType.metric, color = c.inkSecondary)
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(headline, style = XwType.title, color = tone)
+        after?.due?.takeIf { r.verdict != "skipped" }?.let {
+            Text("下次复测 ${day.format(Date(it))}", style = XwType.metricSmall, color = c.inkMuted)
+        }
     }
-    InlineDiffFormula(o, v)
-    Text("原题 ${o.answer.text}  →  变式 ${r.truth?.text ?: "—"}", style = XwType.formula, color = c.ink)
+    Stage {
+        InlineDiffFormula(o, v)
+        AnswerPair(o.answer.text, r.truth?.text ?: "—")
+    }
     Note(v.explain ?: roleText(r.role, v.method?.name, r.broken), c.perturb, textColor = c.ink, style = XwType.body)
     if (state.round?.aiDisagrees == true) Note("符号引擎算出的原题答案和 AI 说的不一样：AI 这次可能错了。", c.perturb)
 
@@ -326,6 +333,7 @@ private fun Reveal(
     val before = state.before ?: 0.0
     val now = after?.mastery ?: before
     val ms = state.round?.ms ?: 0
+    Push()
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Hairline()
         // 页脚是一整段文字，掌握度的数字跟着一起换行，不会被挤掉
@@ -337,11 +345,26 @@ private fun Reveal(
             "✓ ${r.solver.ifBlank { "SymPy" }} · 4/4 门控通过" + (if (ms > 0) " · ${ms}ms" else "") + " · BKT %.2f → ".format(before),
         )
     }
-    Spacer(Modifier.height(4.dp))
     PrimaryButton("下一道变式", onNext, enabled = state.busy == null)
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
         TextAction("写成规则", onRules, style = XwType.small)
         TextAction("回到工作台", onHome, style = XwType.small)
+    }
+}
+
+/** 答案对照：原题和变式各一栏，小字标签在上，答案用公式字排，中间一个箭头。 */
+@Composable
+private fun AnswerPair(
+    before: String,
+    after: String,
+) {
+    Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(28.dp)) {
+        listOf("原题答案" to before, "" to "→", "变式答案" to after).forEach { (label, value) ->
+            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                if (label.isNotEmpty()) Text(label, style = XwType.label, color = Xw.colors.inkMuted)
+                Text(math(value), style = XwType.formulaLarge, color = if (label.isEmpty()) Xw.colors.inkMuted else Xw.colors.ink)
+            }
+        }
     }
 }
 

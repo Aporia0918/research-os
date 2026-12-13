@@ -48,7 +48,7 @@ fun RuleScreen(
     PaperField(f.words, { onEdit(f.copy(words = it)) }, "用自己的话写：奇函数在对称区间上的积分等于 0", minHeight = 64.dp)
     TextAction("整理成条件和结论", onOrganize, enabled = f.words.isNotBlank() && idle, style = XwType.small)
 
-    RuleLine("对象") { Text("∫ₐᵇ f(x) dx", style = XwType.formula, color = Xw.colors.ink) }
+    RuleLine("对象") { Text(math("∫ₐᵇ f(x) dx"), style = XwType.formula, color = Xw.colors.ink) }
     RuleLine("条件") {
         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             t.atoms.forEach { (k, text) ->
@@ -109,7 +109,7 @@ private fun Checked(
     val ce = c.counterexample
     if (ce != null) {
         SectionLabel(if (ce.breaks == "conv") "最短反例 · 推翻的是逆方向" else "最短反例")
-        Text(ce.text, style = XwType.formula, color = Xw.colors.perturb)
+        Text(math(ce.text), style = XwType.formula, color = Xw.colors.perturb)
         if (ce.plot.size > 1) MiniPlot(ce)
         ce.why?.let { Text(it, style = XwType.body, color = Xw.colors.ink) }
         val fixes = ce.fix.mapNotNull { label -> atoms.entries.firstOrNull { it.value == label } }
