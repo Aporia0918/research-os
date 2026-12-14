@@ -231,7 +231,14 @@ class ScreenshotTest {
             val answer = s.round!!.variant!!.answer.text
             rule.onNode(hasSetTextAction()).performTextInput(answer)
             rotate(ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE)
-            assertTrue("转屏后答案还在", rule.onAllNodes(hasSetTextAction() and hasText(answer)).fetchSemanticsNodes().isNotEmpty())
+            // 慢的模拟器上新界面要多等一会儿才排好；10 秒内答案框里还是原来的字就算留住了
+            val kept =
+                runCatching {
+                    rule.waitUntil(
+                        10_000,
+                    ) { rule.onAllNodes(hasSetTextAction() and hasText(answer)).fetchSemanticsNodes().isNotEmpty() }
+                }
+            assertTrue("转屏后答案还在", kept.isSuccess)
             shot("22-landscape-variant")
             tap("提交核验")
             until { it.graded != null }
