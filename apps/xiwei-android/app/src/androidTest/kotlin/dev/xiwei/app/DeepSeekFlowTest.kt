@@ -12,6 +12,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
+import org.junit.BeforeClass
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -176,7 +177,7 @@ class DeepSeekFlowTest {
 
     @Test
     fun cannotConnect() {
-        val closed = ServerSocket(0, 1, InetAddress.getLoopbackAddress()).use { it.localPort } // 关掉的端口：连接被拒
+        val closed = ServerSocket(0, 1, LOCAL).use { it.localPort } // 关掉的端口：连接被拒
         for (base in listOf("http://127.0.0.1:$closed", "https://no-such-host.invalid")) {
             settings.llmBase = base
             photo()
@@ -187,6 +188,10 @@ class DeepSeekFlowTest {
 
     companion object {
         private const val LIMIT = 120_000L
+
+        @JvmStatic
+        @BeforeClass
+        fun quiet() = allowNotifications()
 
         private const val SEEN =
             """{"text":"求极限 lim(x→0+) 2|x|/x","kind":"limit","expr":"2*Abs(x)/x","var":"x","ask":"value","rhs":[],""" +
@@ -227,9 +232,12 @@ class Request(
     val body: String,
 )
 
+/** 安卓上 getLoopbackAddress() 是 IPv6 的 ::1，App 连的是 127.0.0.1，所以写明。 */
+private val LOCAL = InetAddress.getByName("127.0.0.1")
+
 /** 本机上的假 DeepSeek：只认 POST /chat/completions，按 reply 回。一个连接一个线程，慢回包不挡别的请求。 */
 class FakeDeepSeek : AutoCloseable {
-    private val socket = ServerSocket(0, 8, InetAddress.getLoopbackAddress())
+    private val socket = ServerSocket(0, 8, LOCAL)
     val base = "http://127.0.0.1:${socket.localPort}"
     val requests: MutableList<Request> = Collections.synchronizedList(mutableListOf())
 

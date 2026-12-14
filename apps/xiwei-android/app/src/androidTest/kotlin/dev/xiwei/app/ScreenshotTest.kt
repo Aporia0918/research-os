@@ -1,9 +1,7 @@
 package dev.xiwei.app
 
-import android.Manifest
 import android.content.pm.ActivityInfo
 import android.content.res.Configuration
-import android.os.Build
 import android.os.ParcelFileDescriptor
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.click
@@ -46,13 +44,7 @@ class ScreenshotTest {
 
         @JvmStatic
         @BeforeClass
-        fun quiet() {
-            // 通知权限弹窗会盖住画面
-            if (Build.VERSION.SDK_INT >= 33) {
-                val i = InstrumentationRegistry.getInstrumentation()
-                i.uiAutomation.grantRuntimePermission(i.targetContext.packageName, Manifest.permission.POST_NOTIFICATIONS)
-            }
-        }
+        fun quiet() = allowNotifications()
     }
 
     private fun act(block: SessionViewModel.() -> Unit) = rule.runOnUiThread { vm.block() }
