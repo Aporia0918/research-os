@@ -144,6 +144,8 @@ data class Home(
     fun evidenceOf(kc: String) = evidence.firstOrNull { it.kc == kc }
 }
 
+private const val READING = "读题中：拆出表达式和前提"
+
 const val NO_KEY = "还没填大模型钥匙，先用手机本地识别。在设置里填上 DeepSeek 的 API Key，就由大模型看图读题"
 
 /** 还没作答过的前提，掌握度按引擎的初值算（和 xiwei/bkt.py 的 P0 一致）。 */
@@ -177,7 +179,7 @@ class SessionViewModel(
     /** 别的 App 分享过来的文字：直接读题，读完在底部抽屉里核对题面。 */
     fun importText(text: String) {
         _state.update { UiState(screen = Screen.CHECK, draft = text.trim(), template = it.template) }
-        work("读题中：拆出表达式和前提") { read() }
+        work(READING) { read() }
     }
 
     fun edit(text: String) = _state.update { it.copy(draft = text, parsed = null, shot = null, doubts = emptyList()) }
@@ -189,7 +191,7 @@ class SessionViewModel(
     fun importPhoto(
         load: suspend () -> Bitmap,
         local: suspend (Bitmap) -> Reading = Photo::read,
-    ) = work(if (settings.llmKey.isBlank()) "识别图里的文字" else "大模型看图读题") {
+    ) = work(if (settings.llmKey.isBlank()) "识别图里的文字" else "大模型看图读题，一般要十几秒") {
         val bmp = load()
         val image = Photo.thumb(bmp)
         val ai = if (settings.llmKey.isBlank()) null else runCatching { x.reader.see(Photo.jpeg(bmp)) }
@@ -206,8 +208,10 @@ class SessionViewModel(
             _state.update { UiState(screen = Screen.INPUT, template = it.template, notice = "图里没认出文字，换一张清楚些的，或直接粘贴题面") }
             return@work
         }
-        _state.update { UiState(screen = Screen.CHECK, draft = text, shot = shot, image = image, template = it.template, notice = why) }
-        read()
+        _state.update {
+            UiState(Screen.CHECK, draft = text, shot = shot, image = image, template = it.template, notice = why, busy = READING)
+        }
+        read(ai = false) // 大模型刚没读成：再问一遍多半同样失败，还要再等一轮
     }
 
     private fun work(
@@ -228,14 +232,14 @@ class SessionViewModel(
 
     /** 手输的题：读完直接进步骤 1；在核对抽屉里改过的题：读完留在抽屉里再看一眼。 */
     fun parse() =
-        work("读题中：拆出表达式和前提") {
+        work(READING) {
             if (read() && _state.value.screen == Screen.INPUT) confirm()
         }
 
     /** 读题。读不出时（低置信度）不硬出题：错误留在页面上，草稿交给学生改。 */
-    private suspend fun read(): Boolean {
+    private suspend fun read(ai: Boolean = true): Boolean {
         val s = _state.value
-        return show(x.reader.parse(s.draft, s.shot), fresh = s.shot != null)
+        return show(x.reader.parse(s.draft, s.shot, ai), fresh = s.shot != null)
     }
 
     /** 把读题结果放上核对页。fresh：刚从图里读出来的，改动、核对清单和可疑字都用这次的；否则沿用旧的。 */

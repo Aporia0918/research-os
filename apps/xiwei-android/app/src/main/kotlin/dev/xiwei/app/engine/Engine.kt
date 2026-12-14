@@ -207,7 +207,10 @@ class RemoteEngine(
 }
 
 object Http {
-    private const val TIMEOUT_MS = 60_000 // 大模型看一张图常要十几二十秒
+    private const val CONNECT_MS = 15_000 // 连不上的情况（没网、地址错）不必等满一分钟
+
+    /** 大模型看一张图常要十几二十秒；测试里调短，好在模拟器上跑「对方一直不回」。 */
+    var readTimeoutMs = 60_000
 
     fun post(
         url: String,
@@ -217,8 +220,8 @@ object Http {
         val c = URL(url).openConnection() as HttpURLConnection
         try {
             c.requestMethod = "POST"
-            c.connectTimeout = TIMEOUT_MS
-            c.readTimeout = TIMEOUT_MS
+            c.connectTimeout = CONNECT_MS
+            c.readTimeout = readTimeoutMs
             c.doOutput = true
             c.setRequestProperty("Content-Type", "application/json; charset=utf-8")
             bearer?.let { c.setRequestProperty("Authorization", "Bearer $it") }

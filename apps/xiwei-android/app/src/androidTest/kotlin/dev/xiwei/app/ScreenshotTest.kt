@@ -3,14 +3,9 @@ package dev.xiwei.app
 import android.Manifest
 import android.content.pm.ActivityInfo
 import android.content.res.Configuration
-import android.graphics.Bitmap
 import android.os.Build
 import android.os.ParcelFileDescriptor
-import android.util.Base64
-import android.util.Log
-import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.assertIsNotEnabled
-import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
@@ -31,7 +26,6 @@ import org.junit.BeforeClass
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
-import java.io.ByteArrayOutputStream
 
 /**
  * 每一屏走一遍真实流程（手机内置引擎、真账本），画面截下来转成 JPEG，按块打进日志（XIWEI_DUMP 的 SHOT 行），
@@ -68,19 +62,7 @@ class ScreenshotTest {
         rule.waitForIdle()
     }
 
-    private fun shot(name: String) {
-        rule.waitForIdle()
-        Thread.sleep(700) // 阻尼过渡走完
-        val bmp = rule.onRoot().captureToImage().asAndroidBitmap()
-        val out = ByteArrayOutputStream()
-        bmp.compress(Bitmap.CompressFormat.JPEG, 82, out)
-        val b64 = Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP)
-        val parts = b64.chunked(3000)
-        parts.forEachIndexed { i, p ->
-            Log.i("XIWEI_DUMP", "SHOT\t$name\t$i\t${parts.size}\t$p")
-            Thread.sleep(5) // 一口气写太快，logcat 读的那头会丢行
-        }
-    }
+    private fun shot(name: String) = rule.dump(name)
 
     private fun scrolled(name: String) {
         rule.onRoot().performTouchInput { swipeUp() }

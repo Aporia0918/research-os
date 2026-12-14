@@ -32,11 +32,12 @@ class Reader(
 ) {
     /**
      * shot 不为空表示文字来自截图识别：引擎先纠偏，再拿几次识别结果互相比对，标出要核对的地方；
-     * 大模型读的也是纠偏后的文字，改动清单和核对清单随结果带回。
+     * 大模型读的也是纠偏后的文字，改动清单和核对清单随结果带回。ai = false：这张图大模型刚看过没读成，不再问第二遍。
      */
     suspend fun parse(
         text: String,
         shot: Reading? = null,
+        ai: Boolean = true,
     ): JsonObject {
         val rules =
             engine.call(
@@ -49,7 +50,7 @@ class Reader(
                     }
                 },
             )
-        if (settings.llmKey.isBlank()) return rules
+        if (!ai || settings.llmKey.isBlank()) return rules
         val cleaned = rules["draft"]?.jsonPrimitive?.content ?: text
         val content =
             runCatching { chat("llm_request", buildJsonObject { put("text", cleaned) }) }.getOrElse { e ->
