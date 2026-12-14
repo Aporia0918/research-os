@@ -103,6 +103,7 @@
 | --- | --- | --- | --- | --- | --- |
 | V14-17 | 大模型看图读题 | 引擎 `xiwei/llm.py`（看图提示词、JSON 模式、关思考）、`api.py`（`see_request` / `see_result`）、`server.py`（默认 DeepSeek）；App `Photo.kt`（缩图转 JPEG）、`engine/Reader.kt`（`see`、`withImage`）、`SessionViewModel.kt`（先看图、失败回落本地）、`Settings.kt` / `SettingsScreen.kt`（默认 DeepSeek）、`engine/Engine.kt`（60 秒超时） | 截图先发给 DeepSeek 抄题面并出结构，本地 ML Kit 只兜底；没钥匙、出错都在提示条里说人话；图片不经过引擎进程 | 引擎 `tests/` 共 167 条（电脑上）；模拟器 `LlmReplyTest`、`ScreenshotTest` | 待核验（没用真钥匙调过，只用模拟回包测过） |
 | V14-18 | 界面重排 | App `ui/Type.kt`、`Components.kt`（`math`、`Push`、`Stage`、`Steps`、`Figure`）、`Home.kt`、`Verify.kt`、`Check.kt`、`SettingsScreen.kt`、`Rule.kt`、`MainActivity.kt` | 公式改衬线数学排版；正文至少一屏高，主按钮推到页底；首页大号数字、常驻新建按钮；雷达未测方向按先验画空心点；步骤页顶上加步骤刻度；揭晓页答案两栏对照；抽屉随内容高；底栏透明 | ktlint；模拟器 `ScreenshotTest` 37 张截图逐张看过 | 待核验（只在模拟器和云端跑过，没上真机） |
+| V14-19 | 录屏前查错 | App `SessionViewModel.kt`（退回本地后不再问第二遍大模型、读题中提示不提前消失）、`engine/Reader.kt`（`parse` 加 `ai`）、`engine/Engine.kt`（连接 15 秒、读超时可调）、`src/debug` 网络配置（测试版只放行 127.0.0.1 明文）；测试 `DeepSeekFlowTest.kt`（新）、`Dump.kt`（截图、通知权限共用）、`ScreenshotTest.kt` | 本机假 DeepSeek 模拟正常、慢、不回、格式不对、钥匙错、没余额、限流、服务器错、连不上、没填钥匙 | 模拟器 24 条（2 条按设计跳过）全过，云端运行 49270867534；ktlint | 待核验（没用真钥匙，没上真机） |
 
 ## 真实测试输出
 
