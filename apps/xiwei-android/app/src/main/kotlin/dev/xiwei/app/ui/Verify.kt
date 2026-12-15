@@ -51,6 +51,7 @@ fun ColumnScope.PremiseScreen(
     onPick: (List<String>) -> Unit,
     onNext: () -> Unit,
     onLater: () -> Unit,
+    onEdit: () -> Unit,
 ) {
     val p = state.parsed ?: return
     val train = state.mode == Mode.TRAIN
@@ -66,6 +67,7 @@ fun ColumnScope.PremiseScreen(
         p.claim?.let { Text("AI 的结论：$it", style = XwType.body, color = Xw.colors.ink) }
         p.steps.forEachIndexed { i, s -> Text("${i + 1}. $s", style = XwType.small, color = Xw.colors.inkSecondary) }
         if (p.claim == null && p.steps.isEmpty()) Text("这道题没有附 AI 的解答。", style = XwType.small, color = Xw.colors.inkMuted)
+        state.checkup?.let { CheckupList(it) }
     }
     Text(
         if (train) "点一处前提，引擎只改它；改了答案和方法都不变的会灰掉。" else "哪一处前提一改，结论或原方法就会变？点它。",
@@ -103,7 +105,11 @@ fun ColumnScope.PremiseScreen(
     if (state.precomputing) Text("正在后台出第一道变式、过四道门控", style = XwType.metricSmall, color = Xw.colors.inkMuted)
     ProgressThread(state.precomputing)
     PrimaryButton(if (train) "让引擎挑一处" else "进入步骤 2 · 反事实变式核验", onNext, enabled = state.busy == null)
-    if (!train) TextAction("稍后再核验", onLater, Modifier.align(Alignment.CenterHorizontally), style = XwType.small)
+    if (train) {
+        TextAction("你来改一处", onEdit, Modifier.align(Alignment.CenterHorizontally), enabled = state.busy == null, style = XwType.small)
+    } else {
+        TextAction("稍后再核验", onLater, Modifier.align(Alignment.CenterHorizontally), style = XwType.small)
+    }
 }
 
 /** 点中一处之后的脚注：关键前提给一句确认，干扰项展开灰色脚注说为什么无关；还没算出敏感度就照实说。 */
@@ -154,6 +160,7 @@ fun ColumnScope.VariantScreen(
     onNext: () -> Unit,
     onRules: () -> Unit,
     onHome: () -> Unit,
+    onEdit: () -> Unit,
 ) {
     val g = state.round ?: return
     StepHeader(2, "反事实变式核验", onBack)
@@ -180,6 +187,7 @@ fun ColumnScope.VariantScreen(
             onNext,
             onRules,
             onHome,
+            onEdit,
         )
     }
 }
@@ -287,9 +295,11 @@ private fun ColumnScope.Reveal(
     onNext: () -> Unit,
     onRules: () -> Unit,
     onHome: () -> Unit,
+    onEdit: () -> Unit,
 ) {
     val c = Xw.colors
     var full by rememberSaveable { mutableStateOf(false) }
+    var audit by rememberSaveable { mutableStateOf(false) }
     val after = state.after
     val (headline, tone) =
         when {
@@ -329,6 +339,11 @@ private fun ColumnScope.Reveal(
         after?.let { a -> home.evidenceOf(a.kc)?.let { Text("「${a.kc}」：" + layers(it), style = XwType.metricSmall, color = c.inkMuted) } }
         Text("判分：${r.verifier}", style = XwType.metricSmall, color = c.inkMuted)
     }
+    // 作答之后才解锁：先自己判断，再看 AI 的解答哪一步依赖了哪个条件
+    state.checkup?.let { ck ->
+        val wrong = ck.first?.let { " · 第 $it 步有问题" } ?: ""
+        Accordion("AI 解答体检", audit, { audit = !audit }, meta = "${ck.steps.size} 步$wrong") { CheckupList(ck) }
+    }
 
     val before = state.before ?: 0.0
     val now = after?.mastery ?: before
@@ -348,6 +363,7 @@ private fun ColumnScope.Reveal(
     PrimaryButton("下一道变式", onNext, enabled = state.busy == null)
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
         TextAction("写成规则", onRules, style = XwType.small)
+        TextAction("你来改一处", onEdit, enabled = state.busy == null, style = XwType.small)
         TextAction("回到工作台", onHome, style = XwType.small)
     }
 }

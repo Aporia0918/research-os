@@ -10,6 +10,7 @@ import json
 
 from .problem import KINDS, SLOT_TYPES, Problem, Slot
 from .rule import ATOMS, CLAIMS
+from .steps import chain
 
 _PREMISE = {
     "type": "object",
@@ -36,6 +37,7 @@ SCHEMA = {
         "steps": {"type": "array", "items": {"type": "string"}},
         "claim": {"type": "string"},
         "load_bearing": {"type": "integer"},
+        "chain": {"type": "array", "items": {"type": "string"}},  # 选填：老回复没有它照样合格
     },
 }
 
@@ -50,12 +52,14 @@ PROMPT = """你是理工科题目的结构化解析器。读下面这段学生�
   其余字段不用时填 ""。
 - steps：AI 给的解法，每步一句，最多 6 句。claim：AI 给的最终答案原文，没有就填 ""。
 - load_bearing：你认为哪条前提一改、整个解法就不能照搬（premises 的下标，从 0 数）；看不出填 -1。
+- chain：只对极限和定积分。把 AI 解答里的等式链按顺序抄成 SymPy 写法：中间每项是同一个极限（或同上下限的定积分）里
+  被求式换的写法，只写被求式，不写 lim 和 ∫；最后一项是 AI 算出的数。不要写题目本身，不要替 AI 改对。看不清就填 []。
 """
 
 
 EXAMPLE = ('输出一个 JSON 对象，例如：{"kind": "limit", "expr": "Abs(x)/x", "var": "x", "ask": "value", "rhs": [], '
            '"premises": [{"type": "point", "value": "0", "name": ""}, {"type": "side", "value": "+", "name": ""}], '
-           '"steps": ["x>0 时 |x|=x"], "claim": "1", "load_bearing": 1}\n')
+           '"steps": ["x>0 时 |x|=x"], "claim": "1", "load_bearing": 1, "chain": ["x/x", "1"]}\n')
 
 SEE_PROMPT = (PROMPT.replace("读下面这段学生和 AI 的对话（可能来自截图识别，有错字）",
                              "看这张图（题目照片，或学生和 AI 的对话截图）")
@@ -84,9 +88,21 @@ def see_request(model: str) -> dict:
     return _body(model, [{"type": "text", "text": SEE_PROMPT}])
 
 
+def _json(content: str) -> object:
+    """模型回复里的 JSON。正常是纯 JSON；接口不认 response_format 时会退回普通文本模式（见手机端 Reader.send），
+    那时回复可能包在 ```json 代码块里、前后带一句话，取第一个 { 到最后一个 } 之间。"""
+    try:
+        return json.loads(content)
+    except json.JSONDecodeError:
+        start, end = content.find("{"), content.rfind("}")
+        if start < 0 or end < start:
+            raise
+        return json.loads(content[start:end + 1])
+
+
 def seen(content: str) -> tuple[str, str]:
     """看图读题的回复 → (抄下来的题面, 去掉 text 后的结构)；结构交给 result 照常校验。连题面都没抄出来就报错。"""
-    data = json.loads(content)
+    data = _json(content)
     text = data.pop("text", None) if isinstance(data, dict) else None
     if not isinstance(text, str) or not text.strip():
         raise ValueError("没从图里读出题面")
@@ -110,7 +126,8 @@ def _check(value: object, schema: dict, path: str = "") -> None:
         if extra := set(value) - set(schema["properties"]):
             raise ValueError(f"{path or '根'} 多出字段 {sorted(extra)}")
         for k, sub in schema["properties"].items():
-            _check(value[k], sub, f"{path}.{k}")
+            if k in value:
+                _check(value[k], sub, f"{path}.{k}")
 
 
 def _value(type_: str, raw: str) -> object:
@@ -124,7 +141,7 @@ def _value(type_: str, raw: str) -> object:
 
 def result(content: str) -> dict:
     """模型回复的 message.content → {problem, claim, steps, key}；key 是 AI 提议的承重墙前提编号（可能为 None）。"""
-    data = json.loads(content)
+    data = _json(content)
     _check(data, SCHEMA)
     slots = tuple(Slot(f"c{i}", s["type"], _value(s["type"], s["value"]), s["name"].strip())
                   for i, s in enumerate(data["premises"], 1))
@@ -133,7 +150,7 @@ def result(content: str) -> dict:
                                                          for s in slots]})
     k = data["load_bearing"]
     return {"problem": p, "claim": data["claim"] or None, "steps": data["steps"][:6],
-            "key": slots[k].id if 0 <= k < len(slots) else None}
+            "key": slots[k].id if 0 <= k < len(slots) else None, "chain": chain(p, data.get("chain", []))}
 
 
 # ---- 学生的理解规则（v14 2.3 ①）：AI 只把学生的原话整理成 对象/条件/结论，条件和结论只能从固定清单里挑 ---------
@@ -160,6 +177,6 @@ def rule_request(words: str, model: str) -> dict:
 
 
 def rule_result(content: str) -> dict:
-    data = json.loads(content)
+    data = _json(content)
     _check(data, RULE_SCHEMA)
     return data

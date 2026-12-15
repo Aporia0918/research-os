@@ -58,6 +58,7 @@ import androidx.core.content.FileProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.xiwei.app.ui.CheckSheet
 import dev.xiwei.app.ui.DataScreen
+import dev.xiwei.app.ui.EditScreen
 import dev.xiwei.app.ui.Hairline
 import dev.xiwei.app.ui.HomeScreen
 import dev.xiwei.app.ui.InputScreen
@@ -203,7 +204,7 @@ private fun ColumnScope.Pages(
                 album,
                 camera,
             )
-        Screen.PREMISE -> PremiseScreen(s, home0, vm::pick, vm::verify, home0)
+        Screen.PREMISE -> PremiseScreen(s, home0, vm::pick, vm::verify, home0, vm::openEdits)
         Screen.VARIANT ->
             VariantScreen(
                 s,
@@ -218,7 +219,9 @@ private fun ColumnScope.Pages(
                 vm::nextVariant,
                 vm::openRules,
                 home0,
+                vm::openEdits,
             )
+        Screen.EDIT -> EditScreen(s, vm::back, vm::clearWhatIf, vm::whatIf)
         Screen.RULE -> RuleScreen(s, home, home0, vm::editRule, vm::organize, vm::checkRule)
         Screen.ZERO ->
             ZeroScreen(

@@ -128,9 +128,9 @@ interface LedgerDao {
 
     @Query(
         """SELECT kc,
-           COALESCE(SUM(correct AND NOT assisted), 0) AS solo,
-           COALESCE(SUM(assisted AND verdict != 'skipped'), 0) AS helped,
-           COALESCE(SUM(NOT correct AND NOT assisted AND verdict != 'skipped'), 0) AS wrong,
+           COALESCE(SUM(correct AND NOT assisted AND verdict != 'whatif'), 0) AS solo,
+           COALESCE(SUM(assisted AND verdict NOT IN ('skipped', 'whatif')), 0) AS helped,
+           COALESCE(SUM(NOT correct AND NOT assisted AND verdict NOT IN ('skipped', 'whatif')), 0) AS wrong,
            COALESCE(SUM(verdict = 'skipped'), 0) AS skipped,
            COALESCE(SUM(predicted = 1), 0) AS predictedRight,
            COUNT(predicted) AS predictions
@@ -240,6 +240,12 @@ class Ledger(
             next
         }
 
+    /**
+     * 「你来改一处」的一次预测：只记一笔（算进「判断对几次」），不动掌握度、不排期、不碰封印。
+     * 题是学生自己改的，不是系统出的复测，不能拿来证明掌握。
+     */
+    suspend fun note(a: Attempt) = dao.log(a.copy(verdict = WHATIF))
+
     private fun review(
         s: PremiseState,
         a: Attempt,
@@ -266,5 +272,6 @@ class Ledger(
 
     companion object {
         const val SKIPPED = "skipped"
+        const val WHATIF = "whatif"
     }
 }

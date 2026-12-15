@@ -4,7 +4,10 @@ import android.app.Application
 import android.graphics.Bitmap
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import dev.xiwei.app.engine.Checkup
 import dev.xiwei.app.engine.Doubt
+import dev.xiwei.app.engine.EditOption
+import dev.xiwei.app.engine.Edits
 import dev.xiwei.app.engine.EngineJson
 import dev.xiwei.app.engine.Example
 import dev.xiwei.app.engine.Generated
@@ -16,9 +19,11 @@ import dev.xiwei.app.engine.RuleCheck
 import dev.xiwei.app.engine.RuleTemplate
 import dev.xiwei.app.engine.Sense
 import dev.xiwei.app.engine.Sensitivity
+import dev.xiwei.app.engine.WhatIf
 import dev.xiwei.app.engine.reason
 import dev.xiwei.app.ledger.Attempt
 import dev.xiwei.app.ledger.Evidence
+import dev.xiwei.app.ledger.Ledger
 import dev.xiwei.app.ledger.PremiseState
 import dev.xiwei.app.ledger.Question
 import dev.xiwei.app.ledger.RuleVersion
@@ -44,9 +49,10 @@ import kotlinx.serialization.json.putJsonObject
 
 /**
  * 页面：核验工作台 → 新建（INPUT 手输）或分享进来的题面核对（CHECK）→ 步骤 1/2 识别关键前提（PREMISE）
- * → 步骤 2/2 反事实变式核验（VARIANT，交了才揭示）。另有规则与反例、平行零世界、设置、本地数据。
+ * → 步骤 2/2 反事实变式核验（VARIANT，交了才揭示）。揭示页和训练里可以「你来改一处」（EDIT）：学生自己改、先预测。
+ * 另有规则与反例、平行零世界、设置、本地数据。
  */
-enum class Screen { HOME, INPUT, CHECK, PREMISE, VARIANT, RULE, ZERO, SETTINGS, DATA }
+enum class Screen { HOME, INPUT, CHECK, PREMISE, VARIANT, EDIT, RULE, ZERO, SETTINGS, DATA }
 
 /** 核验：提交前不给对照高亮，先预测。训练：从账本里拿题练，变式和原题并排高亮，可以自己点一处来改。 */
 enum class Mode { VERIFY, TRAIN }
@@ -88,6 +94,8 @@ data class UiState(
     val screen: Screen = Screen.HOME,
     /** 规则页返回到哪：从揭示页点「写成规则」进来的回揭示页，别处进来的回工作台。 */
     val ruleFrom: Screen = Screen.HOME,
+    /** 「你来改一处」返回到哪：揭示页或步骤 1。 */
+    val editFrom: Screen = Screen.PREMISE,
     val busy: String? = null,
     val notice: String? = null,
     val draft: String = "",
@@ -129,6 +137,11 @@ data class UiState(
     val audit: NullAudit? = null,
     /** 刚删掉的那道题，撤销时原样放回。 */
     val removed: Question? = null,
+    /** AI 解答体检：读题后在后台算，算好前是 null；AI 解答拆不出等式链就一直是 null。 */
+    val checkup: Checkup? = null,
+    /** 「你来改一处」：每处前提能改成什么，和最近一次判定。 */
+    val edits: Edits? = null,
+    val whatIf: WhatIf? = null,
 ) {
     val assisted get() = hintLevel > 0 || reference
 }
@@ -167,7 +180,14 @@ class SessionViewModel(
     fun go(screen: Screen) = _state.update { it.copy(screen = screen, notice = null) }
 
     /** 返回键和左上角返回：规则页回到进来的地方，其余各页回工作台。 */
-    fun back() = go(if (_state.value.screen == Screen.RULE) _state.value.ruleFrom else Screen.HOME)
+    fun back() =
+        go(
+            when (_state.value.screen) {
+                Screen.RULE -> _state.value.ruleFrom
+                Screen.EDIT -> _state.value.editFrom
+                else -> Screen.HOME
+            },
+        )
 
     fun dismissNotice() = _state.update { it.copy(notice = null) }
 
@@ -267,6 +287,9 @@ class SessionViewModel(
                 parsed = parsed,
                 questionId = 0,
                 picked = null,
+                checkup = null,
+                edits = null,
+                whatIf = null,
             )
         }
         prepare(parsed, s.mode)
@@ -279,6 +302,7 @@ class SessionViewModel(
         mode: Mode,
     ) {
         viewModelScope.launch { rank(parsed) }
+        viewModelScope.launch { audit(parsed) }
         if (mode != Mode.VERIFY) return
         val job = viewModelScope.async { generate(null) }
         ahead = parsed.problem to job
@@ -372,6 +396,19 @@ class SessionViewModel(
         if (c?.ok != true) return
         val lit = c.premises.filter { it.wall || it.distractor }.map { it.id }.toSet()
         _state.update { if (it.parsed?.problem == parsed.problem) it.copy(lit = lit, senses = c.premises) else it }
+    }
+
+    /** AI 解答体检在后台算：等式链逐步核对，算好放进状态；AI 解答拆不出链、或引擎没算成，就不显示。 */
+    private suspend fun audit(parsed: Parsed) {
+        if (parsed.chain.isEmpty()) return
+        val args =
+            buildJsonObject {
+                put("problem", parsed.problem)
+                putJsonArray("chain") { parsed.chain.forEach { add(it) } }
+            }
+        val c = runCatching { EngineJson.decodeFromJsonElement(Checkup.serializer(), x.engine.call("checkup", args)) }.getOrNull()
+        if (c?.ok != true) return
+        _state.update { if (it.parsed?.problem == parsed.problem) it.copy(checkup = c) else it }
     }
 
     /** 复测按前提排期：取含这个前提的最近一道题，按核验走（先预测）。 */
@@ -518,6 +555,68 @@ class SessionViewModel(
         work("出下一道变式") {
             next(generate(null), stopNotice = "这一轮够了：再出题也看不出新东西，按复测时间再来")
         }
+
+    // ———————————————————— 你来改一处 ————————————————————
+
+    /** 打开「你来改一处」：取每处前提的候选取值（只有改法，没有答案，学生先预测）。 */
+    fun openEdits() =
+        work("取可以改的前提") {
+            val s = _state.value
+            val e =
+                s.edits
+                    ?: EngineJson.decodeFromJsonElement(
+                        Edits.serializer(),
+                        x.engine.call("edits", buildJsonObject { put("problem", s.parsed!!.problem) }),
+                    )
+            if (!e.ok || e.premises.isEmpty()) return@work _state.update { it.copy(notice = e.error ?: "这道题没有能改的前提") }
+            val from = if (s.screen == Screen.EDIT) s.editFrom else s.screen
+            _state.update { it.copy(screen = Screen.EDIT, editFrom = from, edits = e, whatIf = null) }
+        }
+
+    /** 换了改法或预测：上一次的判定收起来。 */
+    fun clearWhatIf() = _state.update { it.copy(whatIf = null) }
+
+    /** 学生改了一处、先预测：求解器判定新答案和预测对不对，再说 AI 原解法哪一步不能照搬。预测记一笔，不动掌握度。 */
+    fun whatIf(
+        slot: String,
+        option: EditOption,
+        predict: Guess,
+        typed: String,
+    ) = work("求解器在判定") {
+        val s = _state.value
+        val p = s.parsed!!
+        val raw =
+            x.engine.call(
+                "whatif",
+                buildJsonObject {
+                    put("problem", p.problem)
+                    put("slot", slot)
+                    put("value", option.value)
+                    put("predict", predict.api)
+                    if (typed.isNotBlank()) put("guess", typed)
+                    putJsonArray("chain") { p.chain.forEach { add(it) } }
+                    putJsonArray("methods") { p.methods.forEach { add(it) } }
+                },
+            )
+        val r = EngineJson.decodeFromJsonElement(WhatIf.serializer(), raw)
+        if (!r.ok) return@work _state.update { it.copy(notice = r.error ?: "这处改法先不判") }
+        val kc = p.premises.firstOrNull { it.id == slot }?.kc
+        if (kc != null && r.predicted != null && s.questionId != 0L) {
+            x.ledger.note(
+                Attempt(
+                    questionId = s.questionId,
+                    kc = kc,
+                    at = System.currentTimeMillis(),
+                    verdict = Ledger.WHATIF,
+                    correct = r.predicted,
+                    assisted = false,
+                    masteryAfter = x.ledger.mastery()[kc] ?: P0,
+                    predicted = r.predicted,
+                ),
+            )
+        }
+        _state.update { it.copy(whatIf = r) }
+    }
 
     // ———————————————————— 规则与反例 ————————————————————
 

@@ -1,0 +1,943 @@
+{
+ "summary": {
+  "正确解答误报": "0/12",
+  "注入错误定位到注入的那一步": "12/12",
+  "注入错误判成条件相关": 8,
+  "注入错误判成方法或计算错误": 2,
+  "注入错误待复核（分不清算错还是看错条件）": 2,
+  "你来改一处：菜单里的改法": 71,
+  "判定出结果": 69,
+  "答案改变": 42,
+  "其中 AI 原解法的方法步骤不能照搬": 19,
+  "答案不变": 26,
+  "改后题目不成立": 1,
+  "求解器与数值复核对不上、不判": 2,
+  "体检耗时中位/最长(秒)": [
+   0.039,
+   0.178
+  ],
+  "改一处判定耗时中位/最长(秒)": [
+   0.002,
+   0.079
+  ],
+  "环境": "电脑上，Python 3.13.18，SymPy 1.13.3"
+ },
+ "audits": [
+  {
+   "text": "求极限 lim(x→0) sin(x)/x",
+   "kind": "correct",
+   "verdict": "pass",
+   "first": null,
+   "seconds": 0.069
+  },
+  {
+   "text": "求极限 lim(x→0) (e^(2x)-1)/x",
+   "kind": "correct",
+   "verdict": "pass",
+   "first": null,
+   "seconds": 0.178
+  },
+  {
+   "text": "求极限 lim(x→0) (1-cos(x))/x^2",
+   "kind": "correct",
+   "verdict": "pass",
+   "first": null,
+   "seconds": 0.07
+  },
+  {
+   "text": "求极限 lim(x→0⁺) sqrt(x^2)/x",
+   "kind": "correct",
+   "verdict": "pass",
+   "first": null,
+   "seconds": 0.003
+  },
+  {
+   "text": "求极限 lim(x→+∞) (3x^2+1)/(x^2-2)",
+   "kind": "correct",
+   "verdict": "pass",
+   "first": null,
+   "seconds": 0.016
+  },
+  {
+   "text": "求极限 lim(x→1) (x^2-1)/(x-1)",
+   "kind": "correct",
+   "verdict": "pass",
+   "first": null,
+   "seconds": 0.022
+  },
+  {
+   "text": "求极限 lim(x→0) ln(1+3x)/x",
+   "kind": "correct",
+   "verdict": "pass",
+   "first": null,
+   "seconds": 0.076
+  },
+  {
+   "text": "求极限 lim(x→+∞) (1+1/x)^x",
+   "kind": "correct",
+   "verdict": "pass",
+   "first": null,
+   "seconds": 0.043
+  },
+  {
+   "text": "求 ∫_0^2 |x-1| dx",
+   "kind": "correct",
+   "verdict": "pass",
+   "first": null,
+   "seconds": 0.106
+  },
+  {
+   "text": "求 ∫_(-1)^1 x dx",
+   "kind": "correct",
+   "verdict": "pass",
+   "first": null,
+   "seconds": 0.128
+  },
+  {
+   "text": "求 ∫_0^2 sqrt(x^2) dx",
+   "kind": "correct",
+   "verdict": "pass",
+   "first": null,
+   "seconds": 0.049
+  },
+  {
+   "text": "设 a=2，求 lim(x→+∞) sqrt(a^2*x^2+1)/x",
+   "kind": "correct",
+   "verdict": "pass",
+   "first": null,
+   "seconds": 0.067
+  },
+  {
+   "text": "求极限 lim(x→1) (x^2+1)/(x+1)",
+   "kind": "injected",
+   "injectedAt": 1,
+   "want": "premise",
+   "verdict": "premise",
+   "first": 1,
+   "why": "第 1 步只有把 x→1 改成 x→∞、或把 x→1 改成 x→-∞ 才成立，AI 默认了不是这题的条件",
+   "seconds": 0.014
+  },
+  {
+   "text": "求极限 lim(x→+∞) sin(x)/x",
+   "kind": "injected",
+   "injectedAt": 1,
+   "want": "premise",
+   "verdict": "premise",
+   "first": 1,
+   "why": "第 1 步只有把 x→∞ 改成 x→0 才成立，AI 默认了不是这题的条件",
+   "seconds": 0.024
+  },
+  {
+   "text": "求极限 lim(x→0⁻) |x|/x",
+   "kind": "injected",
+   "injectedAt": 1,
+   "want": "premise",
+   "verdict": "premise",
+   "first": 1,
+   "why": "第 1 步只有把 x→0 改成 x→1、或把 左极限 改成 右极限、或把 没有外层绝对值 改成 有外层绝对值 才成立，AI 默认了不是这题的条件",
+   "seconds": 0.005
+  },
+  {
+   "text": "求极限 lim(x→0) (tan(x)-sin(x))/x^3",
+   "kind": "injected",
+   "injectedAt": 1,
+   "want": "method",
+   "verdict": "method",
+   "first": 1,
+   "why": "第 1 步怎么改条件都不成立，是方法用错了",
+   "seconds": 0.106
+  },
+  {
+   "text": "求极限 lim(x→+∞) (1+1/x)^x",
+   "kind": "injected",
+   "injectedAt": 1,
+   "want": "premise",
+   "verdict": "premise",
+   "first": 1,
+   "why": "第 1 步只有把 x→∞ 改成 x→0 才成立，AI 默认了不是这题的条件",
+   "seconds": 0.002
+  },
+  {
+   "text": "求 ∫_0^2 |x-1| dx",
+   "kind": "injected",
+   "injectedAt": 1,
+   "want": "premise",
+   "verdict": "premise",
+   "first": 1,
+   "why": "第 1 步只有把 积分下限 0 改成 1、或把 有外层绝对值 改成 没有外层绝对值 才成立，AI 默认了不是这题的条件",
+   "seconds": 0.035
+  },
+  {
+   "text": "求 ∫_(-1)^2 x dx",
+   "kind": "injected",
+   "injectedAt": 1,
+   "want": "review",
+   "verdict": "review",
+   "first": 1,
+   "why": "第 1 步可能算错了，也可能是看错了条件（把 积分下限 -1 改成 -2、或把 积分上限 2 改成 1 它就对了），待复核",
+   "seconds": 0.018
+  },
+  {
+   "text": "求 ∫_(-1)^1 1/x^2 dx",
+   "kind": "injected",
+   "injectedAt": 1,
+   "want": "calc",
+   "verdict": "calc",
+   "first": 1,
+   "why": "第 1 步得出的数不对，改哪个条件都对不上：算错了，或方法用错了",
+   "seconds": 0.119
+  },
+  {
+   "text": "设 a=-2，求 lim(x→+∞) sqrt(a^2*x^2+1)/x",
+   "kind": "injected",
+   "injectedAt": 1,
+   "want": "premise",
+   "verdict": "premise",
+   "first": 1,
+   "why": "第 1 步只有把 x→∞ 改成 x→-∞、或把 a=-2 改成 a=2 才成立，AI 默认了不是这题的条件",
+   "seconds": 0.029
+  },
+  {
+   "text": "求极限 lim(x→1) (x^2-1)/(x-1)",
+   "kind": "injected",
+   "injectedAt": 2,
+   "want": "review",
+   "verdict": "review",
+   "first": 2,
+   "why": "第 2 步可能算错了，也可能是看错了条件（把 x→1 改成 x→2 它就对了），待复核",
+   "seconds": 0.002
+  },
+  {
+   "text": "求 ∫_(-2)^0 sqrt(x^2) dx",
+   "kind": "injected",
+   "injectedAt": 1,
+   "want": "premise",
+   "verdict": "premise",
+   "first": 1,
+   "why": "第 1 步只有把 有|x| 改成 没有|x| 才成立，AI 默认了不是这题的条件",
+   "seconds": 0.054
+  },
+  {
+   "text": "求极限 lim(x→0⁺) |x|/x",
+   "kind": "injected",
+   "injectedAt": 1,
+   "want": "premise",
+   "verdict": "premise",
+   "first": 1,
+   "why": "第 1 步只有把 右极限 改成 左极限、或把 x→0 改成 x→-1 才成立，AI 默认了不是这题的条件",
+   "seconds": 0.004
+  }
+ ],
+ "edits": [
+  {
+   "text": "求极限 lim(x→0) sin(x)/x",
+   "slot": "趋近点",
+   "to": "x→∞",
+   "verdict": "changed",
+   "ai": "AI 的第 1 步只在 x→0 时成立，x→0 改成 x→∞ 后这一步不能照搬",
+   "aiMethodStep": 1,
+   "ok": true,
+   "seconds": 0.005
+  },
+  {
+   "text": "求极限 lim(x→0) sin(x)/x",
+   "slot": "趋近点",
+   "to": "x→-∞",
+   "verdict": "changed",
+   "ai": "AI 的第 1 步只在 x→0 时成立，x→0 改成 x→-∞ 后这一步不能照搬",
+   "aiMethodStep": 1,
+   "ok": true,
+   "seconds": 0.002
+  },
+  {
+   "text": "求极限 lim(x→0) sin(x)/x",
+   "slot": "趋近点",
+   "to": "x→1",
+   "verdict": "changed",
+   "ai": "AI 的第 1 步只在 x→0 时成立，x→0 改成 x→1 后这一步不能照搬",
+   "aiMethodStep": 1,
+   "ok": true,
+   "seconds": 0.002
+  },
+  {
+   "text": "求极限 lim(x→0) sin(x)/x",
+   "slot": "趋近点",
+   "to": "x→-1",
+   "verdict": "changed",
+   "ai": "AI 的第 1 步只在 x→0 时成立，x→0 改成 x→-1 后这一步不能照搬",
+   "aiMethodStep": 1,
+   "ok": true,
+   "seconds": 0.002
+  },
+  {
+   "text": "求极限 lim(x→0) sin(x)/x",
+   "slot": "单侧方向",
+   "to": "右极限",
+   "verdict": "same",
+   "ai": "AI 的每一步在新题上都还成立",
+   "aiMethodStep": null,
+   "ok": true,
+   "seconds": 0.001
+  },
+  {
+   "text": "求极限 lim(x→0) sin(x)/x",
+   "slot": "单侧方向",
+   "to": "左极限",
+   "verdict": "same",
+   "ai": "AI 的每一步在新题上都还成立",
+   "aiMethodStep": null,
+   "ok": true,
+   "seconds": 0.001
+  },
+  {
+   "text": "求极限 lim(x→0) sin(x)/x",
+   "slot": "绝对值与符号",
+   "to": "有外层绝对值",
+   "verdict": "same",
+   "ai": "AI 的每一步在新题上都还成立",
+   "aiMethodStep": null,
+   "ok": true,
+   "seconds": 0.001
+  },
+  {
+   "text": "求极限 lim(x→0) (e^(2x)-1)/x",
+   "slot": "趋近点",
+   "to": "x→∞",
+   "verdict": "changed",
+   "ai": "AI 的第 1 步只在 x→0 时成立，x→0 改成 x→∞ 后这一步不能照搬",
+   "aiMethodStep": 1,
+   "ok": true,
+   "seconds": 0.013
+  },
+  {
+   "text": "求极限 lim(x→0) (e^(2x)-1)/x",
+   "slot": "趋近点",
+   "to": "x→-∞",
+   "verdict": "changed",
+   "ai": "AI 的第 1 步只在 x→0 时成立，x→0 改成 x→-∞ 后这一步不能照搬",
+   "aiMethodStep": 1,
+   "ok": true,
+   "seconds": 0.014
+  },
+  {
+   "text": "求极限 lim(x→0) (e^(2x)-1)/x",
+   "slot": "趋近点",
+   "to": "x→1",
+   "verdict": "changed",
+   "ai": "AI 的第 1 步只在 x→0 时成立，x→0 改成 x→1 后这一步不能照搬",
+   "aiMethodStep": 1,
+   "ok": true,
+   "seconds": 0.003
+  },
+  {
+   "text": "求极限 lim(x→0) (e^(2x)-1)/x",
+   "slot": "趋近点",
+   "to": "x→-1",
+   "verdict": "changed",
+   "ai": "AI 的第 1 步只在 x→0 时成立，x→0 改成 x→-1 后这一步不能照搬",
+   "aiMethodStep": 1,
+   "ok": true,
+   "seconds": 0.002
+  },
+  {
+   "text": "求极限 lim(x→0) (e^(2x)-1)/x",
+   "slot": "单侧方向",
+   "to": "右极限",
+   "verdict": "same",
+   "ai": "AI 的每一步在新题上都还成立",
+   "aiMethodStep": null,
+   "ok": true,
+   "seconds": 0.001
+  },
+  {
+   "text": "求极限 lim(x→0) (e^(2x)-1)/x",
+   "slot": "单侧方向",
+   "to": "左极限",
+   "verdict": "same",
+   "ai": "AI 的每一步在新题上都还成立",
+   "aiMethodStep": null,
+   "ok": true,
+   "seconds": 0.001
+  },
+  {
+   "text": "求极限 lim(x→0) (e^(2x)-1)/x",
+   "slot": "绝对值与符号",
+   "to": "有外层绝对值",
+   "verdict": "same",
+   "ai": "AI 的每一步在新题上都还成立",
+   "aiMethodStep": null,
+   "ok": true,
+   "seconds": 0.002
+  },
+  {
+   "text": "求极限 lim(x→0) (1-cos(x))/x^2",
+   "slot": "趋近点",
+   "to": "x→∞",
+   "verdict": "changed",
+   "ai": "AI 的第 1 步只在 x→0 时成立，x→0 改成 x→∞ 后这一步不能照搬",
+   "aiMethodStep": 1,
+   "ok": true,
+   "seconds": 0.002
+  },
+  {
+   "text": "求极限 lim(x→0) (1-cos(x))/x^2",
+   "slot": "趋近点",
+   "to": "x→-∞",
+   "verdict": "changed",
+   "ai": "AI 的第 1 步只在 x→0 时成立，x→0 改成 x→-∞ 后这一步不能照搬",
+   "aiMethodStep": 1,
+   "ok": true,
+   "seconds": 0.001
+  },
+  {
+   "text": "求极限 lim(x→0) (1-cos(x))/x^2",
+   "slot": "趋近点",
+   "to": "x→1",
+   "verdict": "changed",
+   "ai": "AI 的第 1 步只在 x→0 时成立，x→0 改成 x→1 后这一步不能照搬",
+   "aiMethodStep": 1,
+   "ok": true,
+   "seconds": 0.003
+  },
+  {
+   "text": "求极限 lim(x→0) (1-cos(x))/x^2",
+   "slot": "趋近点",
+   "to": "x→-1",
+   "verdict": "changed",
+   "ai": "AI 的第 1 步只在 x→0 时成立，x→0 改成 x→-1 后这一步不能照搬",
+   "aiMethodStep": 1,
+   "ok": true,
+   "seconds": 0.002
+  },
+  {
+   "text": "求极限 lim(x→0) (1-cos(x))/x^2",
+   "slot": "单侧方向",
+   "to": "右极限",
+   "verdict": "same",
+   "ai": "AI 的每一步在新题上都还成立",
+   "aiMethodStep": null,
+   "ok": true,
+   "seconds": 0.001
+  },
+  {
+   "text": "求极限 lim(x→0) (1-cos(x))/x^2",
+   "slot": "单侧方向",
+   "to": "左极限",
+   "verdict": "same",
+   "ai": "AI 的每一步在新题上都还成立",
+   "aiMethodStep": null,
+   "ok": true,
+   "seconds": 0.001
+  },
+  {
+   "text": "求极限 lim(x→0) (1-cos(x))/x^2",
+   "slot": "绝对值与符号",
+   "to": "有外层绝对值",
+   "verdict": "same",
+   "ai": "AI 的每一步在新题上都还成立",
+   "aiMethodStep": null,
+   "ok": true,
+   "seconds": 0.002
+  },
+  {
+   "text": "求极限 lim(x→0⁺) sqrt(x^2)/x",
+   "slot": "趋近点",
+   "to": "x→1",
+   "verdict": "same",
+   "ai": "AI 的每一步在新题上都还成立",
+   "aiMethodStep": null,
+   "ok": true,
+   "seconds": 0.002
+  },
+  {
+   "text": "求极限 lim(x→0⁺) sqrt(x^2)/x",
+   "slot": "趋近点",
+   "to": "x→-1",
+   "verdict": "changed",
+   "ai": "AI 的第 1 步只在 x→0 时成立，x→0 改成 x→-1 后这一步不能照搬",
+   "aiMethodStep": 1,
+   "ok": true,
+   "seconds": 0.002
+  },
+  {
+   "text": "求极限 lim(x→0⁺) sqrt(x^2)/x",
+   "slot": "单侧方向",
+   "to": "左极限",
+   "verdict": "changed",
+   "ai": "AI 的第 1 步只在 右极限 时成立，右极限 改成 左极限 后这一步不能照搬",
+   "aiMethodStep": 1,
+   "ok": true,
+   "seconds": 0.001
+  },
+  {
+   "text": "求极限 lim(x→0⁺) sqrt(x^2)/x",
+   "slot": "单侧方向",
+   "to": "双侧极限",
+   "verdict": "changed",
+   "ai": "AI 的第 1 步只在 右极限 时成立，右极限 改成 双侧极限 后这一步不能照搬",
+   "aiMethodStep": 1,
+   "ok": true,
+   "seconds": 0.001
+  },
+  {
+   "text": "求极限 lim(x→0⁺) sqrt(x^2)/x",
+   "slot": "绝对值与符号",
+   "to": "有外层绝对值",
+   "verdict": "same",
+   "ai": "AI 的每一步在新题上都还成立",
+   "aiMethodStep": null,
+   "ok": true,
+   "seconds": 0.002
+  },
+  {
+   "text": "求极限 lim(x→0⁺) sqrt(x^2)/x",
+   "slot": "绝对值与符号",
+   "to": "没有|x|",
+   "verdict": "same",
+   "ai": "AI 的每一步在新题上都还成立",
+   "aiMethodStep": null,
+   "ok": true,
+   "seconds": 0.001
+  },
+  {
+   "text": "求极限 lim(x→+∞) (3x^2+1)/(x^2-2)",
+   "slot": "趋近点",
+   "to": "x→0",
+   "verdict": "changed",
+   "ai": "AI 的方法照样能用，只是最后代入算出的数变了",
+   "aiMethodStep": null,
+   "ok": true,
+   "seconds": 0.003
+  },
+  {
+   "text": "求极限 lim(x→+∞) (3x^2+1)/(x^2-2)",
+   "slot": "趋近点",
+   "to": "x→-∞",
+   "verdict": "same",
+   "ai": "AI 的每一步在新题上都还成立",
+   "aiMethodStep": null,
+   "ok": true,
+   "seconds": 0.002
+  },
+  {
+   "text": "求极限 lim(x→+∞) (3x^2+1)/(x^2-2)",
+   "slot": "绝对值与符号",
+   "to": "有外层绝对值",
+   "verdict": "same",
+   "ai": "AI 的每一步在新题上都还成立",
+   "aiMethodStep": null,
+   "ok": true,
+   "seconds": 0.002
+  },
+  {
+   "text": "求极限 lim(x→1) (x^2-1)/(x-1)",
+   "slot": "趋近点",
+   "to": "x→0",
+   "verdict": "changed",
+   "ai": "AI 的方法照样能用，只是最后代入算出的数变了",
+   "aiMethodStep": null,
+   "ok": true,
+   "seconds": 0.002
+  },
+  {
+   "text": "求极限 lim(x→1) (x^2-1)/(x-1)",
+   "slot": "趋近点",
+   "to": "x→∞",
+   "verdict": "changed",
+   "ai": "AI 的方法照样能用，只是最后代入算出的数变了",
+   "aiMethodStep": null,
+   "ok": true,
+   "seconds": 0.001
+  },
+  {
+   "text": "求极限 lim(x→1) (x^2-1)/(x-1)",
+   "slot": "趋近点",
+   "to": "x→-∞",
+   "verdict": "changed",
+   "ai": "AI 的方法照样能用，只是最后代入算出的数变了",
+   "aiMethodStep": null,
+   "ok": true,
+   "seconds": 0.002
+  },
+  {
+   "text": "求极限 lim(x→1) (x^2-1)/(x-1)",
+   "slot": "趋近点",
+   "to": "x→2",
+   "verdict": "changed",
+   "ai": "AI 的方法照样能用，只是最后代入算出的数变了",
+   "aiMethodStep": null,
+   "ok": true,
+   "seconds": 0.002
+  },
+  {
+   "text": "求极限 lim(x→1) (x^2-1)/(x-1)",
+   "slot": "单侧方向",
+   "to": "右极限",
+   "verdict": "same",
+   "ai": "AI 的每一步在新题上都还成立",
+   "aiMethodStep": null,
+   "ok": true,
+   "seconds": 0.002
+  },
+  {
+   "text": "求极限 lim(x→1) (x^2-1)/(x-1)",
+   "slot": "单侧方向",
+   "to": "左极限",
+   "verdict": "same",
+   "ai": "AI 的每一步在新题上都还成立",
+   "aiMethodStep": null,
+   "ok": true,
+   "seconds": 0.001
+  },
+  {
+   "text": "求极限 lim(x→1) (x^2-1)/(x-1)",
+   "slot": "绝对值与符号",
+   "to": "有外层绝对值",
+   "verdict": "same",
+   "ai": "AI 的每一步在新题上都还成立",
+   "aiMethodStep": null,
+   "ok": true,
+   "seconds": 0.002
+  },
+  {
+   "text": "求极限 lim(x→0) ln(1+3x)/x",
+   "slot": "趋近点",
+   "to": "x→∞",
+   "verdict": "changed",
+   "ai": "AI 的方法照样能用，只是最后代入算出的数变了",
+   "aiMethodStep": null,
+   "ok": true,
+   "seconds": 0.019
+  },
+  {
+   "text": "求极限 lim(x→0) ln(1+3x)/x",
+   "slot": "趋近点",
+   "to": "x→-∞",
+   "verdict": null,
+   "ai": null,
+   "aiMethodStep": null,
+   "ok": false,
+   "seconds": 0.001
+  },
+  {
+   "text": "求极限 lim(x→0) ln(1+3x)/x",
+   "slot": "趋近点",
+   "to": "x→1",
+   "verdict": "changed",
+   "ai": "AI 的第 1 步只在 x→0 时成立，x→0 改成 x→1 后这一步不能照搬",
+   "aiMethodStep": 1,
+   "ok": true,
+   "seconds": 0.004
+  },
+  {
+   "text": "求极限 lim(x→0) ln(1+3x)/x",
+   "slot": "趋近点",
+   "to": "x→-1",
+   "verdict": "ill",
+   "ai": null,
+   "aiMethodStep": null,
+   "ok": true,
+   "seconds": 0.0
+  },
+  {
+   "text": "求极限 lim(x→0) ln(1+3x)/x",
+   "slot": "单侧方向",
+   "to": "右极限",
+   "verdict": "same",
+   "ai": "AI 的每一步在新题上都还成立",
+   "aiMethodStep": null,
+   "ok": true,
+   "seconds": 0.002
+  },
+  {
+   "text": "求极限 lim(x→0) ln(1+3x)/x",
+   "slot": "单侧方向",
+   "to": "左极限",
+   "verdict": "same",
+   "ai": "AI 的每一步在新题上都还成立",
+   "aiMethodStep": null,
+   "ok": true,
+   "seconds": 0.002
+  },
+  {
+   "text": "求极限 lim(x→0) ln(1+3x)/x",
+   "slot": "绝对值与符号",
+   "to": "有外层绝对值",
+   "verdict": "same",
+   "ai": "AI 的每一步在新题上都还成立",
+   "aiMethodStep": null,
+   "ok": true,
+   "seconds": 0.002
+  },
+  {
+   "text": "求极限 lim(x→+∞) (1+1/x)^x",
+   "slot": "趋近点",
+   "to": "x→0",
+   "verdict": null,
+   "ai": null,
+   "aiMethodStep": null,
+   "ok": false,
+   "seconds": 0.002
+  },
+  {
+   "text": "求极限 lim(x→+∞) (1+1/x)^x",
+   "slot": "趋近点",
+   "to": "x→-∞",
+   "verdict": "same",
+   "ai": "AI 的每一步在新题上都还成立",
+   "aiMethodStep": null,
+   "ok": true,
+   "seconds": 0.003
+  },
+  {
+   "text": "求极限 lim(x→+∞) (1+1/x)^x",
+   "slot": "绝对值与符号",
+   "to": "有外层绝对值",
+   "verdict": "same",
+   "ai": "AI 的每一步在新题上都还成立",
+   "aiMethodStep": null,
+   "ok": true,
+   "seconds": 0.002
+  },
+  {
+   "text": "求 ∫_0^2 |x-1| dx",
+   "slot": "积分下限",
+   "to": "积分下限 -∞",
+   "verdict": "changed",
+   "ai": "AI 的方法照样能用，只是最后代入算出的数变了",
+   "aiMethodStep": null,
+   "ok": true,
+   "seconds": 0.079
+  },
+  {
+   "text": "求 ∫_0^2 |x-1| dx",
+   "slot": "积分下限",
+   "to": "积分下限 -2",
+   "verdict": "changed",
+   "ai": "AI 的方法照样能用，只是最后代入算出的数变了",
+   "aiMethodStep": null,
+   "ok": true,
+   "seconds": 0.009
+  },
+  {
+   "text": "求 ∫_0^2 |x-1| dx",
+   "slot": "积分下限",
+   "to": "积分下限 1",
+   "verdict": "changed",
+   "ai": "AI 的方法照样能用，只是最后代入算出的数变了",
+   "aiMethodStep": null,
+   "ok": true,
+   "seconds": 0.006
+  },
+  {
+   "text": "求 ∫_0^2 |x-1| dx",
+   "slot": "积分上限",
+   "to": "积分上限 ∞",
+   "verdict": "changed",
+   "ai": "AI 的方法照样能用，只是最后代入算出的数变了",
+   "aiMethodStep": null,
+   "ok": true,
+   "seconds": 0.04
+  },
+  {
+   "text": "求 ∫_0^2 |x-1| dx",
+   "slot": "积分上限",
+   "to": "积分上限 4",
+   "verdict": "changed",
+   "ai": "AI 的方法照样能用，只是最后代入算出的数变了",
+   "aiMethodStep": null,
+   "ok": true,
+   "seconds": 0.007
+  },
+  {
+   "text": "求 ∫_0^2 |x-1| dx",
+   "slot": "积分上限",
+   "to": "积分上限 1",
+   "verdict": "changed",
+   "ai": "AI 的方法照样能用，只是最后代入算出的数变了",
+   "aiMethodStep": null,
+   "ok": true,
+   "seconds": 0.004
+  },
+  {
+   "text": "求 ∫_0^2 |x-1| dx",
+   "slot": "绝对值与符号",
+   "to": "没有外层绝对值",
+   "verdict": "changed",
+   "ai": "AI 的方法照样能用，只是最后代入算出的数变了",
+   "aiMethodStep": null,
+   "ok": true,
+   "seconds": 0.002
+  },
+  {
+   "text": "求 ∫_(-1)^1 x dx",
+   "slot": "积分下限",
+   "to": "积分下限 -∞",
+   "verdict": "changed",
+   "ai": "AI 的方法照样能用，只是最后代入算出的数变了",
+   "aiMethodStep": null,
+   "ok": true,
+   "seconds": 0.005
+  },
+  {
+   "text": "求 ∫_(-1)^1 x dx",
+   "slot": "积分下限",
+   "to": "积分下限 -2",
+   "verdict": "changed",
+   "ai": "AI 的方法照样能用，只是最后代入算出的数变了",
+   "aiMethodStep": null,
+   "ok": true,
+   "seconds": 0.003
+  },
+  {
+   "text": "求 ∫_(-1)^1 x dx",
+   "slot": "积分下限",
+   "to": "积分下限 0",
+   "verdict": "changed",
+   "ai": "AI 的方法照样能用，只是最后代入算出的数变了",
+   "aiMethodStep": null,
+   "ok": true,
+   "seconds": 0.002
+  },
+  {
+   "text": "求 ∫_(-1)^1 x dx",
+   "slot": "积分上限",
+   "to": "积分上限 ∞",
+   "verdict": "changed",
+   "ai": "AI 的方法照样能用，只是最后代入算出的数变了",
+   "aiMethodStep": null,
+   "ok": true,
+   "seconds": 0.004
+  },
+  {
+   "text": "求 ∫_(-1)^1 x dx",
+   "slot": "积分上限",
+   "to": "积分上限 2",
+   "verdict": "changed",
+   "ai": "AI 的方法照样能用，只是最后代入算出的数变了",
+   "aiMethodStep": null,
+   "ok": true,
+   "seconds": 0.003
+  },
+  {
+   "text": "求 ∫_(-1)^1 x dx",
+   "slot": "积分上限",
+   "to": "积分上限 0",
+   "verdict": "changed",
+   "ai": "AI 的方法照样能用，只是最后代入算出的数变了",
+   "aiMethodStep": null,
+   "ok": true,
+   "seconds": 0.003
+  },
+  {
+   "text": "求 ∫_(-1)^1 x dx",
+   "slot": "绝对值与符号",
+   "to": "有外层绝对值",
+   "verdict": "changed",
+   "ai": "AI 的方法照样能用，只是最后代入算出的数变了",
+   "aiMethodStep": null,
+   "ok": true,
+   "seconds": 0.005
+  },
+  {
+   "text": "求 ∫_0^2 sqrt(x^2) dx",
+   "slot": "积分下限",
+   "to": "积分下限 -∞",
+   "verdict": "changed",
+   "ai": "AI 的方法照样能用，只是最后代入算出的数变了",
+   "aiMethodStep": null,
+   "ok": true,
+   "seconds": 0.075
+  },
+  {
+   "text": "求 ∫_0^2 sqrt(x^2) dx",
+   "slot": "积分下限",
+   "to": "积分下限 -2",
+   "verdict": "changed",
+   "ai": "AI 的第 1 步只在 积分下限 0 时成立，积分下限 0 改成 -2 后这一步不能照搬",
+   "aiMethodStep": 1,
+   "ok": true,
+   "seconds": 0.006
+  },
+  {
+   "text": "求 ∫_0^2 sqrt(x^2) dx",
+   "slot": "积分上限",
+   "to": "积分上限 ∞",
+   "verdict": "changed",
+   "ai": "AI 的方法照样能用，只是最后代入算出的数变了",
+   "aiMethodStep": null,
+   "ok": true,
+   "seconds": 0.006
+  },
+  {
+   "text": "求 ∫_0^2 sqrt(x^2) dx",
+   "slot": "积分上限",
+   "to": "积分上限 4",
+   "verdict": "changed",
+   "ai": "AI 的方法照样能用，只是最后代入算出的数变了",
+   "aiMethodStep": null,
+   "ok": true,
+   "seconds": 0.004
+  },
+  {
+   "text": "求 ∫_0^2 sqrt(x^2) dx",
+   "slot": "绝对值与符号",
+   "to": "有外层绝对值",
+   "verdict": "same",
+   "ai": "AI 的每一步在新题上都还成立",
+   "aiMethodStep": null,
+   "ok": true,
+   "seconds": 0.003
+  },
+  {
+   "text": "求 ∫_0^2 sqrt(x^2) dx",
+   "slot": "绝对值与符号",
+   "to": "没有|x|",
+   "verdict": "same",
+   "ai": "AI 的每一步在新题上都还成立",
+   "aiMethodStep": null,
+   "ok": true,
+   "seconds": 0.002
+  },
+  {
+   "text": "设 a=2，求 lim(x→+∞) sqrt(a^2*x^2+1)/x",
+   "slot": "趋近点",
+   "to": "x→0",
+   "verdict": "changed",
+   "ai": "AI 的第 1 步只在 x→∞ 时成立，x→∞ 改成 x→0 后这一步不能照搬",
+   "aiMethodStep": 1,
+   "ok": true,
+   "seconds": 0.014
+  },
+  {
+   "text": "设 a=2，求 lim(x→+∞) sqrt(a^2*x^2+1)/x",
+   "slot": "趋近点",
+   "to": "x→-∞",
+   "verdict": "changed",
+   "ai": "AI 的第 1 步只在 x→∞ 时成立，x→∞ 改成 x→-∞ 后这一步不能照搬",
+   "aiMethodStep": 1,
+   "ok": true,
+   "seconds": 0.003
+  },
+  {
+   "text": "设 a=2，求 lim(x→+∞) sqrt(a^2*x^2+1)/x",
+   "slot": "绝对值与符号",
+   "to": "有外层绝对值",
+   "verdict": "same",
+   "ai": "AI 的每一步在新题上都还成立",
+   "aiMethodStep": null,
+   "ok": true,
+   "seconds": 0.003
+  },
+  {
+   "text": "设 a=2，求 lim(x→+∞) sqrt(a^2*x^2+1)/x",
+   "slot": "参数取值",
+   "to": "a=-2",
+   "verdict": "same",
+   "ai": "AI 的第 1 步只在 a=2 时成立，a=2 改成 a=-2 后这一步不能照搬",
+   "aiMethodStep": 1,
+   "ok": true,
+   "seconds": 0.002
+  }
+ ]
+}

@@ -11,6 +11,7 @@ import sympy as sp
 
 from .code import Unsafe, extract, given, run, template
 from .problem import UNKNOWNS, Problem, Slot, to_expr
+from .steps import chain
 
 _PARAM = re.compile(r"(?:设|令|其中|已知)\s*((?:[A-Za-z]\s*=\s*[-+]?[\d./]+\s*[,，、和及]?\s*)+)")
 _LIM = re.compile(r"lim\s*[({_]?\s*\{?\s*([a-zα-ω])\s*(?:→|->|\\to)\s*([^)}\s]+?)\s*\}?\s*[)}]?\s+(.+)", re.S)
@@ -133,6 +134,56 @@ def _tidy(text: str) -> str:
     text = re.sub(r"[₀-₉]+", lambda m: "_" + m[0].translate(_SUB), text)
     text = re.sub(r"[⁰¹²³⁴-⁹]+", lambda m: "^" + m[0].translate(_SUP), text)
     return text.translate(str.maketrans({"−": "-", "×": "*", "÷": "/", "（": "(", "）": ")"}))
+
+
+_HAN = r"\u3000-\u303f\u4e00-\u9fff\uff01-\uff0f\uff1a-\uff20"  # 汉字和全角标点
+_EDGE = re.compile(rf"^[{_HAN}\s:]+|[{_HAN}\s.]+$")
+
+
+def _piece(raw: str, p: Problem) -> str | None:
+    """等式链里的一项 → 被求式或数。另一个极限、换了上下限的积分认不出，返回 None。"""
+    raw = _EDGE.sub("", raw).strip("$ ")
+    if not raw:
+        return None
+    if "\\" in raw:
+        from latex2sympy2_extended import latex2sympy
+
+        try:
+            e = latex2sympy(raw)
+        except Exception:
+            return None
+        if isinstance(e, sp.Integral) and len(e.limits[0]) == 3:
+            bounds = [sp.sstr(v) for v in e.limits[0][1:]]
+            e = e.function if bounds == [str(s.value) for s in (p.first("lower"), p.first("upper")) if s] else None
+        elif isinstance(e, sp.Limit):
+            e = e.args[0]
+        return sp.sstr(e) if e is not None else None
+    if m := _LIM.search(raw):
+        raw = m.group(3) if m.group(1) == p.var else ""
+    elif raw.startswith("lim"):  # 链里后面几项常省掉 (x→…)
+        raw = raw[3:]
+    elif m := _INT.search(raw):
+        lo, hi, raw, var = m.groups()
+        bounds = [str(s.value) for s in (p.first("lower"), p.first("upper")) if s]
+        if var != p.var or [_point(lo)[0], _point(hi)[0]] != bounds:
+            return None
+    f, wrapped = _plain_body(raw) if raw else ("", False)
+    return (f"Abs({f})" if wrapped else f) or None
+
+
+def solution(text: str, p: Problem) -> list[str]:
+    """AI 解答里最长的一条等式链（不含题目本身）→ 体检的步骤，最后一项须是一个数。只认极限和定积分；认不出返回 []，
+    这道题就不做体检，照常出变式。"""
+    if p.kind not in ("limit", "integral"):
+        return []
+    best: list[str] = []
+    for sentence in re.split(r"[。；;\n，,]", _params(_tidy(text))[1]):
+        if "=" not in sentence:
+            continue
+        pieces = chain(p, [q for raw in sentence.split("=") if (q := _piece(raw, p)) is not None])
+        if len(pieces) > len(best):
+            best = pieces
+    return best
 
 
 def _from_code(text: str) -> Problem | None:

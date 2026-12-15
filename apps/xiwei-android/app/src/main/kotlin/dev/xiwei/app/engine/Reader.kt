@@ -6,7 +6,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
-import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
@@ -94,12 +93,24 @@ class Reader(
         args: JsonObject,
     ): String {
         val body = engine.call(request, JsonObject(args + ("model" to JsonPrimitive(settings.llmModel))))["body"] ?: throw BadReply()
-        return send(body)
+        return send(body.jsonObject)
     }
 
-    private suspend fun send(body: JsonElement): String =
+    /**
+     * 先按 JSON 模式问。有的接口（或者同一个模型配上图片时）不认 response_format，回 400：
+     * 去掉它用普通文本模式再问一次，回复里的 JSON 由引擎从文字里取出来（llm._json）。别的错误照常抛。
+     */
+    private suspend fun send(body: JsonObject): String =
         withContext(Dispatchers.IO) {
-            answerText(Http.post("${settings.llmBase.trimEnd('/')}/chat/completions", body.toString(), settings.llmKey))
+            val url = "${settings.llmBase.trimEnd('/')}/chat/completions"
+            val raw =
+                try {
+                    Http.post(url, body.toString(), settings.llmKey)
+                } catch (e: HttpError) {
+                    if (e.code != 400 || "response_format" !in body) throw e
+                    Http.post(url, JsonObject(body - "response_format").toString(), settings.llmKey)
+                }
+            answerText(raw)
         }
 }
 
@@ -138,6 +149,7 @@ fun reason(e: Throwable): String =
     when (e) {
         is HttpError ->
             when (e.code) {
+                400 -> "请求格式对方不认，可能这个模型不支持看图"
                 401, 403 -> "钥匙不对或没有权限"
                 402 -> "账户余额不够"
                 404 -> "接口地址或模型名不对"

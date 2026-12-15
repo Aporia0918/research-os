@@ -122,3 +122,24 @@ def test_server_call_matches_phone_contract():
     g = c.post("/call/generate", json={"problem": p["problem"]}).json()
     assert g["ok"] and g["variant"]["changed"]
     assert c.post("/call/nope", json={}).json()["ok"] is False
+
+
+@pytest.mark.parametrize("wrap", ["```json\n{}\n```", "好的，结果如下：\n{}\n以上。", "{}"])
+def test_plain_text_reply_still_parses(wrap):
+    """接口不认 json_object 时手机端去掉 response_format 重发，回复可能带代码块或一句话，照样能取出 JSON。"""
+    r = api_llm_result(TEXT, wrap.replace("{}", json.dumps(REPLY, ensure_ascii=False)))
+    assert r["ok"] and r["source"] == "llm" and "llmError" not in r
+
+
+def test_seen_plain_text_reply_still_parses():
+    r = api_see_result("```json\n" + json.dumps({"text": TEXT, **REPLY}, ensure_ascii=False) + "\n```")
+    assert r["ok"] and r["seen"] and r["source"] == "llm"
+
+
+def test_chain_is_optional_and_checked():
+    old = api_llm_result(TEXT, json.dumps(REPLY, ensure_ascii=False))
+    assert old["ok"] and old["chain"] == ["1"]  # 老格式没有 chain：退回规则从原文「|x|/x = 1」拆
+    new = api_llm_result(TEXT, json.dumps({**REPLY, "chain": ["x/x", "1"]}))
+    assert new["chain"] == ["x/x", "1"]
+    junk = api_llm_result(TEXT, json.dumps({**REPLY, "chain": ["y/x", "1"]}))
+    assert junk["ok"] and junk["chain"] == ["1"]  # 带了题里没有的字母，整条不要，退回规则拆的

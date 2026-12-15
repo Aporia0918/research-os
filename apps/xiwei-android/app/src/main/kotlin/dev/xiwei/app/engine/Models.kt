@@ -4,6 +4,7 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 
 /** 引擎回包里页面用到的字段；problem 原样保留，下一次调用再交回引擎。 */
@@ -39,6 +40,8 @@ data class Parsed(
     val steps: List<String> = emptyList(),
     val methods: List<String> = emptyList(),
     val aiKey: String? = null,
+    /** AI 解答拆成的等式链（同一极限或积分里被求式的写法，最后一项是数）；拆不出是空的，就不做体检。 */
+    val chain: List<String> = emptyList(),
     val source: String = "rules",
     val error: String? = null,
     val llmError: String? = null,
@@ -236,5 +239,77 @@ data class Sense(
 data class Sensitivity(
     val ok: Boolean,
     val premises: List<Sense> = emptyList(),
+    val error: String? = null,
+)
+
+/** AI 解答的一步：ok 在本题条件下成立，broken 不成立，unknown 求解器算不出（不判）；depends 是改哪个前提它就不成立。 */
+@Serializable
+data class StepMark(
+    val text: String,
+    val status: String,
+    val depends: List<String> = emptyList(),
+)
+
+/** AI 解答体检：逐步核对标记，首个不成立的第几步，判成哪一类（premise 条件相关、method 方法错误、calc、review 待复核……）。 */
+@Serializable
+data class Checkup(
+    val ok: Boolean,
+    val steps: List<StepMark> = emptyList(),
+    val first: Int? = null,
+    val verdict: String = "",
+    val why: String = "",
+    val error: String? = null,
+)
+
+/** 「你来改一处」的一个候选取值；value 原样交回引擎（可能是字符串、布尔或区间）。 */
+@Serializable
+data class EditOption(
+    val key: String,
+    val value: JsonElement,
+    val text: String,
+)
+
+@Serializable
+data class EditRow(
+    val id: String,
+    val label: String,
+    val now: String,
+    val options: List<EditOption> = emptyList(),
+)
+
+@Serializable
+data class Edits(
+    val ok: Boolean,
+    val premises: List<EditRow> = emptyList(),
+    val error: String? = null,
+)
+
+/** AI 原解法搬到改过的题上：first 是第一处不能照搬的方法步骤，text 说成一句。 */
+@Serializable
+data class AiReplay(
+    val first: Int? = null,
+    val text: String = "",
+    val steps: List<StepMark> = emptyList(),
+)
+
+@Serializable
+data class BrokenMethod(
+    val name: String,
+    val broken: List<String> = emptyList(),
+)
+
+/** 学生改了一处、先预测之后，求解器的判定：changed / same / ill（改后题目不成立）。 */
+@Serializable
+data class WhatIf(
+    val ok: Boolean,
+    val verdict: String = "",
+    val before: Answer? = null,
+    val after: Answer? = null,
+    val explain: String? = null,
+    val why: String = "",
+    val predicted: Boolean? = null,
+    val guessRight: Boolean? = null,
+    val ai: AiReplay? = null,
+    val method: BrokenMethod? = null,
     val error: String? = null,
 )

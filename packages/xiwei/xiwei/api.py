@@ -17,9 +17,10 @@ from .ocr import clean, differ_at, disagree, suspects
 from .operators import KC
 from .problem import Problem
 from .read import methods as methods_of
-from .read import read
+from .read import read, solution
 from .render import LABELS, RULES, segments, slot_text
 from .solve import IllDefined, solve
+from .steps import audit, menu, whatif
 
 
 def _view(p: Problem) -> dict:
@@ -42,7 +43,8 @@ def api_read(text: str, ocr: bool = False, alts: list | None = None) -> dict:
             p, claim = read(text)
         except ValueError as e:
             return {"ok": False, "error": str(e)}
-        return {"ok": True, **_view(p), "claim": claim, "methods": methods_of(text), "source": "rules"}
+        return {"ok": True, **_view(p), "claim": claim, "methods": methods_of(text), "chain": solution(text, p),
+                "source": "rules"}
     tries = [_attempt(t) for t in [text, *(alts or [])]]
     keys = [key_of(t["problem"]) for t in tries if t["problem"]]
     # 多数票；平票时取可疑处少的那次，再平取原图那次
@@ -62,7 +64,8 @@ def api_read(text: str, ocr: bool = False, alts: list | None = None) -> dict:
     if not best["problem"]:
         return {"ok": False, "error": best["error"], **extra}
     p, claim = best["problem"]
-    return {"ok": True, **_view(p), "claim": claim, "methods": methods_of(best["draft"]), "source": "rules", **extra}
+    return {"ok": True, **_view(p), "claim": claim, "methods": methods_of(best["draft"]), "chain": solution(best["draft"], p),
+            "source": "rules", **extra}
 
 
 def _attempt(raw: str) -> dict:
@@ -112,7 +115,8 @@ def api_llm_result(text: str, content: str) -> dict:
     except Exception as e:  # 模型回的是不可信文本，结构上任何一处不合格都同样处理：退回规则读题
         return {**api_read(text), "llmError": str(e) or type(e).__name__}
     return {"ok": True, **_view(r["problem"]), "claim": r["claim"], "steps": r["steps"], "aiKey": r["key"],
-            "methods": methods_of(text + " ".join(r["steps"])), "source": "llm"}
+            "methods": methods_of(text + " ".join(r["steps"])), "chain": r["chain"] or solution(text, r["problem"]),
+            "source": "llm"}
 
 
 def api_see_request(model: str) -> dict:
@@ -292,11 +296,36 @@ def api_cdg(problem: dict, methods: list | None = None) -> dict:
     return {"ok": True, "premises": [{**r, "label": LABELS[p.slot(r["id"]).type]} for r in rows]}
 
 
+def api_checkup(problem: dict, chain: list) -> dict:
+    """AI 解答体检：等式链逐步核对，首个不成立的一步是条件相关还是方法错误，并给出每步依赖哪些前提。"""
+    try:
+        return audit(Problem.from_json(problem), [str(c) for c in chain])
+    except (ValueError, IllDefined) as e:
+        return {"ok": False, "error": str(e)}
+
+
+def api_edits(problem: dict) -> dict:
+    """「你来改一处」的菜单：每处前提能改成什么。"""
+    try:
+        return {"ok": True, "premises": menu(Problem.from_json(problem))}
+    except (ValueError, IllDefined) as e:
+        return {"ok": False, "error": str(e)}
+
+
+def api_whatif(problem: dict, slot: str, value: object, predict: str | None = None, guess: str | None = None,
+               chain: list | None = None, methods: list | None = None) -> dict:
+    """学生改了一处、先预测：求解器给新答案、判预测，再说 AI 原解法哪一步不能照搬。"""
+    try:
+        return whatif(Problem.from_json(problem), slot, value, predict, guess, [str(c) for c in chain or []], methods)
+    except (ValueError, IllDefined, StopIteration) as e:
+        return {"ok": False, "error": str(e) or "这处前提找不到"}
+
+
 CALLS = {"read": api_read, "llm_request": api_llm_request, "llm_result": api_llm_result,
          "see_request": api_see_request, "see_result": api_see_result, "generate": api_generate,
          "grade": api_grade, "rule_template": api_rule_template, "rule_request": api_rule_request,
          "rule_result": api_rule_result, "rule": api_rule,
-         "null": api_null, "cdg": api_cdg}
+         "null": api_null, "cdg": api_cdg, "checkup": api_checkup, "edits": api_edits, "whatif": api_whatif}
 
 
 def call(name: str, args_json: str) -> str:

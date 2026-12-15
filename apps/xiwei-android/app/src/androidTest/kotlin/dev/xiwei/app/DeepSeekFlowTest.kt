@@ -165,6 +165,36 @@ class DeepSeekFlowTest {
         }
     }
 
+    /** 真接口万一不认「看图 + JSON 模式」回 400：自动去掉 JSON 模式再问一次，回复带代码块也照样读出来。 */
+    @Test
+    fun jsonModeRefusedRetriesAsPlainText() {
+        fake.reply = { r ->
+            if (r.body.contains("response_format")) {
+                Answer(400, """{"error":{"message":"response_format with image is not supported","type":"invalid_request_error"}}""")
+            } else {
+                ok("好的：\n```json\n$SEEN\n```")
+            }
+        }
+        photo()
+        settled()
+        assertNull(s.notice)
+        assertEquals("llm", s.parsed?.source)
+        assertEquals("求极限 lim(x→0+) 2|x|/x", s.draft)
+        assertEquals(2, fake.requests.size)
+        assertTrue(fake.requests[0].body.contains("response_format"))
+        assertTrue(!fake.requests[1].body.contains("response_format") && fake.requests[1].body.contains("data:image/jpeg;base64,"))
+        rule.dump("ds-09-json-mode-400")
+    }
+
+    /** 去掉 JSON 模式还是 400：只重试一次，退回本地识别，说人话。 */
+    @Test
+    fun badRequestTwiceFallsBackOnce() {
+        fake.reply = { Answer(400, """{"error":{"message":"x","type":"x"}}""") }
+        photo()
+        fellBack("请求格式对方不认，可能这个模型不支持看图")
+        assertEquals(2, fake.requests.size)
+    }
+
     @Test
     fun noKeySaysSoAndNeverCalls() {
         settings.llmKey = ""
