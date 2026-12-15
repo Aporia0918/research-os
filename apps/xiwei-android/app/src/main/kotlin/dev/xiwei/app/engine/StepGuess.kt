@@ -52,9 +52,10 @@ class StepGuess(
     /** 整份解答：每步推测依赖的条件，换成和求解器体检一样的标签；不判对错，所以没有「首个不成立的一步」。 */
     fun checkup(p: Parsed): Checkup {
         val statement = p.segments.joinToString("") { it.firstOrNull().orEmpty() }
+        val off = OFF[p.kind].orEmpty()
         val steps =
             p.steps.mapIndexed { i, s ->
-                val labels = depends(statement, p.steps.getOrNull(i - 1), s).filter { it !in OFF.getValue(p.kind) }
+                val labels = depends(statement, p.steps.getOrNull(i - 1), s).filter { it !in off }
                 StepMark(s, GUESS, labels.map { LABELS.getValue(it) })
             }
         return Checkup(ok = true, steps = steps, verdict = GUESS, why = WHY)
