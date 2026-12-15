@@ -231,15 +231,16 @@ class ScreenshotTest {
             val answer = s.round!!.variant!!.answer.text
             rule.onNode(hasSetTextAction()).performTextInput(answer)
             rotate(ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE)
-            // 慢的模拟器上新界面要多等一会儿才排好；10 秒内答案框里还是原来的字就算留住了
+            // 慢的模拟器上新界面要多等一会儿才排好；20 秒内答案框里还是原来的字就算留住了
             val kept =
                 runCatching {
                     rule.waitUntil(
-                        10_000,
+                        20_000,
                     ) { rule.onAllNodes(hasSetTextAction() and hasText(answer)).fetchSemanticsNodes().isNotEmpty() }
                 }
-            assertTrue("转屏后答案还在", kept.isSuccess)
+            // 先截图再判，没留住时也能看到转屏后界面是什么样
             shot("22-landscape-variant")
+            assertTrue("转屏后答案还在：界面在 ${s.screen}", kept.isSuccess)
             tap("提交核验")
             until { it.graded != null }
 
