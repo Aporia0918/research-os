@@ -31,6 +31,7 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
     buildFeatures { compose = true }
+    androidResources { noCompress += "tflite" } // 小模型直接从安装包里内存映射，不能压缩
     // 模拟器冒烟测试读的冻结题集，和桌面 eval.py 是同一份文件
     sourceSets { getByName("androidTest").assets.srcDir(rootDir.resolve("../../packages/xiwei/sets")) }
 }
@@ -77,6 +78,7 @@ dependencies {
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.mlkit.text.chinese) // 截图读题：中文识别模型打包进 App，离线跑，图片不出手机
+    implementation(libs.litert) // 体检小模型（assets/checkup.tflite）离线推测每步靠哪个条件
     testImplementation(libs.junit)
     androidTestImplementation(libs.androidx.test.junit)
     androidTestImplementation(libs.androidx.test.runner)

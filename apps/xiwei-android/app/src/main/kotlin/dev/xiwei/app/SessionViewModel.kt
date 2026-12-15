@@ -19,6 +19,7 @@ import dev.xiwei.app.engine.RuleCheck
 import dev.xiwei.app.engine.RuleTemplate
 import dev.xiwei.app.engine.Sense
 import dev.xiwei.app.engine.Sensitivity
+import dev.xiwei.app.engine.StepGuess
 import dev.xiwei.app.engine.WhatIf
 import dev.xiwei.app.engine.reason
 import dev.xiwei.app.ledger.Attempt
@@ -28,6 +29,7 @@ import dev.xiwei.app.ledger.PremiseState
 import dev.xiwei.app.ledger.Question
 import dev.xiwei.app.ledger.RuleVersion
 import kotlinx.coroutines.Deferred
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -38,6 +40,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.add
@@ -398,15 +401,24 @@ class SessionViewModel(
         _state.update { if (it.parsed?.problem == parsed.problem) it.copy(lit = lit, senses = c.premises) else it }
     }
 
-    /** AI 解答体检在后台算：等式链逐步核对，算好放进状态；AI 解答拆不出链、或引擎没算成，就不显示。 */
+    /**
+     * AI 解答体检在后台算：拆得出等式链，求解器逐步核对；拆不出、但 AI 逐句写了解法的极限和定积分，手机里的小模型推测每步靠哪个条件
+     * （不判对错）。算好放进状态；两样都没有、或没算成，就不显示。
+     */
     private suspend fun audit(parsed: Parsed) {
-        if (parsed.chain.isEmpty()) return
-        val args =
-            buildJsonObject {
-                put("problem", parsed.problem)
-                putJsonArray("chain") { parsed.chain.forEach { add(it) } }
+        val c =
+            if (StepGuess.covers(parsed)) {
+                withContext(Dispatchers.Default) { runCatching { x.guess.checkup(parsed) }.getOrNull() }
+            } else if (parsed.chain.isNotEmpty()) {
+                val args =
+                    buildJsonObject {
+                        put("problem", parsed.problem)
+                        putJsonArray("chain") { parsed.chain.forEach { add(it) } }
+                    }
+                runCatching { EngineJson.decodeFromJsonElement(Checkup.serializer(), x.engine.call("checkup", args)) }.getOrNull()
+            } else {
+                null
             }
-        val c = runCatching { EngineJson.decodeFromJsonElement(Checkup.serializer(), x.engine.call("checkup", args)) }.getOrNull()
         if (c?.ok != true) return
         _state.update { if (it.parsed?.problem == parsed.problem) it.copy(checkup = c) else it }
     }

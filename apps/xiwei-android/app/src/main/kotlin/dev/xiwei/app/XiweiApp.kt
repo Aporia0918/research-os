@@ -11,6 +11,7 @@ import dev.xiwei.app.engine.Engine
 import dev.xiwei.app.engine.LocalEngine
 import dev.xiwei.app.engine.Reader
 import dev.xiwei.app.engine.RemoteEngine
+import dev.xiwei.app.engine.StepGuess
 import dev.xiwei.app.ledger.Ledger
 import dev.xiwei.app.ledger.LedgerDb
 import kotlinx.coroutines.CoroutineScope
@@ -27,6 +28,7 @@ class XiweiApp : Application() {
 
     val engine: Engine get() = settings.serverUrl.takeIf { it.isNotBlank() }?.let(::RemoteEngine) ?: local
     val reader get() = Reader(engine, settings)
+    val guess by lazy { StepGuess(this) }
 
     override fun onCreate() {
         super.onCreate()

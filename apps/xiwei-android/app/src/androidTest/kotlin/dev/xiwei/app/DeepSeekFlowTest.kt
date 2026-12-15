@@ -3,6 +3,7 @@ package dev.xiwei.app
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import dev.xiwei.app.engine.Http
+import dev.xiwei.app.engine.StepGuess
 import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
@@ -84,6 +85,10 @@ class DeepSeekFlowTest {
         // 接着走：确认题面 → 步骤 1 → 出变式
         rule.runOnUiThread { vm.confirm() }
         rule.waitUntil(LIMIT) { s.screen == Screen.PREMISE && s.busy == null }
+        // 这份回复只有逐句解法、没有等式链：求解器没法核对，体检由手机里的小模型推测每步靠哪个条件，不判对错
+        rule.waitUntil(LIMIT) { s.checkup != null }
+        assertEquals(StepGuess.GUESS, s.checkup?.verdict)
+        assertEquals(listOf(StepGuess.GUESS), s.checkup?.steps?.map { it.status })
         rule.runOnUiThread { vm.verify() }
         rule.waitUntil(LIMIT) { s.screen == Screen.VARIANT && s.round?.variant != null && s.busy == null }
         rule.dump("ds-02-variant")

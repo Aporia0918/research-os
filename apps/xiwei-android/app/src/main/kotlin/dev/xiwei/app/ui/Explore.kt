@@ -21,6 +21,7 @@ import dev.xiwei.app.Guess
 import dev.xiwei.app.UiState
 import dev.xiwei.app.engine.Checkup
 import dev.xiwei.app.engine.EditOption
+import dev.xiwei.app.engine.StepGuess
 import dev.xiwei.app.engine.StepMark
 import dev.xiwei.app.engine.WhatIf
 
@@ -33,14 +34,15 @@ import dev.xiwei.app.engine.WhatIf
 @Composable
 fun CheckupList(c: Checkup) {
     val colors = Xw.colors
-    SectionLabel("AI 解答体检 · 求解器逐步核对")
+    val guess = c.verdict == StepGuess.GUESS
+    SectionLabel(if (guess) "AI 解答体检 · 小模型推测（离线）" else "AI 解答体检 · 求解器逐步核对")
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         c.steps.forEachIndexed { i, s -> StepRow(i + 1, s) }
     }
     val tone =
         when (c.verdict) {
             "pass" -> colors.verified
-            "unsure", "review" -> colors.pending
+            "unsure", "review", StepGuess.GUESS -> colors.pending
             else -> colors.perturb
         }
     Note(c.why, tone, textColor = colors.ink)
@@ -52,18 +54,21 @@ private fun StepRow(
     s: StepMark,
 ) {
     val colors = Xw.colors
+    val guess = s.status == StepGuess.GUESS
     val (mark, tone) =
         when (s.status) {
             "ok" -> "√" to colors.verified
             "broken" -> "×" to colors.perturb
+            StepGuess.GUESS -> "·" to colors.inkMuted
             else -> "?" to colors.inkMuted
         }
     Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         Text(mark, style = XwType.formula, color = tone, modifier = Modifier.width(16.dp))
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(math("第 $n 步  = ${s.text}"), style = XwType.formula, color = Xw.colors.ink)
+            Text(math(if (guess) "第 $n 步  ${s.text}" else "第 $n 步  = ${s.text}"), style = XwType.formula, color = Xw.colors.ink)
             if (s.depends.isNotEmpty()) {
-                Text("改「${s.depends.joinToString("」或「")}」这步就不成立", style = XwType.label, color = colors.inkMuted)
+                val on = "「${s.depends.joinToString("」或「")}」"
+                Text(if (guess) "推测这步靠$on，改了可能就不成立" else "改${on}这步就不成立", style = XwType.label, color = colors.inkMuted)
             }
         }
     }

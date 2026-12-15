@@ -23,6 +23,7 @@ import dev.xiwei.app.Mode
 import dev.xiwei.app.UiState
 import dev.xiwei.app.engine.Graded
 import dev.xiwei.app.engine.Side
+import dev.xiwei.app.engine.StepGuess
 import dev.xiwei.app.ledger.Evidence
 import java.util.Date
 
@@ -65,7 +66,10 @@ fun ColumnScope.PremiseScreen(
         locked = !train,
     ) {
         p.claim?.let { Text("AI 的结论：$it", style = XwType.body, color = Xw.colors.ink) }
-        p.steps.forEachIndexed { i, s -> Text("${i + 1}. $s", style = XwType.small, color = Xw.colors.inkSecondary) }
+        // 小模型推测的体检逐句列出了同样的话，就不再重复一遍
+        if (state.checkup?.verdict != StepGuess.GUESS) {
+            p.steps.forEachIndexed { i, s -> Text("${i + 1}. $s", style = XwType.small, color = Xw.colors.inkSecondary) }
+        }
         // 从账本重开的题没存原解答文字，但体检结果还在，就不说「没有附解答」
         val bare = p.claim == null && p.steps.isEmpty() && state.checkup == null
         if (bare) Text("这道题没有附 AI 的解答。", style = XwType.small, color = Xw.colors.inkMuted)
@@ -343,7 +347,7 @@ private fun ColumnScope.Reveal(
     }
     // 作答之后才解锁：先自己判断，再看 AI 的解答哪一步依赖了哪个条件
     state.checkup?.let { ck ->
-        val wrong = ck.first?.let { " · 第 $it 步有问题" } ?: ""
+        val wrong = if (ck.verdict == StepGuess.GUESS) " · 推测" else ck.first?.let { " · 第 $it 步有问题" } ?: ""
         Accordion("AI 解答体检", audit, { audit = !audit }, meta = "${ck.steps.size} 步$wrong") { CheckupList(ck) }
     }
 
