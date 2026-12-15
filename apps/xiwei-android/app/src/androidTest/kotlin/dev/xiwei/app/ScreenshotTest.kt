@@ -3,6 +3,8 @@ package dev.xiwei.app
 import android.content.pm.ActivityInfo
 import android.content.res.Configuration
 import android.os.ParcelFileDescriptor
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasSetTextAction
@@ -60,6 +62,13 @@ class ScreenshotTest {
         rule.onRoot().performTouchInput { swipeUp() }
         shot(name)
     }
+
+    /** 页面上所有输入框里的字，转屏的断言没过时写进报错里。 */
+    private fun fields() =
+        rule
+            .onAllNodes(hasSetTextAction())
+            .fetchSemanticsNodes()
+            .map { it.config.getOrNull(SemanticsProperties.EditableText)?.text }
 
     private fun tap(text: String) = rule.onNode(hasText(text)).performScrollTo().performClick()
 
@@ -230,6 +239,8 @@ class ScreenshotTest {
             tap("结论改变")
             val answer = s.round!!.variant!!.answer.text
             rule.onNode(hasSetTextAction()).performTextInput(answer)
+            rule.waitForIdle()
+            val before = fields()
             rotate(ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE)
             // 慢的模拟器上新界面要多等一会儿才排好；20 秒内答案框里还是原来的字就算留住了
             val kept =
@@ -240,7 +251,7 @@ class ScreenshotTest {
                 }
             // 先截图再判，没留住时也能看到转屏后界面是什么样
             shot("22-landscape-variant")
-            assertTrue("转屏后答案还在：界面在 ${s.screen}", kept.isSuccess)
+            assertTrue("转屏后答案还在：界面在 ${s.screen}，要找「$answer」，转屏前输入框 $before，转屏后 ${fields()}", kept.isSuccess)
             tap("提交核验")
             until { it.graded != null }
 
