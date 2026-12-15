@@ -66,7 +66,9 @@ fun ColumnScope.PremiseScreen(
     ) {
         p.claim?.let { Text("AI 的结论：$it", style = XwType.body, color = Xw.colors.ink) }
         p.steps.forEachIndexed { i, s -> Text("${i + 1}. $s", style = XwType.small, color = Xw.colors.inkSecondary) }
-        if (p.claim == null && p.steps.isEmpty()) Text("这道题没有附 AI 的解答。", style = XwType.small, color = Xw.colors.inkMuted)
+        // 从账本重开的题没存原解答文字，但体检结果还在，就不说「没有附解答」
+        val bare = p.claim == null && p.steps.isEmpty() && state.checkup == null
+        if (bare) Text("这道题没有附 AI 的解答。", style = XwType.small, color = Xw.colors.inkMuted)
         state.checkup?.let { CheckupList(it) }
     }
     Text(
