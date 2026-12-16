@@ -1,0 +1,2759 @@
+{
+ "summary": {
+  "题数": 20,
+  "解答份数": 40,
+  "正确解答读出等式链": 20,
+  "正确解答链里能核对的步数（不含?）": 55,
+  "正确解答通过": 19,
+  "正确解答误报": [],
+  "正确解答判不了（有?或没读出）": [
+   "hd-O17"
+  ],
+  "带错解答（值不相等的）": 19,
+  "标出错误": 19,
+  "定位到注入那一步": 19,
+  "没标出": [],
+  "答案碰巧对的错（按设计查不出）": [
+   "hd-LT47"
+  ],
+  "其中由主部抵消提醒标出": [
+   "hd-LT47"
+  ],
+  "正确解答误提醒": [],
+  "改一处候选": 185,
+  "能判": 175,
+  "答案变了": 120,
+  "答案不变": 36,
+  "改完题不成立": 19,
+  "先不判": 10,
+  "AI 方法步失效": 106,
+  "体检耗时中位数/最大（秒）": [
+   0.125,
+   14.052
+  ],
+  "改一处耗时中位数/最大（秒）": [
+   0.015,
+   0.218
+  ]
+ },
+ "rows": [
+  {
+   "id": "hd-LT20",
+   "note": "加减中做等价替换",
+   "injectedAt": 1,
+   "correct": {
+    "chain": [
+     "tan(x)(cos(x)-1)/x^3",
+     "x*(-x^2/2)/x^3",
+     "-1/2"
+    ],
+    "verdict": "pass",
+    "first": null,
+    "why": "每一步在本题条件下都成立",
+    "warnings": [],
+    "steps": [
+     [
+      "tan(x)*(cos(x) - 1)/(x^3)",
+      "ok"
+     ],
+     [
+      "x*(-x^2)/(2x^3)",
+      "ok"
+     ],
+     [
+      "-1/2",
+      "ok"
+     ]
+    ],
+    "seconds": 0.443
+   },
+   "injected": {
+    "chain": [
+     "(x-x)/x^3",
+     "0"
+    ],
+    "verdict": "method",
+    "first": 1,
+    "why": "第 1 步怎么改条件都不成立，是方法用错了；但第 1 步把加减里的项各自换成等价无穷小后主部抵消成了 0，这种替换在加减中不成立，答案碰巧对也不能这样做",
+    "warnings": [
+     1
+    ],
+    "steps": [
+     [
+      "(x - x)/(x^3)",
+      "broken"
+     ],
+     [
+      "0",
+      "ok"
+     ]
+    ],
+    "seconds": 0.019
+   }
+  },
+  {
+   "id": "hd-LT22",
+   "note": "只取一阶展开",
+   "injectedAt": 1,
+   "correct": {
+    "chain": [
+     "(exp(x) - 1)/((2*x))",
+     "exp(x)/2",
+     "1/2"
+    ],
+    "verdict": "pass",
+    "first": null,
+    "why": "每一步在本题条件下都成立",
+    "warnings": [],
+    "steps": [
+     [
+      "(e^x - 1)/((2x))",
+      "ok"
+     ],
+     [
+      "e^x/2",
+      "ok"
+     ],
+     [
+      "1/2",
+      "ok"
+     ]
+    ],
+    "seconds": 0.5
+   },
+   "injected": {
+    "chain": [
+     "(-x + x - 1 + 1)/(x**2)",
+     "0"
+    ],
+    "verdict": "premise",
+    "first": 1,
+    "why": "第 1 步只有把 x→0 改成 x→-∞ 才成立，AI 默认了不是这题的条件；但第 1 步把加减里的项各自换成等价无穷小后主部抵消成了 0，这种替换在加减中不成立，答案碰巧对也不能这样做",
+    "warnings": [
+     1
+    ],
+    "steps": [
+     [
+      "(-x + x - 1 + 1)/(x^2)",
+      "broken"
+     ],
+     [
+      "0",
+      "ok"
+     ]
+    ],
+    "seconds": 0.027
+   }
+  },
+  {
+   "id": "hd-LT26",
+   "note": "最后算错",
+   "injectedAt": 3,
+   "correct": {
+    "chain": [
+     "(1/(2√x) - 1/(3x^(2/3)))",
+     "1/2 - 1/3",
+     "1/6"
+    ],
+    "verdict": "pass",
+    "first": null,
+    "why": "每一步在本题条件下都成立",
+    "warnings": [],
+    "steps": [
+     [
+      "1/(2√(x)) - 1/(3x^(2/3))",
+      "ok"
+     ],
+     [
+      "1/2 - 1/3",
+      "ok"
+     ],
+     [
+      "1/6",
+      "ok"
+     ]
+    ],
+    "seconds": 0.232
+   },
+   "injected": {
+    "chain": [
+     "(1/(2√x) - 1/(3x^(2/3)))",
+     "1/2 - 1/3",
+     "1/5"
+    ],
+    "verdict": "calc",
+    "first": 3,
+    "why": "第 3 步得出的数不对，改哪个条件都对不上：算错了，或方法用错了",
+    "warnings": [],
+    "steps": [
+     [
+      "1/(2√(x)) - 1/(3x^(2/3))",
+      "ok"
+     ],
+     [
+      "1/2 - 1/3",
+      "ok"
+     ],
+     [
+      "1/5",
+      "broken"
+     ]
+    ],
+    "seconds": 0.016
+   }
+  },
+  {
+   "id": "hd-LT43",
+   "note": "不是 0/0 仍用洛必达",
+   "injectedAt": 1,
+   "correct": {
+    "chain": [
+     "0/2",
+     "0"
+    ],
+    "verdict": "pass",
+    "first": null,
+    "why": "每一步在本题条件下都成立",
+    "warnings": [],
+    "steps": [
+     [
+      "0/2",
+      "ok"
+     ],
+     [
+      "0",
+      "ok"
+     ]
+    ],
+    "seconds": 0.081
+   },
+   "injected": {
+    "chain": [
+     "1/(π sin(π x))",
+     "∞"
+    ],
+    "verdict": "method",
+    "first": 1,
+    "why": "第 1 步怎么改条件都不成立，是方法用错了",
+    "warnings": [],
+    "steps": [
+     [
+      "1/(π*sin(π*x))",
+      "broken"
+     ],
+     [
+      "∞",
+      "broken"
+     ]
+    ],
+    "seconds": 0.07
+   }
+  },
+  {
+   "id": "hd-L10",
+   "note": "1^∞ 当成 1",
+   "injectedAt": 1,
+   "correct": {
+    "chain": [
+     "e^(ln(cos(2y))/y^2)",
+     "e^(-2y^2/y^2)",
+     "e^(-2)"
+    ],
+    "verdict": "pass",
+    "first": null,
+    "why": "每一步在本题条件下都成立",
+    "warnings": [],
+    "steps": [
+     [
+      "e^(ln(cos(2y))/(y^2))",
+      "ok"
+     ],
+     [
+      "e^(-2y^2/(y^2))",
+      "ok"
+     ],
+     [
+      "e^(-2)",
+      "ok"
+     ]
+    ],
+    "seconds": 0.119
+   },
+   "injected": {
+    "chain": [
+     "1"
+    ],
+    "verdict": "calc",
+    "first": 1,
+    "why": "第 1 步得出的数不对，改哪个条件都对不上：算错了，或方法用错了",
+    "warnings": [],
+    "steps": [
+     [
+      "1",
+      "broken"
+     ]
+    ],
+    "seconds": 0.009
+   }
+  },
+  {
+   "id": "hd-L9",
+   "note": "求导漏负号",
+   "injectedAt": 2,
+   "correct": {
+    "chain": [
+     "(x-1)/cot(π x/2)",
+     "1/(-(π/2) csc(π x/2)^2)",
+     "-2/π"
+    ],
+    "verdict": "pass",
+    "first": null,
+    "why": "每一步在本题条件下都成立",
+    "warnings": [],
+    "steps": [
+     [
+      "(x - 1)/cot(π*x/2)",
+      "ok"
+     ],
+     [
+      "1/((-1π/2)*csc(π*x/2)^2)",
+      "ok"
+     ],
+     [
+      "-2/π",
+      "ok"
+     ]
+    ],
+    "seconds": 0.162
+   },
+   "injected": {
+    "chain": [
+     "(x-1)/cot(π x/2)",
+     "1/((π/2) csc(π x/2)^2)",
+     "2/π"
+    ],
+    "verdict": "premise",
+    "first": 2,
+    "why": "第 2 步只有把 x→1 改成 x→0、或把 x→1 改成 x→2 才成立，AI 默认了不是这题的条件",
+    "warnings": [],
+    "steps": [
+     [
+      "(x - 1)/cot(π*x/2)",
+      "ok"
+     ],
+     [
+      "1/(π*csc(π*x/2)^2/2)",
+      "broken"
+     ],
+     [
+      "2/π",
+      "ok"
+     ]
+    ],
+    "seconds": 0.07
+   }
+  },
+  {
+   "id": "hd-LT19",
+   "note": "展开系数记错",
+   "injectedAt": 1,
+   "correct": {
+    "chain": [
+     "(n(n-1)/2 x^2)/x^2",
+     "n(n-1)/2",
+     "3"
+    ],
+    "verdict": "pass",
+    "first": null,
+    "why": "每一步在本题条件下都成立",
+    "warnings": [],
+    "steps": [
+     [
+      "n*(n - 1)*x^2/(2x^2)",
+      "ok"
+     ],
+     [
+      "n*(n - 1)/2",
+      "ok"
+     ],
+     [
+      "3",
+      "ok"
+     ]
+    ],
+    "seconds": 0.168
+   },
+   "injected": {
+    "chain": [
+     "(n(n+1)/2 x^2)/x^2",
+     "n(n+1)/2",
+     "6"
+    ],
+    "verdict": "method",
+    "first": 1,
+    "why": "第 1 步怎么改条件都不成立，是方法用错了",
+    "warnings": [],
+    "steps": [
+     [
+      "n*(n + 1)*x^2/(2x^2)",
+      "broken"
+     ],
+     [
+      "n*(n + 1)/2",
+      "ok"
+     ],
+     [
+      "6",
+      "ok"
+     ]
+    ],
+    "seconds": 0.025
+   }
+  },
+  {
+   "id": "hd-L11",
+   "note": "∞^0 当成 1",
+   "injectedAt": 1,
+   "correct": {
+    "chain": [
+     "e^(ln(e^x+x)/x)",
+     "e^1",
+     "e"
+    ],
+    "verdict": "pass",
+    "first": null,
+    "why": "每一步在本题条件下都成立",
+    "warnings": [],
+    "steps": [
+     [
+      "e^(ln(e^x + x)/x)",
+      "ok"
+     ],
+     [
+      "e^1",
+      "ok"
+     ],
+     [
+      "e",
+      "ok"
+     ]
+    ],
+    "seconds": 0.313
+   },
+   "injected": {
+    "chain": [
+     "1"
+    ],
+    "verdict": "review",
+    "first": 1,
+    "why": "第 1 步可能算错了，也可能是看错了条件（把 x→∞ 改成 x→-∞ 它就对了），待复核",
+    "warnings": [],
+    "steps": [
+     [
+      "1",
+      "broken"
+     ]
+    ],
+    "seconds": 0.006
+   }
+  },
+  {
+   "id": "hd-LT47",
+   "note": "答案碰巧对：加减中替换，值相等，按设计查不出",
+   "injectedAt": null,
+   "correct": {
+    "chain": [
+     "(x-sin(x))/(x sin(x))",
+     "(x^3/6)/x^2",
+     "0"
+    ],
+    "verdict": "pass",
+    "first": null,
+    "why": "每一步在本题条件下都成立",
+    "warnings": [],
+    "steps": [
+     [
+      "(x - sin(x))/((x*sin(x)))",
+      "ok"
+     ],
+     [
+      "x^3/(6x^2)",
+      "ok"
+     ],
+     [
+      "0",
+      "ok"
+     ]
+    ],
+    "seconds": 0.284
+   },
+   "injected": {
+    "chain": [
+     "(1/x-1/x)",
+     "0"
+    ],
+    "verdict": "pass",
+    "first": null,
+    "why": "每一步在本题条件下都成立；但第 1 步把加减里的项各自换成等价无穷小后主部抵消成了 0，这种替换在加减中不成立，答案碰巧对也不能这样做",
+    "warnings": [
+     1
+    ],
+    "steps": [
+     [
+      "1/x - 1/x",
+      "ok"
+     ],
+     [
+      "0",
+      "ok"
+     ]
+    ],
+    "seconds": 0.017
+   }
+  },
+  {
+   "id": "hd-L7",
+   "note": "最后算错",
+   "injectedAt": 2,
+   "correct": {
+    "chain": [
+     "3/(1+3/t)",
+     "3"
+    ],
+    "verdict": "pass",
+    "first": null,
+    "why": "每一步在本题条件下都成立",
+    "warnings": [],
+    "steps": [
+     [
+      "3/(1 + 3/t)",
+      "ok"
+     ],
+     [
+      "3",
+      "ok"
+     ]
+    ],
+    "seconds": 0.106
+   },
+   "injected": {
+    "chain": [
+     "t*(3/t)",
+     "1"
+    ],
+    "verdict": "calc",
+    "first": 2,
+    "why": "第 2 步得出的数不对，改哪个条件都对不上：算错了，或方法用错了",
+    "warnings": [],
+    "steps": [
+     [
+      "t*3/t",
+      "ok"
+     ],
+     [
+      "1",
+      "broken"
+     ]
+    ],
+    "seconds": 0.01
+   }
+  },
+  {
+   "id": "hd-I6",
+   "note": "分部积分符号错",
+   "injectedAt": 1,
+   "correct": {
+    "chain": [
+     "0 - 1*1/2*Integral(x*sin(4*x), (x, 0, pi))",
+     "-x*sin(4*x)/2",
+     "-1*1/2*(-1*pi/4 + Integral(cos(4*x), (x, 0, pi))/4)",
+     "pi/8"
+    ],
+    "verdict": "pass",
+    "first": null,
+    "why": "每一步在本题条件下都成立",
+    "warnings": [],
+    "steps": [
+     [
+      "0 - Integral(x*sin(4x), (x, 0, π))/2",
+      "ok"
+     ],
+     [
+      "-x*sin(4x)/2",
+      "ok"
+     ],
+     [
+      "-1*1(-1π/4 + Integral(cos(4x), (x, 0, π))/4)/2",
+      "ok"
+     ],
+     [
+      "π/8",
+      "ok"
+     ]
+    ],
+    "seconds": 5.421
+   },
+   "injected": {
+    "chain": [
+     "Integral(x*sin(4*x), (x, 0, pi))/2 + 0",
+     "x*sin(4*x)/2",
+     "-1*pi/8"
+    ],
+    "verdict": "method",
+    "first": 1,
+    "why": "第 1 步怎么改条件都不成立，是方法用错了",
+    "warnings": [],
+    "steps": [
+     [
+      "Integral(x*sin(4x), (x, 0, π))/2 + 0",
+      "broken"
+     ],
+     [
+      "x*sin(4x)/2",
+      "ok"
+     ],
+     [
+      "-1π/8",
+      "ok"
+     ]
+    ],
+    "seconds": 2.169
+   }
+  },
+  {
+   "id": "hd-O11",
+   "note": "分部时漏系数",
+   "injectedAt": 1,
+   "correct": {
+    "chain": [
+     "(0) - Integral(2√x*(1/x), (x, 0, 1))",
+     "(-1)*(2/√x)",
+     "-(4)",
+     "-4"
+    ],
+    "verdict": "pass",
+    "first": null,
+    "why": "每一步在本题条件下都成立",
+    "warnings": [],
+    "steps": [
+     [
+      "0 - Integral(2√(x)*1/x, (x, 0, 1))",
+      "ok"
+     ],
+     [
+      "-1*2/√(x)",
+      "ok"
+     ],
+     [
+      "-4",
+      "ok"
+     ],
+     [
+      "-4",
+      "ok"
+     ]
+    ],
+    "seconds": 3.076
+   },
+   "injected": {
+    "chain": [
+     "(0) - Integral(√x*(1/x), (x, 0, 1))",
+     "(-1)*(1/√x)",
+     "-(2)",
+     "-2"
+    ],
+    "verdict": "method",
+    "first": 1,
+    "why": "第 1 步怎么改条件都不成立，是方法用错了",
+    "warnings": [],
+    "steps": [
+     [
+      "0 - Integral(√(x)*1/x, (x, 0, 1))",
+      "broken"
+     ],
+     [
+      "-1*1/√(x)",
+      "ok"
+     ],
+     [
+      "-2",
+      "ok"
+     ],
+     [
+      "-2",
+      "ok"
+     ]
+    ],
+    "seconds": 0.04
+   }
+  },
+  {
+   "id": "hd-O17",
+   "note": "振荡当成收敛",
+   "injectedAt": 2,
+   "correct": {
+    "chain": [
+     "Limit((1-cos(b)), b, oo, '+')"
+    ],
+    "verdict": "unsure",
+    "first": null,
+    "why": "有的步骤求解器算不出，标了「?」，那几步不判",
+    "warnings": [],
+    "steps": [
+     [
+      "Limit(1 - cos(b), b, ∞, dir='-')",
+      "unknown"
+     ]
+    ],
+    "seconds": 0.259
+   },
+   "injected": {
+    "chain": [
+     "1 - cos(∞)",
+     "1"
+    ],
+    "verdict": "calc",
+    "first": 2,
+    "why": "第 2 步得出的数不对，改哪个条件都对不上：算错了，或方法用错了",
+    "warnings": [],
+    "steps": [
+     [
+      "1 - cos(∞)",
+      "unknown"
+     ],
+     [
+      "1",
+      "broken"
+     ]
+    ],
+    "seconds": 0.01
+   }
+  },
+  {
+   "id": "hd-O47",
+   "note": "换元后上下限换错",
+   "injectedAt": 1,
+   "correct": {
+    "chain": [
+     "Integral(cos(t)/(sin(t)**2), (t, pi/3, pi/2))",
+     "-1 + (2*sqrt(3))/3"
+    ],
+    "verdict": "pass",
+    "first": null,
+    "why": "每一步在本题条件下都成立",
+    "warnings": [],
+    "steps": [
+     [
+      "Integral(cos(t)/(sin(t)^2), (t, π/3, π/2))",
+      "ok"
+     ],
+     [
+      "-1 + 2√(3)/3",
+      "ok"
+     ]
+    ],
+    "seconds": 3.642
+   },
+   "injected": {
+    "chain": [
+     "Integral(cos(t)/(sin(t)**2), (t, pi/4, pi/2))",
+     "-1 + sqrt(2)"
+    ],
+    "verdict": "method",
+    "first": 1,
+    "why": "第 1 步怎么改条件都不成立，是方法用错了",
+    "warnings": [],
+    "steps": [
+     [
+      "Integral(cos(t)/(sin(t)^2), (t, π/4, π/2))",
+      "broken"
+     ],
+     [
+      "-1 + √(2)",
+      "ok"
+     ]
+    ],
+    "seconds": 0.131
+   }
+  },
+  {
+   "id": "hd-I2",
+   "note": "上下限代反",
+   "injectedAt": 2,
+   "correct": {
+    "chain": [
+     "(6 - 96*exp(2)) - Integral(15e^(x/3), (x, 6, 0))",
+     "(6-96e^2) - (45 - 45*exp(2))",
+     "6-96e^2-45+45e^2",
+     "-51e^2-39"
+    ],
+    "verdict": "pass",
+    "first": null,
+    "why": "每一步在本题条件下都成立",
+    "warnings": [],
+    "steps": [
+     [
+      "6 - 96e^2 - Integral(15e^(x/3), (x, 6, 0))",
+      "ok"
+     ],
+     [
+      "6 - 96e^2 - (45 - 45e^2)",
+      "ok"
+     ],
+     [
+      "6 - 96e^2 - 45 + 45e^2",
+      "ok"
+     ],
+     [
+      "-51e^2 - 39",
+      "ok"
+     ]
+    ],
+    "seconds": 0.58
+   },
+   "injected": {
+    "chain": [
+     "(6 - 96*exp(2)) - Integral(15e^(x/3), (x, 6, 0))",
+     "(96e^2-6) - (45-45e^2)",
+     "141e^2-51"
+    ],
+    "verdict": "method",
+    "first": 2,
+    "why": "第 2 步怎么改条件都不成立，是方法用错了",
+    "warnings": [],
+    "steps": [
+     [
+      "6 - 96e^2 - Integral(15e^(x/3), (x, 6, 0))",
+      "ok"
+     ],
+     [
+      "96e^2 - 6 - (45 - 45e^2)",
+      "broken"
+     ],
+     [
+      "141e^2 - 51",
+      "ok"
+     ]
+    ],
+    "seconds": 0.083
+   }
+  },
+  {
+   "id": "hd-O43",
+   "note": "分部时 v·du 漏了 1/x",
+   "injectedAt": 1,
+   "correct": {
+    "chain": [
+     "(8*log(16)) - Integral(x/2, (x, 0, 4))",
+     "8ln(16) - 4",
+     "32ln(2) - 4"
+    ],
+    "verdict": "pass",
+    "first": null,
+    "why": "每一步在本题条件下都成立",
+    "warnings": [],
+    "steps": [
+     [
+      "8ln(16) - Integral(x/2, (x, 0, 4))",
+      "ok"
+     ],
+     [
+      "8ln(16) - 4",
+      "ok"
+     ],
+     [
+      "32ln(2) - 4",
+      "ok"
+     ]
+    ],
+    "seconds": 0.751
+   },
+   "injected": {
+    "chain": [
+     "(8*log(16)) - Integral(x^2/2, (x, 0, 4))",
+     "8ln(16) - 32/3"
+    ],
+    "verdict": "method",
+    "first": 1,
+    "why": "第 1 步怎么改条件都不成立，是方法用错了",
+    "warnings": [],
+    "steps": [
+     [
+      "8ln(16) - Integral(x^2/2, (x, 0, 4))",
+      "broken"
+     ],
+     [
+      "8ln(16) - 32/3",
+      "ok"
+     ]
+    ],
+    "seconds": 0.055
+   }
+  },
+  {
+   "id": "hd-K20",
+   "note": "公式系数记错",
+   "injectedAt": 1,
+   "correct": {
+    "chain": [
+     "(π/2)*((sin(x)+cos(x)^2)^2)",
+     "π/2 * (32+21π)/24",
+     "π(32+21π)/48"
+    ],
+    "verdict": "pass",
+    "first": null,
+    "why": "每一步在本题条件下都成立",
+    "warnings": [],
+    "steps": [
+     [
+      "π*(sin(x) + cos(x)^2)^2/2",
+      "ok"
+     ],
+     [
+      "π*(32 + 21π)/(2*24)",
+      "ok"
+     ],
+     [
+      "π*(32 + 21π)/48",
+      "ok"
+     ]
+    ],
+    "seconds": 14.052
+   },
+   "injected": {
+    "chain": [
+     "(π)*((sin(x)+cos(x)^2)^2)",
+     "π(32+21π)/24"
+    ],
+    "verdict": "method",
+    "first": 1,
+    "why": "第 1 步怎么改条件都不成立，是方法用错了",
+    "warnings": [],
+    "steps": [
+     [
+      "π*(sin(x) + cos(x)^2)^2",
+      "broken"
+     ],
+     [
+      "π*(32 + 21π)/24",
+      "ok"
+     ]
+    ],
+    "seconds": 5.15
+   }
+  },
+  {
+   "id": "hd-O18",
+   "note": "换元不换限",
+   "injectedAt": 1,
+   "correct": {
+    "chain": [
+     "Integral(1/(1+u^2), (u, 0, oo))",
+     "(pi/2)",
+     "π/2"
+    ],
+    "verdict": "pass",
+    "first": null,
+    "why": "每一步在本题条件下都成立",
+    "warnings": [],
+    "steps": [
+     [
+      "Integral(1/(1 + u^2), (u, 0, ∞))",
+      "ok"
+     ],
+     [
+      "π/2",
+      "ok"
+     ],
+     [
+      "π/2",
+      "ok"
+     ]
+    ],
+    "seconds": 0.577
+   },
+   "injected": {
+    "chain": [
+     "Integral(1/(1+u^2), (u, (-oo), oo))",
+     "π"
+    ],
+    "verdict": "method",
+    "first": 1,
+    "why": "第 1 步怎么改条件都不成立，是方法用错了",
+    "warnings": [],
+    "steps": [
+     [
+      "Integral(1/(1 + u^2), (u, -∞, ∞))",
+      "broken"
+     ],
+     [
+      "π",
+      "ok"
+     ]
+    ],
+    "seconds": 0.023
+   }
+  },
+  {
+   "id": "hd-O56",
+   "note": "最后少平方",
+   "injectedAt": 2,
+   "correct": {
+    "chain": [
+     "(0) + 1/s Integral(e^(-s x), (x, 0, oo))",
+     "1/s^2",
+     "1/4"
+    ],
+    "verdict": "pass",
+    "first": null,
+    "why": "每一步在本题条件下都成立",
+    "warnings": [],
+    "steps": [
+     [
+      "0 + 1*Integral(e^((-s)*x), (x, 0, ∞))/s",
+      "ok"
+     ],
+     [
+      "1/s^2",
+      "ok"
+     ],
+     [
+      "1/4",
+      "ok"
+     ]
+    ],
+    "seconds": 0.262
+   },
+   "injected": {
+    "chain": [
+     "(0) + 1/s Integral(e^(-s x), (x, 0, oo))",
+     "1/s",
+     "1/2"
+    ],
+    "verdict": "method",
+    "first": 2,
+    "why": "第 2 步怎么改条件都不成立，是方法用错了",
+    "warnings": [],
+    "steps": [
+     [
+      "0 + 1*Integral(e^((-s)*x), (x, 0, ∞))/s",
+      "ok"
+     ],
+     [
+      "1/s",
+      "broken"
+     ],
+     [
+      "1/2",
+      "ok"
+     ]
+    ],
+    "seconds": 0.007
+   }
+  },
+  {
+   "id": "hd-F3",
+   "note": "部分分式系数符号错",
+   "injectedAt": 1,
+   "correct": {
+    "chain": [
+     "47ln(2)/9 - 22ln(5)/9"
+    ],
+    "verdict": "pass",
+    "first": null,
+    "why": "每一步在本题条件下都成立",
+    "warnings": [],
+    "steps": [
+     [
+      "47ln(2)/9 - 22ln(5)/9",
+      "ok"
+     ]
+    ],
+    "seconds": 3.029
+   },
+   "injected": {
+    "chain": [
+     "31ln(2)/9 - 22ln(5)/9"
+    ],
+    "verdict": "calc",
+    "first": 1,
+    "why": "第 1 步得出的数不对，改哪个条件都对不上：算错了，或方法用错了",
+    "warnings": [],
+    "steps": [
+     [
+      "31ln(2)/9 - 22ln(5)/9",
+      "broken"
+     ]
+    ],
+    "seconds": 0.031
+   }
+  }
+ ],
+ "edits": [
+  {
+   "id": "hd-LT20",
+   "slot": "趋近点",
+   "to": "x→∞",
+   "ok": true,
+   "verdict": "ill",
+   "aiFirst": null,
+   "seconds": 0.0
+  },
+  {
+   "id": "hd-LT20",
+   "slot": "趋近点",
+   "to": "x→-∞",
+   "ok": true,
+   "verdict": "ill",
+   "aiFirst": null,
+   "seconds": 0.0
+  },
+  {
+   "id": "hd-LT20",
+   "slot": "趋近点",
+   "to": "x→1",
+   "ok": true,
+   "verdict": "changed",
+   "aiFirst": 2,
+   "seconds": 0.008
+  },
+  {
+   "id": "hd-LT20",
+   "slot": "趋近点",
+   "to": "x→-1",
+   "ok": true,
+   "verdict": "changed",
+   "aiFirst": 2,
+   "seconds": 0.004
+  },
+  {
+   "id": "hd-LT20",
+   "slot": "单侧方向",
+   "to": "右极限",
+   "ok": true,
+   "verdict": "same",
+   "aiFirst": null,
+   "seconds": 0.002
+  },
+  {
+   "id": "hd-LT20",
+   "slot": "单侧方向",
+   "to": "左极限",
+   "ok": true,
+   "verdict": "same",
+   "aiFirst": null,
+   "seconds": 0.002
+  },
+  {
+   "id": "hd-LT20",
+   "slot": "绝对值与符号",
+   "to": "有外层绝对值",
+   "ok": true,
+   "verdict": "changed",
+   "aiFirst": 1,
+   "seconds": 0.002
+  },
+  {
+   "id": "hd-LT22",
+   "slot": "趋近点",
+   "to": "x→∞",
+   "ok": true,
+   "verdict": "changed",
+   "aiFirst": null,
+   "seconds": 0.017
+  },
+  {
+   "id": "hd-LT22",
+   "slot": "趋近点",
+   "to": "x→-∞",
+   "ok": true,
+   "verdict": "changed",
+   "aiFirst": null,
+   "seconds": 0.019
+  },
+  {
+   "id": "hd-LT22",
+   "slot": "趋近点",
+   "to": "x→1",
+   "ok": true,
+   "verdict": "changed",
+   "aiFirst": 1,
+   "seconds": 0.003
+  },
+  {
+   "id": "hd-LT22",
+   "slot": "趋近点",
+   "to": "x→-1",
+   "ok": true,
+   "verdict": "changed",
+   "aiFirst": 1,
+   "seconds": 0.003
+  },
+  {
+   "id": "hd-LT22",
+   "slot": "单侧方向",
+   "to": "右极限",
+   "ok": true,
+   "verdict": "same",
+   "aiFirst": null,
+   "seconds": 0.002
+  },
+  {
+   "id": "hd-LT22",
+   "slot": "单侧方向",
+   "to": "左极限",
+   "ok": true,
+   "verdict": "same",
+   "aiFirst": null,
+   "seconds": 0.002
+  },
+  {
+   "id": "hd-LT22",
+   "slot": "绝对值与符号",
+   "to": "有外层绝对值",
+   "ok": true,
+   "verdict": "same",
+   "aiFirst": null,
+   "seconds": 0.002
+  },
+  {
+   "id": "hd-LT26",
+   "slot": "趋近点",
+   "to": "x→0",
+   "ok": false,
+   "verdict": null,
+   "aiFirst": null,
+   "seconds": 0.002
+  },
+  {
+   "id": "hd-LT26",
+   "slot": "趋近点",
+   "to": "x→∞",
+   "ok": true,
+   "verdict": "changed",
+   "aiFirst": 2,
+   "seconds": 0.01
+  },
+  {
+   "id": "hd-LT26",
+   "slot": "趋近点",
+   "to": "x→-∞",
+   "ok": false,
+   "verdict": null,
+   "aiFirst": null,
+   "seconds": 0.001
+  },
+  {
+   "id": "hd-LT26",
+   "slot": "趋近点",
+   "to": "x→2",
+   "ok": true,
+   "verdict": "changed",
+   "aiFirst": 1,
+   "seconds": 0.004
+  },
+  {
+   "id": "hd-LT26",
+   "slot": "单侧方向",
+   "to": "右极限",
+   "ok": true,
+   "verdict": "same",
+   "aiFirst": null,
+   "seconds": 0.002
+  },
+  {
+   "id": "hd-LT26",
+   "slot": "单侧方向",
+   "to": "左极限",
+   "ok": true,
+   "verdict": "same",
+   "aiFirst": null,
+   "seconds": 0.002
+  },
+  {
+   "id": "hd-LT26",
+   "slot": "绝对值与符号",
+   "to": "有外层绝对值",
+   "ok": true,
+   "verdict": "same",
+   "aiFirst": null,
+   "seconds": 0.003
+  },
+  {
+   "id": "hd-LT43",
+   "slot": "趋近点",
+   "to": "x→0",
+   "ok": true,
+   "verdict": "changed",
+   "aiFirst": 1,
+   "seconds": 0.003
+  },
+  {
+   "id": "hd-LT43",
+   "slot": "趋近点",
+   "to": "x→∞",
+   "ok": true,
+   "verdict": "ill",
+   "aiFirst": null,
+   "seconds": 0.0
+  },
+  {
+   "id": "hd-LT43",
+   "slot": "趋近点",
+   "to": "x→-∞",
+   "ok": true,
+   "verdict": "ill",
+   "aiFirst": null,
+   "seconds": 0.0
+  },
+  {
+   "id": "hd-LT43",
+   "slot": "趋近点",
+   "to": "x→2",
+   "ok": true,
+   "verdict": "changed",
+   "aiFirst": 1,
+   "seconds": 0.002
+  },
+  {
+   "id": "hd-LT43",
+   "slot": "单侧方向",
+   "to": "右极限",
+   "ok": true,
+   "verdict": "same",
+   "aiFirst": null,
+   "seconds": 0.001
+  },
+  {
+   "id": "hd-LT43",
+   "slot": "单侧方向",
+   "to": "左极限",
+   "ok": true,
+   "verdict": "same",
+   "aiFirst": null,
+   "seconds": 0.001
+  },
+  {
+   "id": "hd-LT43",
+   "slot": "绝对值与符号",
+   "to": "有外层绝对值",
+   "ok": true,
+   "verdict": "same",
+   "aiFirst": null,
+   "seconds": 0.007
+  },
+  {
+   "id": "hd-L10",
+   "slot": "趋近点",
+   "to": "y→1",
+   "ok": false,
+   "verdict": null,
+   "aiFirst": null,
+   "seconds": 0.001
+  },
+  {
+   "id": "hd-L10",
+   "slot": "趋近点",
+   "to": "y→-1",
+   "ok": false,
+   "verdict": null,
+   "aiFirst": null,
+   "seconds": 0.0
+  },
+  {
+   "id": "hd-L10",
+   "slot": "单侧方向",
+   "to": "左极限",
+   "ok": true,
+   "verdict": "same",
+   "aiFirst": null,
+   "seconds": 0.003
+  },
+  {
+   "id": "hd-L10",
+   "slot": "单侧方向",
+   "to": "双侧极限",
+   "ok": true,
+   "verdict": "same",
+   "aiFirst": null,
+   "seconds": 0.003
+  },
+  {
+   "id": "hd-L10",
+   "slot": "绝对值与符号",
+   "to": "有外层绝对值",
+   "ok": true,
+   "verdict": "same",
+   "aiFirst": null,
+   "seconds": 0.003
+  },
+  {
+   "id": "hd-L9",
+   "slot": "趋近点",
+   "to": "x→0",
+   "ok": true,
+   "verdict": "changed",
+   "aiFirst": null,
+   "seconds": 0.005
+  },
+  {
+   "id": "hd-L9",
+   "slot": "趋近点",
+   "to": "x→2",
+   "ok": true,
+   "verdict": "changed",
+   "aiFirst": null,
+   "seconds": 0.007
+  },
+  {
+   "id": "hd-L9",
+   "slot": "单侧方向",
+   "to": "左极限",
+   "ok": true,
+   "verdict": "same",
+   "aiFirst": null,
+   "seconds": 0.005
+  },
+  {
+   "id": "hd-L9",
+   "slot": "单侧方向",
+   "to": "双侧极限",
+   "ok": true,
+   "verdict": "same",
+   "aiFirst": null,
+   "seconds": 0.005
+  },
+  {
+   "id": "hd-L9",
+   "slot": "绝对值与符号",
+   "to": "有外层绝对值",
+   "ok": true,
+   "verdict": "changed",
+   "aiFirst": 1,
+   "seconds": 0.005
+  },
+  {
+   "id": "hd-LT19",
+   "slot": "趋近点",
+   "to": "x→∞",
+   "ok": true,
+   "verdict": "changed",
+   "aiFirst": 1,
+   "seconds": 0.003
+  },
+  {
+   "id": "hd-LT19",
+   "slot": "趋近点",
+   "to": "x→-∞",
+   "ok": true,
+   "verdict": "changed",
+   "aiFirst": 1,
+   "seconds": 0.002
+  },
+  {
+   "id": "hd-LT19",
+   "slot": "趋近点",
+   "to": "x→1",
+   "ok": true,
+   "verdict": "changed",
+   "aiFirst": 1,
+   "seconds": 0.002
+  },
+  {
+   "id": "hd-LT19",
+   "slot": "趋近点",
+   "to": "x→-1",
+   "ok": true,
+   "verdict": "changed",
+   "aiFirst": 1,
+   "seconds": 0.002
+  },
+  {
+   "id": "hd-LT19",
+   "slot": "单侧方向",
+   "to": "右极限",
+   "ok": true,
+   "verdict": "same",
+   "aiFirst": null,
+   "seconds": 0.002
+  },
+  {
+   "id": "hd-LT19",
+   "slot": "单侧方向",
+   "to": "左极限",
+   "ok": true,
+   "verdict": "same",
+   "aiFirst": null,
+   "seconds": 0.002
+  },
+  {
+   "id": "hd-LT19",
+   "slot": "绝对值与符号",
+   "to": "有外层绝对值",
+   "ok": true,
+   "verdict": "same",
+   "aiFirst": null,
+   "seconds": 0.002
+  },
+  {
+   "id": "hd-LT19",
+   "slot": "参数取值",
+   "to": "n=-3",
+   "ok": true,
+   "verdict": "changed",
+   "aiFirst": null,
+   "seconds": 0.002
+  },
+  {
+   "id": "hd-L11",
+   "slot": "趋近点",
+   "to": "x→0",
+   "ok": true,
+   "verdict": "changed",
+   "aiFirst": 2,
+   "seconds": 0.004
+  },
+  {
+   "id": "hd-L11",
+   "slot": "趋近点",
+   "to": "x→-∞",
+   "ok": false,
+   "verdict": null,
+   "aiFirst": null,
+   "seconds": 0.001
+  },
+  {
+   "id": "hd-L11",
+   "slot": "绝对值与符号",
+   "to": "有外层绝对值",
+   "ok": true,
+   "verdict": "same",
+   "aiFirst": null,
+   "seconds": 0.003
+  },
+  {
+   "id": "hd-LT47",
+   "slot": "趋近点",
+   "to": "x→∞",
+   "ok": true,
+   "verdict": "ill",
+   "aiFirst": null,
+   "seconds": 0.0
+  },
+  {
+   "id": "hd-LT47",
+   "slot": "趋近点",
+   "to": "x→-∞",
+   "ok": true,
+   "verdict": "ill",
+   "aiFirst": null,
+   "seconds": 0.0
+  },
+  {
+   "id": "hd-LT47",
+   "slot": "趋近点",
+   "to": "x→1",
+   "ok": true,
+   "verdict": "changed",
+   "aiFirst": 2,
+   "seconds": 0.004
+  },
+  {
+   "id": "hd-LT47",
+   "slot": "趋近点",
+   "to": "x→-1",
+   "ok": true,
+   "verdict": "changed",
+   "aiFirst": 2,
+   "seconds": 0.003
+  },
+  {
+   "id": "hd-LT47",
+   "slot": "单侧方向",
+   "to": "右极限",
+   "ok": true,
+   "verdict": "same",
+   "aiFirst": null,
+   "seconds": 0.002
+  },
+  {
+   "id": "hd-LT47",
+   "slot": "单侧方向",
+   "to": "左极限",
+   "ok": true,
+   "verdict": "same",
+   "aiFirst": null,
+   "seconds": 0.002
+  },
+  {
+   "id": "hd-LT47",
+   "slot": "绝对值与符号",
+   "to": "有外层绝对值",
+   "ok": true,
+   "verdict": "same",
+   "aiFirst": null,
+   "seconds": 0.002
+  },
+  {
+   "id": "hd-L7",
+   "slot": "趋近点",
+   "to": "t→0",
+   "ok": false,
+   "verdict": null,
+   "aiFirst": null,
+   "seconds": 0.001
+  },
+  {
+   "id": "hd-L7",
+   "slot": "趋近点",
+   "to": "t→-∞",
+   "ok": true,
+   "verdict": "same",
+   "aiFirst": null,
+   "seconds": 0.002
+  },
+  {
+   "id": "hd-L7",
+   "slot": "绝对值与符号",
+   "to": "有外层绝对值",
+   "ok": true,
+   "verdict": "same",
+   "aiFirst": null,
+   "seconds": 0.002
+  },
+  {
+   "id": "hd-I6",
+   "slot": "积分下限",
+   "to": "积分下限 -∞",
+   "ok": true,
+   "verdict": "changed",
+   "aiFirst": 1,
+   "seconds": 0.109
+  },
+  {
+   "id": "hd-I6",
+   "slot": "积分下限",
+   "to": "积分下限 -π",
+   "ok": true,
+   "verdict": "changed",
+   "aiFirst": 1,
+   "seconds": 0.018
+  },
+  {
+   "id": "hd-I6",
+   "slot": "积分下限",
+   "to": "积分下限 -25π/8",
+   "ok": true,
+   "verdict": "changed",
+   "aiFirst": 1,
+   "seconds": 0.019
+  },
+  {
+   "id": "hd-I6",
+   "slot": "积分下限",
+   "to": "积分下限 -23π/8",
+   "ok": true,
+   "verdict": "changed",
+   "aiFirst": 1,
+   "seconds": 0.019
+  },
+  {
+   "id": "hd-I6",
+   "slot": "积分下限",
+   "to": "积分下限 -21π/8",
+   "ok": true,
+   "verdict": "changed",
+   "aiFirst": 1,
+   "seconds": 0.02
+  },
+  {
+   "id": "hd-I6",
+   "slot": "积分下限",
+   "to": "积分下限 -19π/8",
+   "ok": true,
+   "verdict": "changed",
+   "aiFirst": 1,
+   "seconds": 0.018
+  },
+  {
+   "id": "hd-I6",
+   "slot": "积分下限",
+   "to": "积分下限 -17π/8",
+   "ok": true,
+   "verdict": "changed",
+   "aiFirst": 1,
+   "seconds": 0.019
+  },
+  {
+   "id": "hd-I6",
+   "slot": "积分下限",
+   "to": "积分下限 -15π/8",
+   "ok": true,
+   "verdict": "changed",
+   "aiFirst": 1,
+   "seconds": 0.018
+  },
+  {
+   "id": "hd-I6",
+   "slot": "积分下限",
+   "to": "积分下限 -13π/8",
+   "ok": true,
+   "verdict": "changed",
+   "aiFirst": 1,
+   "seconds": 0.018
+  },
+  {
+   "id": "hd-I6",
+   "slot": "积分下限",
+   "to": "积分下限 -11π/8",
+   "ok": true,
+   "verdict": "changed",
+   "aiFirst": 1,
+   "seconds": 0.019
+  },
+  {
+   "id": "hd-I6",
+   "slot": "积分下限",
+   "to": "积分下限 -9π/8",
+   "ok": true,
+   "verdict": "changed",
+   "aiFirst": 1,
+   "seconds": 0.02
+  },
+  {
+   "id": "hd-I6",
+   "slot": "积分下限",
+   "to": "积分下限 -7π/8",
+   "ok": true,
+   "verdict": "changed",
+   "aiFirst": 1,
+   "seconds": 0.019
+  },
+  {
+   "id": "hd-I6",
+   "slot": "积分下限",
+   "to": "积分下限 -5π/8",
+   "ok": true,
+   "verdict": "changed",
+   "aiFirst": 1,
+   "seconds": 0.019
+  },
+  {
+   "id": "hd-I6",
+   "slot": "积分下限",
+   "to": "积分下限 -3π/8",
+   "ok": true,
+   "verdict": "changed",
+   "aiFirst": 1,
+   "seconds": 0.019
+  },
+  {
+   "id": "hd-I6",
+   "slot": "积分下限",
+   "to": "积分下限 -π/8",
+   "ok": true,
+   "verdict": "changed",
+   "aiFirst": 1,
+   "seconds": 0.024
+  },
+  {
+   "id": "hd-I6",
+   "slot": "积分下限",
+   "to": "积分下限 π/8",
+   "ok": true,
+   "verdict": "changed",
+   "aiFirst": 1,
+   "seconds": 0.018
+  },
+  {
+   "id": "hd-I6",
+   "slot": "积分下限",
+   "to": "积分下限 3π/8",
+   "ok": true,
+   "verdict": "changed",
+   "aiFirst": 1,
+   "seconds": 0.014
+  },
+  {
+   "id": "hd-I6",
+   "slot": "积分下限",
+   "to": "积分下限 5π/8",
+   "ok": true,
+   "verdict": "changed",
+   "aiFirst": 1,
+   "seconds": 0.014
+  },
+  {
+   "id": "hd-I6",
+   "slot": "积分下限",
+   "to": "积分下限 7π/8",
+   "ok": true,
+   "verdict": "changed",
+   "aiFirst": 1,
+   "seconds": 0.015
+  },
+  {
+   "id": "hd-I6",
+   "slot": "积分下限",
+   "to": "积分下限 9π/8",
+   "ok": true,
+   "verdict": "changed",
+   "aiFirst": 1,
+   "seconds": 0.015
+  },
+  {
+   "id": "hd-I6",
+   "slot": "积分下限",
+   "to": "积分下限 11π/8",
+   "ok": true,
+   "verdict": "changed",
+   "aiFirst": 1,
+   "seconds": 0.014
+  },
+  {
+   "id": "hd-I6",
+   "slot": "积分下限",
+   "to": "积分下限 13π/8",
+   "ok": true,
+   "verdict": "changed",
+   "aiFirst": 1,
+   "seconds": 0.014
+  },
+  {
+   "id": "hd-I6",
+   "slot": "积分下限",
+   "to": "积分下限 15π/8",
+   "ok": true,
+   "verdict": "changed",
+   "aiFirst": 1,
+   "seconds": 0.014
+  },
+  {
+   "id": "hd-I6",
+   "slot": "积分下限",
+   "to": "积分下限 17π/8",
+   "ok": true,
+   "verdict": "changed",
+   "aiFirst": 1,
+   "seconds": 0.018
+  },
+  {
+   "id": "hd-I6",
+   "slot": "积分下限",
+   "to": "积分下限 19π/8",
+   "ok": true,
+   "verdict": "changed",
+   "aiFirst": 1,
+   "seconds": 0.018
+  },
+  {
+   "id": "hd-I6",
+   "slot": "积分下限",
+   "to": "积分下限 21π/8",
+   "ok": true,
+   "verdict": "changed",
+   "aiFirst": 1,
+   "seconds": 0.018
+  },
+  {
+   "id": "hd-I6",
+   "slot": "积分下限",
+   "to": "积分下限 23π/8",
+   "ok": true,
+   "verdict": "changed",
+   "aiFirst": 1,
+   "seconds": 0.018
+  },
+  {
+   "id": "hd-I6",
+   "slot": "积分下限",
+   "to": "积分下限 25π/8",
+   "ok": true,
+   "verdict": "changed",
+   "aiFirst": 1,
+   "seconds": 0.019
+  },
+  {
+   "id": "hd-I6",
+   "slot": "积分上限",
+   "to": "积分上限 ∞",
+   "ok": true,
+   "verdict": "changed",
+   "aiFirst": 1,
+   "seconds": 0.072
+  },
+  {
+   "id": "hd-I6",
+   "slot": "积分上限",
+   "to": "积分上限 2π",
+   "ok": true,
+   "verdict": "changed",
+   "aiFirst": 1,
+   "seconds": 0.018
+  },
+  {
+   "id": "hd-I6",
+   "slot": "积分上限",
+   "to": "积分上限 -25π/8",
+   "ok": true,
+   "verdict": "changed",
+   "aiFirst": 1,
+   "seconds": 0.02
+  },
+  {
+   "id": "hd-I6",
+   "slot": "积分上限",
+   "to": "积分上限 -23π/8",
+   "ok": true,
+   "verdict": "changed",
+   "aiFirst": 1,
+   "seconds": 0.018
+  },
+  {
+   "id": "hd-I6",
+   "slot": "积分上限",
+   "to": "积分上限 -21π/8",
+   "ok": true,
+   "verdict": "changed",
+   "aiFirst": 1,
+   "seconds": 0.018
+  },
+  {
+   "id": "hd-I6",
+   "slot": "积分上限",
+   "to": "积分上限 -19π/8",
+   "ok": true,
+   "verdict": "changed",
+   "aiFirst": 1,
+   "seconds": 0.018
+  },
+  {
+   "id": "hd-I6",
+   "slot": "积分上限",
+   "to": "积分上限 -17π/8",
+   "ok": true,
+   "verdict": "changed",
+   "aiFirst": 1,
+   "seconds": 0.017
+  },
+  {
+   "id": "hd-I6",
+   "slot": "积分上限",
+   "to": "积分上限 -15π/8",
+   "ok": true,
+   "verdict": "changed",
+   "aiFirst": 1,
+   "seconds": 0.018
+  },
+  {
+   "id": "hd-I6",
+   "slot": "积分上限",
+   "to": "积分上限 -13π/8",
+   "ok": true,
+   "verdict": "changed",
+   "aiFirst": 1,
+   "seconds": 0.018
+  },
+  {
+   "id": "hd-I6",
+   "slot": "积分上限",
+   "to": "积分上限 -11π/8",
+   "ok": true,
+   "verdict": "changed",
+   "aiFirst": 1,
+   "seconds": 0.018
+  },
+  {
+   "id": "hd-I6",
+   "slot": "积分上限",
+   "to": "积分上限 -9π/8",
+   "ok": true,
+   "verdict": "changed",
+   "aiFirst": 1,
+   "seconds": 0.017
+  },
+  {
+   "id": "hd-I6",
+   "slot": "积分上限",
+   "to": "积分上限 -7π/8",
+   "ok": true,
+   "verdict": "changed",
+   "aiFirst": 1,
+   "seconds": 0.013
+  },
+  {
+   "id": "hd-I6",
+   "slot": "积分上限",
+   "to": "积分上限 -5π/8",
+   "ok": true,
+   "verdict": "changed",
+   "aiFirst": 1,
+   "seconds": 0.013
+  },
+  {
+   "id": "hd-I6",
+   "slot": "积分上限",
+   "to": "积分上限 -3π/8",
+   "ok": true,
+   "verdict": "changed",
+   "aiFirst": 1,
+   "seconds": 0.014
+  },
+  {
+   "id": "hd-I6",
+   "slot": "积分上限",
+   "to": "积分上限 -π/8",
+   "ok": true,
+   "verdict": "changed",
+   "aiFirst": 1,
+   "seconds": 0.013
+  },
+  {
+   "id": "hd-I6",
+   "slot": "积分上限",
+   "to": "积分上限 π/8",
+   "ok": true,
+   "verdict": "changed",
+   "aiFirst": 1,
+   "seconds": 0.013
+  },
+  {
+   "id": "hd-I6",
+   "slot": "积分上限",
+   "to": "积分上限 3π/8",
+   "ok": true,
+   "verdict": "changed",
+   "aiFirst": 1,
+   "seconds": 0.013
+  },
+  {
+   "id": "hd-I6",
+   "slot": "积分上限",
+   "to": "积分上限 5π/8",
+   "ok": true,
+   "verdict": "changed",
+   "aiFirst": 1,
+   "seconds": 0.013
+  },
+  {
+   "id": "hd-I6",
+   "slot": "积分上限",
+   "to": "积分上限 7π/8",
+   "ok": true,
+   "verdict": "changed",
+   "aiFirst": 1,
+   "seconds": 0.013
+  },
+  {
+   "id": "hd-I6",
+   "slot": "积分上限",
+   "to": "积分上限 9π/8",
+   "ok": true,
+   "verdict": "changed",
+   "aiFirst": 1,
+   "seconds": 0.018
+  },
+  {
+   "id": "hd-I6",
+   "slot": "积分上限",
+   "to": "积分上限 11π/8",
+   "ok": true,
+   "verdict": "changed",
+   "aiFirst": 1,
+   "seconds": 0.017
+  },
+  {
+   "id": "hd-I6",
+   "slot": "积分上限",
+   "to": "积分上限 13π/8",
+   "ok": true,
+   "verdict": "changed",
+   "aiFirst": 1,
+   "seconds": 0.017
+  },
+  {
+   "id": "hd-I6",
+   "slot": "积分上限",
+   "to": "积分上限 15π/8",
+   "ok": true,
+   "verdict": "changed",
+   "aiFirst": 1,
+   "seconds": 0.017
+  },
+  {
+   "id": "hd-I6",
+   "slot": "积分上限",
+   "to": "积分上限 17π/8",
+   "ok": true,
+   "verdict": "changed",
+   "aiFirst": 1,
+   "seconds": 0.018
+  },
+  {
+   "id": "hd-I6",
+   "slot": "积分上限",
+   "to": "积分上限 19π/8",
+   "ok": true,
+   "verdict": "changed",
+   "aiFirst": 1,
+   "seconds": 0.017
+  },
+  {
+   "id": "hd-I6",
+   "slot": "积分上限",
+   "to": "积分上限 21π/8",
+   "ok": true,
+   "verdict": "changed",
+   "aiFirst": 1,
+   "seconds": 0.018
+  },
+  {
+   "id": "hd-I6",
+   "slot": "积分上限",
+   "to": "积分上限 23π/8",
+   "ok": true,
+   "verdict": "changed",
+   "aiFirst": 1,
+   "seconds": 0.016
+  },
+  {
+   "id": "hd-I6",
+   "slot": "积分上限",
+   "to": "积分上限 25π/8",
+   "ok": true,
+   "verdict": "changed",
+   "aiFirst": 1,
+   "seconds": 0.017
+  },
+  {
+   "id": "hd-I6",
+   "slot": "绝对值与符号",
+   "to": "有外层绝对值",
+   "ok": false,
+   "verdict": null,
+   "aiFirst": null,
+   "seconds": 0.041
+  },
+  {
+   "id": "hd-O11",
+   "slot": "积分下限",
+   "to": "积分下限 -∞",
+   "ok": true,
+   "verdict": "ill",
+   "aiFirst": null,
+   "seconds": 0.0
+  },
+  {
+   "id": "hd-O11",
+   "slot": "积分下限",
+   "to": "积分下限 -1",
+   "ok": true,
+   "verdict": "ill",
+   "aiFirst": null,
+   "seconds": 0.0
+  },
+  {
+   "id": "hd-O11",
+   "slot": "积分上限",
+   "to": "积分上限 ∞",
+   "ok": true,
+   "verdict": "changed",
+   "aiFirst": 1,
+   "seconds": 0.218
+  },
+  {
+   "id": "hd-O11",
+   "slot": "积分上限",
+   "to": "积分上限 2",
+   "ok": true,
+   "verdict": "changed",
+   "aiFirst": 1,
+   "seconds": 0.032
+  },
+  {
+   "id": "hd-O11",
+   "slot": "绝对值与符号",
+   "to": "有外层绝对值",
+   "ok": true,
+   "verdict": "ill",
+   "aiFirst": null,
+   "seconds": 0.0
+  },
+  {
+   "id": "hd-O17",
+   "slot": "积分下限",
+   "to": "积分下限 -∞",
+   "ok": false,
+   "verdict": null,
+   "aiFirst": null,
+   "seconds": 0.002
+  },
+  {
+   "id": "hd-O17",
+   "slot": "积分下限",
+   "to": "积分下限 π",
+   "ok": true,
+   "verdict": "same",
+   "aiFirst": null,
+   "seconds": 0.055
+  },
+  {
+   "id": "hd-O17",
+   "slot": "积分下限",
+   "to": "积分下限 -3π",
+   "ok": true,
+   "verdict": "same",
+   "aiFirst": null,
+   "seconds": 0.051
+  },
+  {
+   "id": "hd-O17",
+   "slot": "积分下限",
+   "to": "积分下限 -2π",
+   "ok": true,
+   "verdict": "same",
+   "aiFirst": null,
+   "seconds": 0.05
+  },
+  {
+   "id": "hd-O17",
+   "slot": "积分下限",
+   "to": "积分下限 -π",
+   "ok": true,
+   "verdict": "same",
+   "aiFirst": null,
+   "seconds": 0.05
+  },
+  {
+   "id": "hd-O17",
+   "slot": "积分下限",
+   "to": "积分下限 2π",
+   "ok": true,
+   "verdict": "same",
+   "aiFirst": null,
+   "seconds": 0.048
+  },
+  {
+   "id": "hd-O17",
+   "slot": "积分下限",
+   "to": "积分下限 3π",
+   "ok": true,
+   "verdict": "same",
+   "aiFirst": null,
+   "seconds": 0.048
+  },
+  {
+   "id": "hd-O17",
+   "slot": "积分上限",
+   "to": "积分上限 π",
+   "ok": true,
+   "verdict": "changed",
+   "aiFirst": null,
+   "seconds": 0.004
+  },
+  {
+   "id": "hd-O17",
+   "slot": "积分上限",
+   "to": "积分上限 -3π",
+   "ok": true,
+   "verdict": "changed",
+   "aiFirst": null,
+   "seconds": 0.005
+  },
+  {
+   "id": "hd-O17",
+   "slot": "积分上限",
+   "to": "积分上限 -2π",
+   "ok": true,
+   "verdict": "changed",
+   "aiFirst": null,
+   "seconds": 0.002
+  },
+  {
+   "id": "hd-O17",
+   "slot": "积分上限",
+   "to": "积分上限 -π",
+   "ok": true,
+   "verdict": "changed",
+   "aiFirst": null,
+   "seconds": 0.005
+  },
+  {
+   "id": "hd-O17",
+   "slot": "积分上限",
+   "to": "积分上限 2π",
+   "ok": true,
+   "verdict": "changed",
+   "aiFirst": null,
+   "seconds": 0.001
+  },
+  {
+   "id": "hd-O17",
+   "slot": "积分上限",
+   "to": "积分上限 3π",
+   "ok": true,
+   "verdict": "changed",
+   "aiFirst": null,
+   "seconds": 0.004
+  },
+  {
+   "id": "hd-O17",
+   "slot": "绝对值与符号",
+   "to": "有外层绝对值",
+   "ok": true,
+   "verdict": "same",
+   "aiFirst": null,
+   "seconds": 0.044
+  },
+  {
+   "id": "hd-O47",
+   "slot": "积分下限",
+   "to": "积分下限 -∞",
+   "ok": true,
+   "verdict": "ill",
+   "aiFirst": null,
+   "seconds": 0.0
+  },
+  {
+   "id": "hd-O47",
+   "slot": "积分下限",
+   "to": "积分下限 4",
+   "ok": true,
+   "verdict": "changed",
+   "aiFirst": 1,
+   "seconds": 0.183
+  },
+  {
+   "id": "hd-O47",
+   "slot": "积分下限",
+   "to": "积分下限 0",
+   "ok": true,
+   "verdict": "ill",
+   "aiFirst": null,
+   "seconds": 0.0
+  },
+  {
+   "id": "hd-O47",
+   "slot": "积分上限",
+   "to": "积分上限 -2",
+   "ok": true,
+   "verdict": "ill",
+   "aiFirst": null,
+   "seconds": 0.0
+  },
+  {
+   "id": "hd-O47",
+   "slot": "积分上限",
+   "to": "积分上限 0",
+   "ok": true,
+   "verdict": "ill",
+   "aiFirst": null,
+   "seconds": 0.0
+  },
+  {
+   "id": "hd-O47",
+   "slot": "绝对值与符号",
+   "to": "有外层绝对值",
+   "ok": true,
+   "verdict": "ill",
+   "aiFirst": null,
+   "seconds": 0.0
+  },
+  {
+   "id": "hd-I2",
+   "slot": "积分下限",
+   "to": "积分下限 -∞",
+   "ok": true,
+   "verdict": "changed",
+   "aiFirst": 1,
+   "seconds": 0.052
+  },
+  {
+   "id": "hd-I2",
+   "slot": "积分下限",
+   "to": "积分下限 12",
+   "ok": true,
+   "verdict": "changed",
+   "aiFirst": 1,
+   "seconds": 0.038
+  },
+  {
+   "id": "hd-I2",
+   "slot": "积分下限",
+   "to": "积分下限 -2/5",
+   "ok": true,
+   "verdict": "changed",
+   "aiFirst": 1,
+   "seconds": 0.033
+  },
+  {
+   "id": "hd-I2",
+   "slot": "积分上限",
+   "to": "积分上限 ∞",
+   "ok": true,
+   "verdict": "changed",
+   "aiFirst": 1,
+   "seconds": 0.096
+  },
+  {
+   "id": "hd-I2",
+   "slot": "积分上限",
+   "to": "积分上限 -6",
+   "ok": true,
+   "verdict": "changed",
+   "aiFirst": 1,
+   "seconds": 0.033
+  },
+  {
+   "id": "hd-I2",
+   "slot": "积分上限",
+   "to": "积分上限 -2/5",
+   "ok": true,
+   "verdict": "changed",
+   "aiFirst": 1,
+   "seconds": 0.038
+  },
+  {
+   "id": "hd-I2",
+   "slot": "绝对值与符号",
+   "to": "有外层绝对值",
+   "ok": true,
+   "verdict": "same",
+   "aiFirst": null,
+   "seconds": 0.032
+  },
+  {
+   "id": "hd-O43",
+   "slot": "积分下限",
+   "to": "积分下限 -∞",
+   "ok": true,
+   "verdict": "changed",
+   "aiFirst": 1,
+   "seconds": 0.119
+  },
+  {
+   "id": "hd-O43",
+   "slot": "积分下限",
+   "to": "积分下限 -4",
+   "ok": true,
+   "verdict": "ill",
+   "aiFirst": null,
+   "seconds": 0.0
+  },
+  {
+   "id": "hd-O43",
+   "slot": "积分下限",
+   "to": "积分下限 1/4",
+   "ok": true,
+   "verdict": "changed",
+   "aiFirst": 1,
+   "seconds": 0.022
+  },
+  {
+   "id": "hd-O43",
+   "slot": "积分上限",
+   "to": "积分上限 ∞",
+   "ok": true,
+   "verdict": "changed",
+   "aiFirst": 1,
+   "seconds": 0.041
+  },
+  {
+   "id": "hd-O43",
+   "slot": "积分上限",
+   "to": "积分上限 8",
+   "ok": true,
+   "verdict": "changed",
+   "aiFirst": 1,
+   "seconds": 0.025
+  },
+  {
+   "id": "hd-O43",
+   "slot": "积分上限",
+   "to": "积分上限 1/4",
+   "ok": true,
+   "verdict": "changed",
+   "aiFirst": 1,
+   "seconds": 0.02
+  },
+  {
+   "id": "hd-O43",
+   "slot": "绝对值与符号",
+   "to": "有外层绝对值",
+   "ok": true,
+   "verdict": "ill",
+   "aiFirst": null,
+   "seconds": 0.0
+  },
+  {
+   "id": "hd-K20",
+   "slot": "积分下限",
+   "to": "积分下限 -∞",
+   "ok": true,
+   "verdict": "changed",
+   "aiFirst": 2,
+   "seconds": 0.124
+  },
+  {
+   "id": "hd-K20",
+   "slot": "积分下限",
+   "to": "积分下限 -π",
+   "ok": true,
+   "verdict": "changed",
+   "aiFirst": 1,
+   "seconds": 0.032
+  },
+  {
+   "id": "hd-K20",
+   "slot": "积分下限",
+   "to": "积分下限 arctan(√(2)*(1 - √(5))/((2√(-1 + √(5)))))",
+   "ok": true,
+   "verdict": "changed",
+   "aiFirst": 1,
+   "seconds": 0.142
+  },
+  {
+   "id": "hd-K20",
+   "slot": "积分下限",
+   "to": "积分下限 -2π + arctan(√(2)*(1 - √(5))/((2√(-1 + √(5)))))",
+   "ok": true,
+   "verdict": "changed",
+   "aiFirst": 1,
+   "seconds": 0.05
+  },
+  {
+   "id": "hd-K20",
+   "slot": "积分下限",
+   "to": "积分下限 π - arctan(√(2)*(1 - √(5))/((2√(-1 + √(5)))))",
+   "ok": true,
+   "verdict": "changed",
+   "aiFirst": 1,
+   "seconds": 0.064
+  },
+  {
+   "id": "hd-K20",
+   "slot": "积分下限",
+   "to": "积分下限 arctan(√(2)*(1 - √(5))/((2√(-1 + √(5))))) + 2π",
+   "ok": true,
+   "verdict": "changed",
+   "aiFirst": 1,
+   "seconds": 0.042
+  },
+  {
+   "id": "hd-K20",
+   "slot": "积分下限",
+   "to": "积分下限 -3π - arctan(√(2)*(1 - √(5))/((2√(-1 + √(5)))))",
+   "ok": true,
+   "verdict": "changed",
+   "aiFirst": 1,
+   "seconds": 0.053
+  },
+  {
+   "id": "hd-K20",
+   "slot": "积分下限",
+   "to": "积分下限 -π - arctan(√(2)*(1 - √(5))/((2√(-1 + √(5)))))",
+   "ok": true,
+   "verdict": "changed",
+   "aiFirst": 1,
+   "seconds": 0.065
+  },
+  {
+   "id": "hd-K20",
+   "slot": "积分上限",
+   "to": "积分上限 ∞",
+   "ok": true,
+   "verdict": "changed",
+   "aiFirst": 2,
+   "seconds": 0.093
+  },
+  {
+   "id": "hd-K20",
+   "slot": "积分上限",
+   "to": "积分上限 2π",
+   "ok": true,
+   "verdict": "changed",
+   "aiFirst": 1,
+   "seconds": 0.03
+  },
+  {
+   "id": "hd-K20",
+   "slot": "积分上限",
+   "to": "积分上限 arctan(√(2)*(1 - √(5))/((2√(-1 + √(5)))))",
+   "ok": true,
+   "verdict": "changed",
+   "aiFirst": 1,
+   "seconds": 0.046
+  },
+  {
+   "id": "hd-K20",
+   "slot": "积分上限",
+   "to": "积分上限 -2π + arctan(√(2)*(1 - √(5))/((2√(-1 + √(5)))))",
+   "ok": true,
+   "verdict": "changed",
+   "aiFirst": 1,
+   "seconds": 0.062
+  },
+  {
+   "id": "hd-K20",
+   "slot": "积分上限",
+   "to": "积分上限 π - arctan(√(2)*(1 - √(5))/((2√(-1 + √(5)))))",
+   "ok": true,
+   "verdict": "changed",
+   "aiFirst": 1,
+   "seconds": 0.065
+  },
+  {
+   "id": "hd-K20",
+   "slot": "积分上限",
+   "to": "积分上限 arctan(√(2)*(1 - √(5))/((2√(-1 + √(5))))) + 2π",
+   "ok": true,
+   "verdict": "changed",
+   "aiFirst": 1,
+   "seconds": 0.058
+  },
+  {
+   "id": "hd-K20",
+   "slot": "积分上限",
+   "to": "积分上限 -3π - arctan(√(2)*(1 - √(5))/((2√(-1 + √(5)))))",
+   "ok": true,
+   "verdict": "changed",
+   "aiFirst": 1,
+   "seconds": 0.059
+  },
+  {
+   "id": "hd-K20",
+   "slot": "积分上限",
+   "to": "积分上限 -π - arctan(√(2)*(1 - √(5))/((2√(-1 + √(5)))))",
+   "ok": true,
+   "verdict": "changed",
+   "aiFirst": 1,
+   "seconds": 0.057
+  },
+  {
+   "id": "hd-K20",
+   "slot": "绝对值与符号",
+   "to": "有外层绝对值",
+   "ok": true,
+   "verdict": "same",
+   "aiFirst": null,
+   "seconds": 0.024
+  },
+  {
+   "id": "hd-O18",
+   "slot": "积分下限",
+   "to": "积分下限 0",
+   "ok": true,
+   "verdict": "changed",
+   "aiFirst": 1,
+   "seconds": 0.04
+  },
+  {
+   "id": "hd-O18",
+   "slot": "积分上限",
+   "to": "积分上限 0",
+   "ok": false,
+   "verdict": null,
+   "aiFirst": null,
+   "seconds": 0.024
+  },
+  {
+   "id": "hd-O18",
+   "slot": "绝对值与符号",
+   "to": "有外层绝对值",
+   "ok": true,
+   "verdict": "same",
+   "aiFirst": null,
+   "seconds": 0.05
+  },
+  {
+   "id": "hd-O56",
+   "slot": "积分下限",
+   "to": "积分下限 -∞",
+   "ok": true,
+   "verdict": "changed",
+   "aiFirst": 1,
+   "seconds": 0.05
+  },
+  {
+   "id": "hd-O56",
+   "slot": "绝对值与符号",
+   "to": "有外层绝对值",
+   "ok": true,
+   "verdict": "same",
+   "aiFirst": null,
+   "seconds": 0.012
+  },
+  {
+   "id": "hd-O56",
+   "slot": "参数取值",
+   "to": "s=-2",
+   "ok": true,
+   "verdict": "changed",
+   "aiFirst": 2,
+   "seconds": 0.036
+  },
+  {
+   "id": "hd-F3",
+   "slot": "积分下限",
+   "to": "积分下限 -∞",
+   "ok": true,
+   "verdict": "changed",
+   "aiFirst": null,
+   "seconds": 0.112
+  },
+  {
+   "id": "hd-F3",
+   "slot": "积分下限",
+   "to": "积分下限 -2",
+   "ok": true,
+   "verdict": "ill",
+   "aiFirst": null,
+   "seconds": 0.0
+  },
+  {
+   "id": "hd-F3",
+   "slot": "积分下限",
+   "to": "积分下限 -7",
+   "ok": false,
+   "verdict": null,
+   "aiFirst": null,
+   "seconds": 0.073
+  },
+  {
+   "id": "hd-F3",
+   "slot": "积分上限",
+   "to": "积分上限 ∞",
+   "ok": true,
+   "verdict": "changed",
+   "aiFirst": null,
+   "seconds": 0.14
+  },
+  {
+   "id": "hd-F3",
+   "slot": "积分上限",
+   "to": "积分上限 1",
+   "ok": true,
+   "verdict": "ill",
+   "aiFirst": null,
+   "seconds": 0.0
+  },
+  {
+   "id": "hd-F3",
+   "slot": "积分上限",
+   "to": "积分上限 -7",
+   "ok": true,
+   "verdict": "changed",
+   "aiFirst": null,
+   "seconds": 0.071
+  },
+  {
+   "id": "hd-F3",
+   "slot": "绝对值与符号",
+   "to": "有外层绝对值",
+   "ok": true,
+   "verdict": "ill",
+   "aiFirst": null,
+   "seconds": 0.001
+  }
+ ]
+}

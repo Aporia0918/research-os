@@ -9,15 +9,16 @@ AI 的解答写成一串项：同一个极限或定积分换了写法（被求�
 from __future__ import annotations
 
 from dataclasses import replace
-from itertools import pairwise
+
+import sympy as sp
 
 from .engine import cost, explain, key
 from .grade import parse_answer, same
 from .method import DIFFER, axes, primary, step
 from .operators import Change, changes
-from .problem import Problem, to_expr
+from .problem import Problem, Slot, to_expr
 from .render import LABELS, pretty, slot_text
-from .solve import DIVERGE, DNE, FINITE, Answer, IllDefined, as_answer, numeric_agrees, solve
+from .solve import DIVERGE, DNE, FINITE, NEG_INF, POS_INF, Answer, IllDefined, as_answer, numeric_agrees, solve
 
 OK, BROKEN, UNKNOWN = "ok", "broken", "unknown"
 MAX_STEPS = 8
@@ -68,17 +69,48 @@ def _value(p: Problem, piece: str | None) -> Answer | None:
             return solve(p)
         if is_form(p, piece):  # AI 写下的式子照字面算：绝对值前提管的是题目，不管它
             return solve(replace(p, expr=piece, slots=tuple(s for s in p.slots if s.type != "abs")))
-        return as_answer(p.value(piece))
+        return _number(p, piece)
     except IllDefined:
         return None
     except Exception:
         return parse_answer(piece or "", p.kind)  # 「不存在」「发散」这类词
 
 
+def _number(p: Problem, piece: str) -> Answer:
+    """不含自变量的一项。AI 换元、分部积分后写出的别的积分或极限（Integral(u**2, (u, 0, 1))、Limit(...)）
+    照字面单独交给求解器算，再代回这一项；算不出、发散、数值复核对不上，这一项记「?」，不判错。"""
+    e = p.value(piece)
+    if e.has(sp.Integral, sp.Limit):
+        e = e.replace(lambda a: isinstance(a, (sp.Integral, sp.Limit)), _part)
+    return as_answer(e)
+
+
+def _part(a: sp.Expr) -> sp.Expr:
+    if isinstance(a, sp.Integral) and len(a.limits) == 1 and len(a.limits[0]) == 3:
+        v, lo, hi = a.limits[0]
+        q = Problem("integral", sp.sstr(a.function), str(v),
+                    (Slot("c1", "lower", sp.sstr(lo)), Slot("c2", "upper", sp.sstr(hi))))
+    elif isinstance(a, sp.Limit):
+        f, v, at, d = a.args
+        side = str(d) if at.is_finite and str(d) in ("+", "-") else ""
+        q = Problem("limit", sp.sstr(f), str(v),
+                    (Slot("c1", "point", sp.sstr(at)), *([Slot("c2", "side", side)] if at.is_finite else [])))
+    else:
+        raise IllDefined("看不懂这一项里的积分或极限")
+    ans = solve(q)
+    if ans.kind not in (FINITE, POS_INF, NEG_INF) or not numeric_agrees(q, ans):
+        raise IllDefined("这一项里的积分或极限算不出确定的数")
+    return ans.value[0] if ans.kind == FINITE else sp.oo if ans.kind == POS_INF else -sp.oo
+
+
 def statuses(p: Problem, steps: list[str]) -> list[str]:
     vals = [_value(p, s) for s in (None, *steps)]
-    return [UNKNOWN if a is None or b is None or a.kind == b.kind == DIVERGE else OK if same(a, b) else BROKEN
-            for a, b in pairwise(vals)]  # 两个发散积分「相等」说明不了什么；一个发散一个是数，那就是错
+    out, last = [], vals[0]
+    for b in vals[1:]:  # 算不出的项（记「?」）跳过：后面能算的项接着和最近一个算得出的值比
+        a = last
+        out.append(UNKNOWN if a is None or b is None or a.kind == b.kind == DIVERGE else OK if same(a, b) else BROKEN)
+        last = b if b is not None else last
+    return out  # 两个发散积分「相等」说明不了什么；一个发散一个是数，那就是错
 
 
 def cond(p: Problem, sid: str) -> str:
@@ -129,9 +161,32 @@ def audit(p: Problem, steps: list[str]) -> dict:
         verdict, why = "unsure", "有的步骤求解器算不出，标了「?」，那几步不判"
     else:
         verdict, why = "pass", "每一步在本题条件下都成立"
+    warnings = _cancels(p, steps)
+    if warnings:
+        why += f"；但第 {warnings[0]} 步把加减里的项各自换成等价无穷小后主部抵消成了 0，这种替换在加减中不成立，答案碰巧对也不能这样做"
     return {"ok": True, "steps": [{"text": pretty(s, p.names), "status": st, "depends": d}
                                   for s, st, d in zip(steps, base, depends, strict=True)],
-            "first": first, "verdict": verdict, "why": why}
+            "first": first, "verdict": verdict, "why": why, "warnings": warnings}
+
+
+def _cancels(p: Problem, steps: list[str]) -> list[int]:
+    """极限题里写成含自变量的一项、化简后恒为 0（1/x − 1/x、(x − x)/x³）：等价无穷小在加减里替换、主部抵消的痕迹。
+    题目本身恒为 0 的不算。只提醒，不改结论：值相等时这一步按值核对是成立的。"""
+    if p.kind != "limit":
+        return []
+    try:
+        if sp.simplify(p.function()) == 0:
+            return []
+    except Exception:
+        return []
+    out = []
+    for k, s in enumerate(steps, 1):
+        try:
+            if is_form(p, s) and sp.simplify(to_expr(s, p.names)) == 0:
+                out.append(k)
+        except Exception:
+            continue
+    return out
 
 
 # ---- 你来改一处 ----------------------------------------------------------------------------------------------

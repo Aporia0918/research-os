@@ -133,7 +133,7 @@ def _tidy(text: str) -> str:
     """AI 应用复制出来的排版字符换回键盘写法：∫₀² → ∫_0^2，x² → x^2，− → -。"""
     text = re.sub(r"[₀-₉]+", lambda m: "_" + m[0].translate(_SUB), text)
     text = re.sub(r"[⁰¹²³⁴-⁹]+", lambda m: "^" + m[0].translate(_SUP), text)
-    return text.translate(str.maketrans({"−": "-", "×": "*", "÷": "/", "（": "(", "）": ")"}))
+    return text.translate(str.maketrans({"−": "-", "×": "*", "÷": "/", "（": "(", "）": ")", "·": "*", "⋅": "*"}))
 
 
 _HAN = r"\u3000-\u303f\u4e00-\u9fff\uff01-\uff0f\uff1a-\uff20"  # 汉字和全角标点
@@ -149,15 +149,20 @@ def _piece(raw: str, p: Problem) -> str | None:
         from latex2sympy2_extended import latex2sympy
 
         try:
-            e = latex2sympy(raw)
+            e = latex2sympy(_latex_brackets(re.sub(r"\\frac\s*(\d)\s*(\d)", r"\\frac{\1}{\2}", raw)))  # \frac12
         except Exception:
             return None
         if isinstance(e, sp.Integral) and len(e.limits[0]) == 3:
-            bounds = [sp.sstr(v) for v in e.limits[0][1:]]
-            e = e.function if bounds == [str(s.value) for s in (p.first("lower"), p.first("upper")) if s] else None
-        elif isinstance(e, sp.Limit):
-            e = e.args[0]
-        return sp.sstr(e) if e is not None else None
+            if _same_bounds(p, *e.limits[0][1:]) and str(e.limits[0][0]) == p.var:
+                return sp.sstr(e.function)
+            return sp.sstr(e)  # 换元、分部后的另一个积分：体检照字面单独算它的值
+        if isinstance(e, sp.Limit):
+            return sp.sstr(e.args[0]) if str(e.args[1]) == p.var else sp.sstr(e)
+        if isinstance(e, sp.Mul) and (same := _scaled(e, p)) is not None:
+            return same  # 2∫₀¹ f dx：系数带进被积函数，仍是同一个积分
+        return sp.sstr(e)
+    if (other := _foreign(raw, p)) is not None:
+        return other
     if m := _LIM.search(raw):
         raw = m.group(3) if m.group(1) == p.var else ""
     elif raw.startswith("lim"):  # 链里后面几项常省掉 (x→…)
@@ -171,16 +176,127 @@ def _piece(raw: str, p: Problem) -> str | None:
     return (f"Abs({f})" if wrapped else f) or None
 
 
+# ---- 难题解答里的三类步骤：系数提到积分号外、换元或分部后的另一个积分（另一个极限）、原函数代上下限 [F]_a^b ----
+_BRACKET = re.compile(r"\[([^\[\]]+)\]\s*_\s*(\{[^{}]*\}|[^\s^{}]+)\s*\^\s*(\{[^{}]*\}|[^\s{}+*/=-]+)")
+_TEX_BRACKET = re.compile(r"\\(?:left|[Bb]ig{1,2})\s*\[(.+?)\\(?:right|[Bb]ig{1,2})\s*\]\s*_\s*(\{[^{}]*\}|\S)\s*\^\s*(\{[^{}]*\}|\S)")
+
+
+def _bracket_value(F: sp.Expr, a: sp.Expr, b: sp.Expr) -> sp.Expr:
+    """原函数代上下限：F(b⁻) − F(a⁺)。端点是无穷或瑕点也照样取单侧极限。只有一个变量才算。"""
+    syms = list(F.free_symbols)
+    if len(syms) > 1:
+        raise ValueError("原函数里不止一个变量")
+    if not syms:
+        return sp.Integer(0)
+    v = syms[0]
+    out = sp.limit(F, v, b, "-") - sp.limit(F, v, a, "+")
+    if out.has(sp.Limit, sp.nan, sp.AccumBounds):
+        raise ValueError("原函数在端点处没有确定的值")
+    return out
+
+
+def _latex_brackets(tex: str) -> str:
+    from latex2sympy2_extended import latex2sympy
+
+    def one(m: re.Match) -> str:
+        F, a, b = latex2sympy(m.group(1)), *(latex2sympy(g.removeprefix("{").removesuffix("}")) for g in m.groups()[1:])
+        return rf"\left({sp.latex(_bracket_value(F, a, b))}\right)"
+
+    return _TEX_BRACKET.sub(one, tex)
+
+
+def _scaled(e: sp.Mul, p: Problem) -> str | None:
+    """c·∫ₐᵇ f dx（同一个积分，前面一个常数）→ c*f；c·lim f 同理。"""
+    inner = [a for a in e.args if isinstance(a, (sp.Integral, sp.Limit))]
+    if len(inner) != 1:
+        return None
+    a = inner[0]
+    coef = e / a
+    if coef.free_symbols:
+        return None
+    if isinstance(a, sp.Limit):
+        return sp.sstr(coef * a.args[0]) if str(a.args[1]) == p.var else None
+    if len(a.limits[0]) != 3 or str(a.limits[0][0]) != p.var:
+        return None
+    return sp.sstr(coef * a.function) if _same_bounds(p, *a.limits[0][1:]) else None
+
+
+def _same_bounds(p: Problem, lo: object, hi: object) -> bool:
+    """上下限和题目一样（按值比：π 和 pi、(-1) 和 -1 算同一个）。"""
+    try:
+        mine = [p.value(str(q.value)) for q in (p.first("lower"), p.first("upper"))]
+        got = [to_expr(sp.sstr(v) if isinstance(v, sp.Basic) else str(v)) for v in (lo, hi)]
+        return all(a == m or (a.is_finite and m.is_finite and sp.simplify(a - m) == 0) for a, m in zip(got, mine, strict=True))
+    except Exception:
+        return False
+
+
+def _foreign(raw: str, p: Problem) -> str | None:
+    """打字写法里的这三类项。整项就是同一个积分（同一个极限）、前后什么都没有的，交回原来的读法（返回 None）。"""
+    has_int, has_br = "∫" in raw, bool(_BRACKET.search(raw))
+    lim = _LIM.search(raw)
+    if not has_int and not has_br:
+        if lim and lim.group(1) != p.var:  # 换元后的另一个极限：lim(t→0+) …
+            at, side = _point(lim.group(2))
+            body = _plain_body(lim.group(3))[0]
+            d = side or ("+-" if to_expr(at).is_finite is not False else "+")
+            return f"Limit({body}, {lim.group(1)}, {at}, '{d}')" if body else None
+        if lim and lim.start() > 0:  # 3·lim(x→0) …：系数提到极限外
+            coef = raw[: lim.start()].strip(" ·*")
+            body = _plain_body(lim.group(3))[0]
+            return _coef_form(coef, body, p)
+        return None
+    try:
+        s = _BRACKET.sub(lambda m: f"({sp.sstr(_bracket_value(*(_plain(g, p) for g in m.groups())))})", raw)
+    except Exception:
+        return ""  # 原函数在端点没有确定的值（[−cos x]₀^∞）：这一项跳过，后面的项接着核
+    found = list(_INT.finditer(s))
+    if len(found) == 1 and not has_br:
+        m = found[0]
+        lo, hi, body, var = m.groups()
+        same_one = var == p.var and _same_bounds(p, _point(lo)[0], _point(hi)[0])
+        prefix, suffix = s[: m.start()].strip(), s[m.end():].strip()
+        if same_one and not suffix:
+            return None if not prefix else _coef_form(prefix.strip(" ·*"), _plain_body(body)[0], p)
+    out, last = [], 0
+    for m in found:
+        lo, hi, body, var = m.groups()
+        out += [s[last: m.start()], f"Integral({_plain_body(body)[0]}, ({var}, {_point(lo)[0]}, {_point(hi)[0]}))"]
+        last = m.end()
+    expr = "".join([*out, s[last:]]).strip(" ·")
+    try:
+        e = to_expr(expr, p.names)
+    except Exception:
+        return None
+    return expr if p.x not in e.free_symbols else None  # 积分号外面还剩自变量：这一项拼得不对，不认
+
+
+def _plain(g: str, p: Problem) -> sp.Expr:
+    """原函数或上下限的打字写法：外层花括号去掉，ln|w+2| 的绝对值认成 Abs，参数代成题里给的数。"""
+    g = re.sub(r"\|([^|]+)\|", r"Abs(\1)", g.removeprefix("{").removesuffix("}"))
+    return to_expr(g, p.names).subs(p.params)
+
+
+def _coef_form(coef: str, body: str, p: Problem) -> str | None:
+    if coef in ("-", "−"):
+        coef = "-1"
+    try:
+        c = to_expr(coef, p.names)
+    except Exception:
+        return None
+    return f"({coef})*({body})" if body and not (c.free_symbols - set(p.params)) and p.x not in c.free_symbols else None
+
+
 def solution(text: str, p: Problem) -> list[str]:
     """AI 解答里最长的一条等式链（不含题目本身）→ 体检的步骤，最后一项须是一个数。只认极限和定积分；认不出返回 []，
     这道题就不做体检，照常出变式。"""
     if p.kind not in ("limit", "integral"):
         return []
     best: list[str] = []
-    for sentence in re.split(r"[。；;\n，,]", _params(_tidy(text))[1]):
+    for sentence in re.split(r"[。；;\n，,：]", re.sub(r"\\[,;:!]", " ", _params(_tidy(text))[1])):  # \,dx 的逗号是空格
         if "=" not in sentence:
             continue
-        pieces = chain(p, [q for raw in sentence.split("=") if (q := _piece(raw, p)) is not None])
+        pieces = chain(p, [q for raw in sentence.split("=") if (q := _piece(raw, p))])
         if len(pieces) > len(best):
             best = pieces
     return best

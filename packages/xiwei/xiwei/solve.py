@@ -163,12 +163,54 @@ def _limit(p: Problem) -> Answer:
 def _integral(p: Problem) -> Answer:
     lo, hi = (p.value(str(p.first(t).value)) for t in ("lower", "upper"))
     f = p.function()
-    v = sp.integrate(f.rewrite(sp.Piecewise), (p.x, lo, hi))  # 绝对值先改写成分段，x|x| 这类才积得出
+    v = _rational_infinite(f, p.x, lo, hi)
+    if v is None:
+        v = sp.integrate(f.rewrite(sp.Piecewise), (p.x, lo, hi))  # 绝对值先改写成分段，x|x| 这类才积得出
     if v.has(sp.Integral):
         v = _from_antiderivative(f, p.x, lo, hi)
     if v is sp.nan and _poles(f, p.x, lo, hi):  # 区间里有奇点、正负两边抵消不掉，SymPy 给 nan：反常积分发散
         return Answer(DIVERGE)
-    return Answer(DIVERGE) if v in (sp.oo, -sp.oo, sp.zoo) else as_answer(v)
+    if v.has(sp.AccumBounds) and not (lo.is_finite and hi.is_finite):  # 原函数在无穷远处来回摆（∫₀^∞ sin x）：振荡发散
+        return Answer(DIVERGE)
+    if v in (sp.oo, -sp.oo, sp.zoo):
+        return Answer(DIVERGE)
+    near = _real_part(v)
+    if near is not v and near.is_Float:
+        return Answer(FINITE, (near,))  # 近似值不再 nsimplify 成分数
+    if v.is_real is None and not v.has(sp.I, sp.nan, sp.zoo, sp.Integral, sp.AccumBounds) and _real_number(v):
+        return Answer(FINITE, (sp.simplify(v),))  # Si(1)、Ci(1) 这类特殊函数值 SymPy 说不准是不是实数，数值上是
+    return as_answer(v)
+
+
+def _real_number(v: sp.Expr) -> bool:
+    try:
+        z = complex(sp.N(v, 30))
+    except (TypeError, ValueError):
+        return False
+    return abs(z.imag) < 1e-12 * max(1, abs(z.real))
+
+
+def _rational_infinite(f: sp.Expr, x: sp.Symbol, lo: sp.Expr, hi: sp.Expr) -> sp.Expr | None:
+    """有理函数的无穷限积分：SymPy 直接积要绕复数（∫₁^∞ 1/(x³+1) 要十几秒），先求原函数再取极限只要零点几秒。
+    区间里有奇点、或者原函数求不出，交回原来的路。"""
+    if lo.is_finite and hi.is_finite or not f.is_rational_function(x):
+        return None
+    try:
+        return _from_antiderivative(f, x, lo, hi)
+    except IllDefined:
+        return None
+
+
+def _real_part(v: sp.Expr) -> sp.Expr:
+    """非初等积分（∫₄^∞ e^(−y)/y = E₁(4)）SymPy 常写成带 i 的形式，数值上虚部是 0。这时只给实数近似值（15 位），
+    不硬凑符号式；门控 4 照样拿 mpmath 独立复核这个数。虚部真不为 0 的照旧算不出。"""
+    if not v.has(sp.I, sp.exp_polar):
+        return v
+    try:
+        z = complex(sp.N(v, 30))
+    except (TypeError, ValueError):
+        return v
+    return sp.Float(z.real, 15) if abs(z.imag) < 1e-12 * max(1, abs(z.real)) else v
 
 
 def _from_antiderivative(f: sp.Expr, x: sp.Symbol, lo: sp.Expr, hi: sp.Expr) -> sp.Expr:
@@ -365,12 +407,45 @@ def _check_integral(p: Problem, ans: Answer) -> bool:
     if ans.kind == DIVERGE:  # 奇点两侧不对称地截掉（右侧截两倍宽），奇函数型的奇点才不会正负抵消成主值
         inner = [float(s) for s in _poles(f, x, lo, hi) if lo < s < hi]
         small, big = abs(cut(mp.mpf(10) ** -3)), abs(cut(mp.mpf(10) ** -7))
-        return big > 2 * small and big > 10
+        return big > 2 * small and big > 10 or _swings(g, lo, hi)
     if inner:
         return False
     a = _num(lo) if lo.is_finite else -mp.inf
     b = _num(hi) if hi.is_finite else mp.inf
-    return _close(mp.quad(g, [a, *sorted(kinks), b]), _num(ans.value[0]))  # 绝对值的拐点处分段，积分才准
+    if _close(mp.quad(g, [a, *sorted(kinks), b]), _num(ans.value[0])):  # 绝对值的拐点处分段，积分才准
+        return True
+    w = _omega(f, x)  # 无穷限上的振荡积分（∫ sin x / x）普通求积不准，按周期分段求和外推
+    if w is None or (lo.is_finite and hi.is_finite) or kinks:
+        return False
+    if hi.is_finite:  # 只做 [a, ∞)；(-∞, b] 翻过来
+        g, a = (lambda t, h=g: h(-t)), -b
+    return _close(mp.quadosc(g, [a, mp.inf], omega=w), _num(ans.value[0]))
+
+
+def _omega(f: sp.Expr, x: sp.Symbol) -> mp.mpf | None:
+    """被积函数里 sin(kx)、cos(kx) 的角频率 k；有不止一种、或者里面不是 x 的一次式，就不算。"""
+    ks = {sp.Poly(t.args[0], x).coeff_monomial(x) for t in f.atoms(sp.sin, sp.cos)
+          if t.args[0].is_polynomial(x) and sp.degree(t.args[0], x) == 1}
+    return mp.mpf(abs(sp.N(next(iter(ks))))) if len(ks) == 1 else None
+
+
+def _swings(g, lo: sp.Expr, hi: sp.Expr) -> bool:
+    """振荡发散的数值复核：在 100 和 10⁴ 附近各取一段长 20 的窗，看部分积分在窗里摆动多大。
+    收敛的积分（∫ sin x / x）越往外摆得越小；振荡发散的（∫ sin x）摆幅不衰减。只看无穷限那一头。"""
+    if lo.is_finite == hi.is_finite:
+        return False
+    sign = 1 if not hi.is_finite else -1
+
+    def spread(t0: int) -> mp.mpf:
+        pts = [sign * (t0 + k / 2) for k in range(41)]
+        acc, seen = mp.mpf(0), [mp.mpf(0)]
+        for a, b in zip(pts, pts[1:]):
+            acc += mp.quad(g, [a, b])
+            seen.append(acc)
+        return max(seen) - min(seen)
+
+    near, far = spread(100), spread(10**4)
+    return near > 1e-2 and far > 1e-2 and far > near / 2
 
 
 def _check_extremum(p: Problem, ans: Answer) -> bool:

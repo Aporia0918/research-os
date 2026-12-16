@@ -74,7 +74,9 @@ def test_solution_chain_from_text_and_latex():
     t = "求 $\\lim_{x\\to 0}\\frac{\\sin x}{x}$。解：$\\lim_{x\\to 0}\\frac{\\sin x}{x} = \\lim_{x\\to 0}\\frac{x}{x} = 1$"
     assert solution(t, read(t)[0]) == ["x/x", "1"]
     t = "求 ∫_0^2 |x-1| dx。答：∫_0^2 |x-1| dx = ∫_0^1 (1-x) dx + ∫_1^2 (x-1) dx = 1"
-    assert solution(t, read(t)[0]) == ["1"]  # 换了上下限的积分认不出，跳过这一项，只核对最后的数
+    p = read(t)[0]  # 分段后的两个积分（换了上下限）照字面单独算，这一步也核对上，不再跳过
+    assert solution(t, p) == ["Integral((1-x), (x, 0, 1)) + Integral((x-1), (x, 1, 2))", "1"]
+    assert audit(p, solution(t, p))["verdict"] == "pass"
 
 
 def test_chain_drops_restated_problem_and_rejects_open_end():
