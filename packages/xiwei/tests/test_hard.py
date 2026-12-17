@@ -92,6 +92,8 @@ def test_traps_call_lists_both_methods_in_words():
     assert "主部抵消" in items["等价无穷小替换"]["why"]
     p, _ = read("求极限 lim(x→∞) (x+sin(x))/x")
     assert [i["ok"] for i in api_traps(p.to_json())["items"]] == [False]
+    p, _ = read("求极限 lim(x→+∞) sin(x)/x")  # 分子来回摆、有界，不是 ∞/∞
+    assert [(i["ok"], i["why"]) for i in api_traps(p.to_json())["items"]] == [(False, "不是 0/0 或 ∞/∞，不能用洛必达")]
     p, _ = read("设 p=2，∫ 从 1 到 ∞，被积函数 1/x^p dx")
     assert api_traps(p.to_json()) == {"ok": True, "items": []}  # 不是极限题不核查
 

@@ -97,7 +97,8 @@ class ExploreFlowTest {
         val q = runBlocking { app.ledger.questions.first() }.first()
         act { open(q, Mode.TRAIN) }
         until { it.screen == Screen.PREMISE }
-        rule.waitUntil(LIMIT) { s.checkup != null }
+        rule.waitUntil(LIMIT) { s.checkup != null && s.traps != null }
+        assertEquals(listOf(false), s.traps!!.items.map { it.ok }) // sin x 在 ∞ 处有界，不是 ∞/∞，洛必达用不了
         tap("原题与 AI 解析")
         rule.dump("ex-06-premise-train-checkup")
     }

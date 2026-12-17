@@ -19,7 +19,7 @@ from .problem import Problem
 from .read import methods as methods_of
 from .read import read, solution
 from .render import LABELS, RULES, segments, slot_text
-from .solve import IllDefined, solve
+from .solve import IllDefined, show, solve
 from .steps import audit, cond, menu, replay, whatif
 
 
@@ -356,12 +356,12 @@ def api_traps(problem: dict) -> dict:
         r = traps.check(Problem.from_json(problem))
     except (ValueError, IllDefined) as e:
         return {"ok": False, "error": str(e)}
-    items = []
+    items, tidy = [], lambda e: show(sp.sympify(e)).replace("*", "·")
     for k, v in r.items():
         ok = None if v is None else v.get("ok") if k == "lhopital" else (None if v.get("trap") is None else not v["trap"])
         if ok is not None:
             items.append({"method": TRAP_NAMES[k], "ok": ok, "why": v["why"],
-                          "detail": f"f′/g′ = {v['ratio']}" if k == "lhopital" else f"各项换完：{v['naive']}"})
+                          "detail": f"f′/g′ = {tidy(v['ratio'])}" if k == "lhopital" else f"各项换完：{tidy(v['naive'])}"})
     return {"ok": True, "items": items}
 
 

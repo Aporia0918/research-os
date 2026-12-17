@@ -85,8 +85,9 @@ def lhopital(p: Problem) -> dict | None:
         with deadline():
             at, side = p.approach()
             ends = [_tends(e, x, at, side) for e in (num, den)]
+            swings = any(e is not None and e.has(sp.AccumBounds) for e in ends)  # sin x 在 ∞ 处来回摆：有界，不是 ∞
             kind = ("0/0" if ends == [0, 0] else "∞/∞" if all(e is not None and e.is_infinite for e in ends)
-                    else form(p))  # ∞−∞ 先通分成一个分式再看（1/sin x − 1/x 通分后是 0/0）
+                    else "" if swings else form(p))  # ∞−∞ 先通分成一个分式再看（1/sin x − 1/x 通分后是 0/0）
             ratio = sp.simplify(sp.diff(num, x) / sp.diff(den, x))
             lim = _tends(ratio, x, at, side)
     except (IllDefined, ValueError):
