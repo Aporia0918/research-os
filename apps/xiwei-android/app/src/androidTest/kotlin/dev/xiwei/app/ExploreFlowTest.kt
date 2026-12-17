@@ -102,8 +102,76 @@ class ExploreFlowTest {
         rule.dump("ex-06-premise-train-checkup")
     }
 
+    /** 临界变式：∫₁^∞ 1/xᵖ，p=2 收敛。参数扫完后候选里多出 p=1（临界），学生预测会变，判定后给出逐点算出的分段。 */
+    @Test
+    fun criticalValueJoinsEditOnePlace() {
+        act { importText(P_INTEGRAL) }
+        until { it.parsed?.ok == true }
+        act { confirm() }
+        until { it.screen == Screen.PREMISE }
+        act { openEdits() }
+        until { it.screen == Screen.EDIT }
+        rule.waitUntil(LIMIT) { s.scanned }
+        val row = s.edits!!.premises.first { r -> r.options.any { it.critical } }
+        val crit = row.options.first { it.critical }
+        assertEquals("p=1", crit.text)
+        assertTrue(row.regions ?: "", row.regions!!.contains("发散"))
+        tap(row.label)
+        tap("p=1 · 临界")
+        tap("会变")
+        rule.dump("ex-07-critical-options")
+        act { whatIf(row.id, crit, Guess.CHANGE, "") }
+        until { it.whatIf != null }
+        assertEquals("changed", s.whatIf!!.verdict)
+        assertEquals(true, s.whatIf!!.predicted)
+        rule.onNode(hasText("逐点算出的分段", substring = true)).performScrollTo()
+        rule.dump("ex-08-critical-verdict")
+    }
+
+    /** 方法前提核查接在体检后面：(tan x − sin x)/x³ 的 AI 解答把加减里的项各自换成 x，主部抵消；洛必达前提满足。 */
+    @Test
+    fun methodPremisesFollowTheCheckup() {
+        act { importText(CANCEL) }
+        until { it.parsed?.ok == true }
+        rule.waitUntil(LIMIT) { s.traps != null && s.checkup != null }
+        val items = s.traps!!.items.associateBy { it.method }
+        assertEquals(true, items["洛必达法则"]?.ok)
+        assertEquals(false, items["等价无穷小替换"]?.ok)
+        assertTrue(s.checkup!!.why, s.checkup!!.why.contains("主部抵消"))
+        act { confirm() }
+        until { it.screen == Screen.PREMISE }
+        act { verify() }
+        until { it.screen == Screen.VARIANT }
+        val v = s.round?.variant ?: return
+        assertTrue("变式上要说 AI 的哪一步不能照搬", v.ai?.text?.isNotBlank() == true)
+        act { skip() }
+        until { it.graded != null }
+        tap("AI 解答体检")
+        rule.onNode(hasText("等价无穷小替换：这题不能这样用")).performScrollTo()
+        rule.dump("ex-09-traps-reveal")
+    }
+
+    /** 矩阵秩与可逆性算子在手机上：方程组改一个系数让系数矩阵变奇异，答案从唯一解变成无解或无穷多解。 */
+    @Test
+    fun matrixRankVariantOnDevice() {
+        act { importText(SYSTEM) }
+        until { it.parsed?.ok == true }
+        act { confirm() }
+        until { it.screen == Screen.PREMISE }
+        act { verify() }
+        until { it.screen == Screen.VARIANT }
+        val v = s.round!!.variant!!
+        assertEquals("矩阵秩", v.kc)
+        assertTrue(v.answer.text, v.answer.text in setOf("无解", "无穷多解"))
+        rule.dump("ex-10-matrix-variant")
+    }
+
     companion object {
         private const val LIMIT = 180_000L
+
+        private const val P_INTEGRAL = "设 p=2，∫ 从 1 到 ∞，被积函数 1/x^p dx"
+        private const val CANCEL = "求极限 lim(x→0) (tan(x)-sin(x))/x^3。AI 解答：由等价无穷小 tan x ~ x、sin x ~ x，原式 = lim(x→0) (x-x)/x^3 = 0。"
+        private const val SYSTEM = "解方程组 x+2y=3, 3x+4y=5"
 
         private const val AI = "求极限 lim(x→+∞) sin(x)/x。AI 解答：由等价无穷小 sin x ~ x，原式 = lim(x→+∞) x/x = 1。"
 

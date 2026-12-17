@@ -6,7 +6,7 @@ import json
 
 import sympy as sp
 
-from . import bkt, llm
+from . import bkt, critical, llm, traps
 from . import null as zero
 from . import rule as rules
 from .diagnose import diagnose, label, options
@@ -20,7 +20,7 @@ from .read import methods as methods_of
 from .read import read, solution
 from .render import LABELS, RULES, segments, slot_text
 from .solve import IllDefined, solve
-from .steps import audit, menu, whatif
+from .steps import audit, cond, menu, replay, whatif
 
 
 def _view(p: Problem) -> dict:
@@ -136,17 +136,20 @@ def api_see_result(content: str) -> dict:
 
 
 def api_generate(problem: dict, mastery: dict | None = None, methods: list | None = None, claim: str | None = None,
-                 exclude: list | None = None, asked: int = 0, slots: list | None = None) -> dict:
+                 exclude: list | None = None, asked: int = 0, slots: list | None = None, chain: list | None = None,
+                 aiBreaks: list | None = None) -> dict:
     """出下一道变式。exclude 是这一轮出过的改动（不重复出）；asked 是这一轮已出的题数，到 ROUNDS 或信息增益太小就停。
 
     每轮最后一题有不变量对照题就出它（v14「少量下发」）。slots 是学生点的「承重墙」：只改这几处，
     一个都出不了（改了答案和方法都不变）时 wall 为 False，不出题。
+    chain 是 AI 解答拆出的等式链，aiBreaks 是体检算出的会让 AI 方法步骤失效的改动：优先出这类变式，
+    结果页再说 AI 的哪一步在新题上不能照搬（variant.ai）。
     """
     if asked >= ROUNDS:
         return {"ok": True, "stop": True, "variant": None}
     try:
         p = Problem.from_json(problem)
-        r = generate(p, mastery, methods, exclude, slots, invariant=not slots and asked == ROUNDS - 1)
+        r = generate(p, mastery, methods, exclude, slots, invariant=not slots and asked == ROUNDS - 1, ai_breaks=aiBreaks)
     except (ValueError, IllDefined) as e:
         return {"ok": False, "error": f"这道题求解器算不出来（{e}），先手动出题或只复做原题"}
     out = {"ok": True, "original": {**_view(p), "answer": r.original.to_json(), "method": _method(r.method)},
@@ -168,7 +171,8 @@ def api_generate(problem: dict, mastery: dict | None = None, methods: list | Non
         "kc": v.change.kc, "bits": round(v.bits, 3), "explain": explain(p, q, sid), "role": v.role,
         "method": _method(r.method, v.axes.broken) if v.axes.method != "unknown" else None,
         "hints": _hints(p, r.original, r.method, v),
-        "options": [a.to_json() for a in options(q, p, v.answer)]}}
+        "options": [a.to_json() for a in options(q, p, v.answer)],
+        "ai": replay(p, q, sid, [str(c) for c in chain]) if chain else None}}
 
 
 def _method(m: Method | None, broken: tuple[str, ...] = ()) -> dict | None:
@@ -321,11 +325,52 @@ def api_whatif(problem: dict, slot: str, value: object, predict: str | None = No
         return {"ok": False, "error": str(e) or "这处前提找不到"}
 
 
+CRITICAL_SECONDS = 6.0  # 临界扫描的总时间（手机上慢，到点就按已算到的点说，不卡住页面）
+
+
+def api_critical(problem: dict) -> dict:
+    """「你来改一处」里的临界变式：每个参数在网格上扫一遍，答案类别变化的位置两侧的取值作为候选改法。
+    options 只给改法不给答案（学生先预测）；regions 是扫描看到的分段，判定之后再给学生看。"""
+    try:
+        p = Problem.from_json(problem)
+        ids = [s.id for s in p.of("param")]
+        rows = []
+        for sid in ids:
+            got = critical.scan(p, sid, budget=CRITICAL_SECONDS / len(ids))
+            near = critical.critical_changes(p, sid, got)
+            opts = [{"key": f"{sid}={c['value']}", "value": c["value"], "text": cond(p.with_value(sid, c["value"]), sid),
+                     "critical": True} for c in near]
+            if opts:
+                rows.append({"id": sid, "options": opts, "edges": got["edges"], "regions": critical.describe(p, sid, got)})
+    except (ValueError, IllDefined) as e:
+        return {"ok": False, "error": str(e)}
+    return {"ok": True, "premises": rows}
+
+
+TRAP_NAMES = {"lhopital": "洛必达法则", "equivalent": "等价无穷小替换"}
+
+
+def api_traps(problem: dict) -> dict:
+    """方法前提核查（极限题）：洛必达的两条前提满不满足，各项换成等价无穷小会不会错。算不出的那项不列。"""
+    try:
+        r = traps.check(Problem.from_json(problem))
+    except (ValueError, IllDefined) as e:
+        return {"ok": False, "error": str(e)}
+    items = []
+    for k, v in r.items():
+        ok = None if v is None else v.get("ok") if k == "lhopital" else (None if v.get("trap") is None else not v["trap"])
+        if ok is not None:
+            items.append({"method": TRAP_NAMES[k], "ok": ok, "why": v["why"],
+                          "detail": f"f′/g′ = {v['ratio']}" if k == "lhopital" else f"各项换完：{v['naive']}"})
+    return {"ok": True, "items": items}
+
+
 CALLS = {"read": api_read, "llm_request": api_llm_request, "llm_result": api_llm_result,
          "see_request": api_see_request, "see_result": api_see_result, "generate": api_generate,
          "grade": api_grade, "rule_template": api_rule_template, "rule_request": api_rule_request,
          "rule_result": api_rule_result, "rule": api_rule,
-         "null": api_null, "cdg": api_cdg, "checkup": api_checkup, "edits": api_edits, "whatif": api_whatif}
+         "null": api_null, "cdg": api_cdg, "checkup": api_checkup, "edits": api_edits, "whatif": api_whatif,
+         "critical": api_critical, "traps": api_traps}
 
 
 def call(name: str, args_json: str) -> str:

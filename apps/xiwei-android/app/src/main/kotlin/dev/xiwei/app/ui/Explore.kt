@@ -22,6 +22,7 @@ import dev.xiwei.app.UiState
 import dev.xiwei.app.engine.Checkup
 import dev.xiwei.app.engine.EditOption
 import dev.xiwei.app.engine.StepMark
+import dev.xiwei.app.engine.Traps
 import dev.xiwei.app.engine.WhatIf
 
 // ———————————————————— AI 解答体检 ————————————————————
@@ -64,6 +65,35 @@ private fun StepRow(
             Text(math("第 $n 步  = ${s.text}"), style = XwType.formula, color = Xw.colors.ink)
             if (s.depends.isNotEmpty()) {
                 Text("改「${s.depends.joinToString("」或「")}」这步就不成立", style = XwType.label, color = colors.inkMuted)
+            }
+        }
+    }
+}
+
+// ———————————————————— 方法前提核查 ————————————————————
+
+/**
+ * 洛必达法则、等价无穷小替换在这道题上能不能用：求解器逐条查前提（0/0 或 ∞/∞、f′/g′ 的极限存在；加减里各项换完主部抵消没有）。
+ * 接在 AI 解答体检后面，说清 AI 那一步为什么不能这样做。
+ */
+@Composable
+fun TrapsList(t: Traps) {
+    val colors = Xw.colors
+    SectionLabel("方法前提核查 · 求解器逐条检验")
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        t.items.forEach { i ->
+            Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(
+                    if (i.ok) "√" else "×",
+                    style = XwType.formula,
+                    color = if (i.ok) colors.verified else colors.perturb,
+                    modifier = Modifier.width(16.dp),
+                )
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text("${i.method}：${if (i.ok) "这题能用" else "这题不能这样用"}", style = XwType.body, color = colors.ink)
+                    Text(i.why, style = XwType.small, color = colors.inkSecondary)
+                    if (i.detail.isNotBlank()) Text(math(i.detail), style = XwType.label, color = colors.inkMuted)
+                }
             }
         }
     }
@@ -136,12 +166,14 @@ fun ColumnScope.EditScreen(
         SectionLabel("「${e.label}」现在是 ${e.now}，改成")
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             e.options.forEach { o ->
-                FormulaPremiseChip(o.text, if (o.key == key) ChipState.SELECTED else ChipState.IDLE, XwType.formula) {
+                val label = if (o.critical) "${o.text} · 临界" else o.text
+                FormulaPremiseChip(label, if (o.key == key) ChipState.SELECTED else ChipState.IDLE, XwType.formula) {
                     reset { key = o.key }
                 }
             }
         }
     }
+    if (state.scanning) Text("正在逐点找参数的临界值，找到了会加进候选", style = XwType.label, color = Xw.colors.inkMuted)
     if (option != null) {
         SectionLabel("先预测：答案会变吗")
         SegmentedControl(
@@ -154,6 +186,8 @@ fun ColumnScope.EditScreen(
         }
     }
     r?.let { Verdict(it, guess) }
+    // 判完再给分段：先预测，再看参数在哪里跨过临界值
+    if (r != null) row?.regions?.let { Note("${row.label}逐点算出的分段：$it", Xw.colors.inkMuted) }
     Push()
     if (r == null) {
         PrimaryButton("让求解器判定", {

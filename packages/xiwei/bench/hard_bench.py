@@ -66,7 +66,7 @@ def main(out: str) -> None:
         "改完题不成立": sum(e["verdict"] == "ill" for e in judged), "先不判": len(edits) - len(judged),
         "AI 方法步失效": sum(e["aiFirst"] is not None for e in judged),
         "体检耗时中位数/最大（秒）": [round(statistics.median(times), 3), max(times)],
-        "改一处耗时中位数/最大（秒）": [round(statistics.median([e["seconds"] for e in edits]), 3), max(e["seconds"] for e in edits)],
+        "改一处耗时中位数/最大（秒）": [round(statistics.median(secs := [e["seconds"] for e in edits]), 3), max(secs)],
     }
     Path(out).write_text(json.dumps({"summary": summary, "rows": rows, "edits": edits}, ensure_ascii=False, indent=1))
     print(json.dumps(summary, ensure_ascii=False, indent=1))

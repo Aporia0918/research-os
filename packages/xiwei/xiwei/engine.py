@@ -84,26 +84,34 @@ def _cost(p: Problem, c: Change) -> float:
     return edits + ALPHA * messy + BETA * abs(len(b) - len(a)) / 4
 
 
-def candidates(p: Problem, mastery: dict[str, float], used: set[str], skip: set[str], slots: list[str] | None) -> list[Change]:
+def _breaks(c: Change, used: set[str], ai: set[str]) -> bool:
+    """方法失效：改动会让学生或 AI 用的方法不成立（方法库判的），或让 AI 解答的某个方法步骤不成立（体检的依赖图判的）。"""
+    return bool(c.op.breaks & used) or key(c) in ai
+
+
+def candidates(p: Problem, mastery: dict[str, float], used: set[str], skip: set[str], slots: list[str] | None,
+               ai: set[str] = frozenset()) -> list[Change]:
     """按单槽粗估排序后的前 BUDGET 个候选。"""
-    rough = lambda c: W2 * bool(c.op.breaks & used) + W3 * bkt.info_gain(bkt.Probe({c.kc: (0,)}), mastery) \
+    rough = lambda c: W2 * _breaks(c, used, ai) + W3 * bkt.info_gain(bkt.Probe({c.kc: (0,)}), mastery) \
         - LAMBDA * cost(p, c)  # noqa: E731
     pool = (c for c in changes(p) if key(c) not in skip and (not slots or c.slot in slots))
     return sorted(pool, key=rough, reverse=True)[:BUDGET]
 
 
 def generate(p: Problem, mastery: dict[str, float] | None = None, methods: list[str] | None = None,
-             exclude: list[str] | None = None, slots: list[str] | None = None, invariant: bool = False) -> Result:
+             exclude: list[str] | None = None, slots: list[str] | None = None, invariant: bool = False,
+             ai_breaks: list[str] | None = None) -> Result:
     """目标函数 W1·类别变 + W2·方法失效 + W3·EIG + W4·同答异理 − λ·成本。依次过门控，凑够 TRIES 个再比完整得分。
 
     slots 非空时只在这些前提槽里出题（学生点中的「承重墙」）。不变量对照题平时不出，invariant 为真时优先出一道。
+    ai_breaks 是 AI 解答体检算出的「会让 AI 某个方法步骤不成立」的改动，和方法库判的失效一样记 W2，优先下发。
     """
-    mastery, used = mastery or {}, set(methods or [])
+    mastery, used, ai = mastery or {}, set(methods or []), set(ai_breaks or [])
     original = solve(p)  # 原题本身算不出就整题转手动，异常交给调用方
     _trusted(p, original)
     m = primary(p, methods)
     result, passed, t0 = Result(original, m, None), [], time.perf_counter()
-    for c in candidates(p, mastery, used, set(exclude or []), slots):
+    for c in candidates(p, mastery, used, set(exclude or []), slots, ai):
         if sum(v.role != INVARIANT for v in passed) == TRIES or time.perf_counter() - t0 > SECONDS:
             break
         failed, a, ax = gate(p, c, original, m)
@@ -114,7 +122,7 @@ def generate(p: Problem, mastery: dict[str, float] | None = None, methods: list[
         q = c.apply(p)
         ms = misses(q, p, a)
         bits = bkt.info_gain(probe(ms), mastery) if ms else 0.0
-        score = (W1 * (a.kind != original.kind) + W2 * bool(c.op.breaks & used) + W3 * bits + W4 * (ax.role == REASON)
+        score = (W1 * (a.kind != original.kind) + W2 * _breaks(c, used, ai) + W3 * bits + W4 * (ax.role == REASON)
                  - LAMBDA * cost(p, c))
         passed.append(Variant(c, q, a, ax, ms, bits, score))
     pool = [v for v in passed if v.role == INVARIANT] if invariant else []

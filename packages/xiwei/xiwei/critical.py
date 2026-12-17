@@ -8,6 +8,7 @@
 
 from __future__ import annotations
 
+import time
 from fractions import Fraction
 
 import sympy as sp
@@ -52,10 +53,20 @@ def _edge(a: dict, b: dict) -> str:
     return f"{lo}~{hi}"
 
 
-def scan(p: Problem, sid: str, grid: list[Fraction] | None = None) -> dict:
-    """一个前提槽在网格上的答案类别、分段和临界值。"""
+def scan(p: Problem, sid: str, grid: list[Fraction] | None = None, budget: float | None = None) -> dict:
+    """一个前提槽在网格上的答案类别、分段和临界值。
+
+    budget（秒）给手机用：先算整数点、再算半整数点，各自离原值近的先算，到时间就停；没算到的点不进结果，
+    分段和临界值只按算到的点说（中间缺点的边界写成「1~2」这样的区间，不猜）。"""
     grid = grid or GRID
-    pts = [(v, *_cls(p, sid, v)) for v in grid]
+    now = _now(p, sid)
+    order = sorted(grid, key=lambda v: (v.denominator != 1, abs(v - now))) if budget else grid
+    t0, pts = time.perf_counter(), []
+    for v in order:
+        if budget and pts and time.perf_counter() - t0 > budget:
+            break
+        pts.append((v, *_cls(p, sid, v)))
+    pts.sort(key=lambda x: x[0])
     known = [(v, c, t) for v, c, t in pts if c != "?"]
     segments: list[dict] = []
     for v, c, t in known:
@@ -74,24 +85,26 @@ def scan(p: Problem, sid: str, grid: list[Fraction] | None = None) -> dict:
             "unknown": [str(v) for v, c, _ in pts if c == "?"]}
 
 
+def _now(p: Problem, sid: str) -> Fraction:
+    return Fraction(str(sp.nsimplify(p.value(str(p.slot(sid).value)))))
+
+
 def critical_changes(p: Problem, sid: str, scanned: dict | None = None) -> list[dict]:
-    """临界变式：原值所在那一段的边界值，和边界另一侧最近的网格点。每个都附上答案和类别。"""
+    """临界变式：原值所在那一段的两头各往外走一个网格点，就是跨过临界值的那个取值。附上它的答案和类别。"""
     s = scanned or scan(p, sid)
-    now = Fraction(str(sp.nsimplify(p.value(str(p.slot(sid).value)))))
+    now = _now(p, sid)
     seg = next((g for g in s["segments"] if Fraction(g["from"]) <= now <= Fraction(g["to"])), None)
     if seg is None:
         return []
+    known = {Fraction(v): (c, t) for v, c, t in s["points"] if c != "?"}
     out = []
-    ordered = [Fraction(v) for v, c, _ in s["points"] if c != "?"]
     for side in (-1, 1):
         edge = Fraction(seg["from"] if side < 0 else seg["to"])
-        nxt = [v for v in ordered if (v < edge if side < 0 else v > edge)]
-        if not nxt:
-            continue
-        beyond = max(nxt) if side < 0 else min(nxt)
-        for v in (beyond,):
-            c, t = _cls(p, sid, v)
-            out.append({"value": str(v), "class": c, "answer": t, "from": seg["class"]})
+        nxt = [v for v in known if (v < edge if side < 0 else v > edge)]
+        if nxt:
+            beyond = max(nxt) if side < 0 else min(nxt)
+            c, t = known[beyond]
+            out.append({"value": str(beyond), "class": c, "answer": t, "from": seg["class"]})
     return out
 
 

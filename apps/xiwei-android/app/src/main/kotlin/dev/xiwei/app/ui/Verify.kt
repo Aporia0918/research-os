@@ -70,6 +70,7 @@ fun ColumnScope.PremiseScreen(
         val bare = p.claim == null && p.steps.isEmpty() && state.checkup == null
         if (bare) Text("这道题没有附 AI 的解答。", style = XwType.small, color = Xw.colors.inkMuted)
         state.checkup?.let { CheckupList(it) }
+        state.traps?.let { TrapsList(it) }
     }
     Text(
         if (train) "点一处前提，引擎只改它；改了答案和方法都不变的会灰掉。" else "哪一处前提一改，结论或原方法就会变？点它。",
@@ -341,10 +342,15 @@ private fun ColumnScope.Reveal(
         after?.let { a -> home.evidenceOf(a.kc)?.let { Text("「${a.kc}」：" + layers(it), style = XwType.metricSmall, color = c.inkMuted) } }
         Text("判分：${r.verifier}", style = XwType.metricSmall, color = c.inkMuted)
     }
-    // 作答之后才解锁：先自己判断，再看 AI 的解答哪一步依赖了哪个条件
-    state.checkup?.let { ck ->
-        val wrong = ck.first?.let { " · 第 $it 步有问题" } ?: ""
-        Accordion("AI 解答体检", audit, { audit = !audit }, meta = "${ck.steps.size} 步$wrong") { CheckupList(ck) }
+    // 作答之后才解锁：先自己判断，再看 AI 的解答哪一步依赖了哪个条件、搬到变式上哪一步不能照搬、方法前提满不满足
+    val ck = state.checkup
+    if (ck != null || state.traps != null) {
+        val meta = ck?.let { k -> "${k.steps.size} 步" + (k.first?.let { " · 第 $it 步有问题" } ?: "") } ?: "洛必达 · 等价无穷小"
+        Accordion(if (ck != null) "AI 解答体检" else "方法前提核查", audit, { audit = !audit }, meta = meta) {
+            ck?.let { CheckupList(it) }
+            v.ai?.let { Note("搬到这道变式上：${it.text}", c.inkMuted) }
+            state.traps?.let { TrapsList(it) }
+        }
     }
 
     val before = state.before ?: 0.0

@@ -178,7 +178,8 @@ def _piece(raw: str, p: Problem) -> str | None:
 
 # ---- 难题解答里的三类步骤：系数提到积分号外、换元或分部后的另一个积分（另一个极限）、原函数代上下限 [F]_a^b ----
 _BRACKET = re.compile(r"\[([^\[\]]+)\]\s*_\s*(\{[^{}]*\}|[^\s^{}]+)\s*\^\s*(\{[^{}]*\}|[^\s{}+*/=-]+)")
-_TEX_BRACKET = re.compile(r"\\(?:left|[Bb]ig{1,2})\s*\[(.+?)\\(?:right|[Bb]ig{1,2})\s*\]\s*_\s*(\{[^{}]*\}|\S)\s*\^\s*(\{[^{}]*\}|\S)")
+_TEX_BRACKET = re.compile(r"\\(?:left|[Bb]ig{1,2})\s*\[(.+?)\\(?:right|[Bb]ig{1,2})\s*\]"
+                          r"\s*_\s*(\{[^{}]*\}|\S)\s*\^\s*(\{[^{}]*\}|\S)")
 
 
 def _bracket_value(F: sp.Expr, a: sp.Expr, b: sp.Expr) -> sp.Expr:

@@ -146,6 +146,8 @@ def audit(p: Problem, steps: list[str]) -> dict:
                 depends[i].append(lab)
     first = next((k for k, s in enumerate(base, 1) if s == BROKEN), None)
     verdict, why, last = None, "", len(steps)
+    method = [k < last or is_form(p, steps[-1]) for k in range(1, last + 1)]  # 最后一步只是代入算数，不算方法步骤
+    breaks = [key(c) for c, st in runs if any(m and a == OK and b == BROKEN for m, a, b in zip(method, base, st, strict=True))]
     if first:
         hits = sorted((c for c, st in runs if st[first - 1] == OK), key=lambda c: cost(p, c))[:3]  # 改动小的说在前
         then = "、或把 ".join(swap(p, c.apply(p), c.slot) for c in hits)
@@ -162,11 +164,12 @@ def audit(p: Problem, steps: list[str]) -> dict:
     else:
         verdict, why = "pass", "每一步在本题条件下都成立"
     warnings = _cancels(p, steps)
-    if warnings:
-        why += f"；但第 {warnings[0]} 步把加减里的项各自换成等价无穷小后主部抵消成了 0，这种替换在加减中不成立，答案碰巧对也不能这样做"
+    if warnings:  # 答案碰巧对时单独提醒；答案本来就错了，点明错在哪种替换
+        why += (f"{'；但' if verdict == 'pass' else '。'}第 {warnings[0]} 步把加减里的项各自换成等价无穷小后主部抵消成了 0，"
+                f"这种替换在加减中不成立{'，答案碰巧对也不能这样做' if verdict == 'pass' else ''}")
     return {"ok": True, "steps": [{"text": pretty(s, p.names), "status": st, "depends": d}
                                   for s, st, d in zip(steps, base, depends, strict=True)],
-            "first": first, "verdict": verdict, "why": why, "warnings": warnings}
+            "first": first, "verdict": verdict, "why": why, "warnings": warnings, "breaks": breaks}
 
 
 def _cancels(p: Problem, steps: list[str]) -> list[int]:
@@ -223,7 +226,7 @@ def whatif(p: Problem, sid: str, value: object, predict: str | None = None, gues
         right = same(parse_answer(guess, q.kind), after)
     return {"ok": True, "verdict": "changed" if changed else "same", "before": before.to_json(), "after": after.to_json(),
             "explain": explain(p, q, sid), "why": _answer_line(before, after, changed), "predicted": predicted,
-            "guessRight": right, "ai": _ai(p, q, sid, steps) if steps else None,
+            "guessRight": right, "ai": replay(p, q, sid, steps) if steps else None,
             "method": m and {"name": m.name, "broken": [step(m, b).text for b in ax.broken]}}
 
 
@@ -239,7 +242,7 @@ def _ill(e: IllDefined) -> str:
     return str(e) or "改完以后求解器算不出确定的结果（极限振荡、积分算不出之类）"
 
 
-def _ai(p: Problem, q: Problem, sid: str, steps: list[str]) -> dict:
+def replay(p: Problem, q: Problem, sid: str, steps: list[str]) -> dict:
     """AI 原解法换到新题上：第几步失效。方法步骤（指向一个新写法）失效说「不能照搬」，只有最后代入的数变了说方法照用；
     AI 原来就不成立的一步，改完成立了，说明 AI 默认的正是这个改法。"""
     base, now = statuses(p, steps), statuses(q, steps)

@@ -439,7 +439,7 @@ def _swings(g, lo: sp.Expr, hi: sp.Expr) -> bool:
     def spread(t0: int) -> mp.mpf:
         pts = [sign * (t0 + k / 2) for k in range(41)]
         acc, seen = mp.mpf(0), [mp.mpf(0)]
-        for a, b in zip(pts, pts[1:]):
+        for a, b in zip(pts, pts[1:], strict=False):
             acc += mp.quad(g, [a, b])
             seen.append(acc)
         return max(seen) - min(seen)

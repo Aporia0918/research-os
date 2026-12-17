@@ -94,6 +94,8 @@ data class Side(
     val role: String? = null,
     val method: Method? = null,
     val hints: List<String> = emptyList(),
+    /** AI 原解法搬到这道变式上：第几步不能照搬（有 AI 解答时才有）。 */
+    val ai: AiReplay? = null,
 )
 
 @Serializable
@@ -258,29 +260,62 @@ data class Checkup(
     val first: Int? = null,
     val verdict: String = "",
     val why: String = "",
+    /** 会让 AI 某个方法步骤不成立的改动：出变式时优先出这几种。 */
+    val breaks: List<String> = emptyList(),
     val error: String? = null,
 )
 
-/** 「你来改一处」的一个候选取值；value 原样交回引擎（可能是字符串、布尔或区间）。 */
+/** 「你来改一处」的一个候选取值；value 原样交回引擎（可能是字符串、布尔或区间）。critical 是跨过临界值的那个取值。 */
 @Serializable
 data class EditOption(
     val key: String,
     val value: JsonElement,
     val text: String,
+    val critical: Boolean = false,
 )
 
+/** regions 是参数逐点扫出的分段（「-3≤p≤1：发散；…」），判定之后再给学生看。 */
 @Serializable
 data class EditRow(
     val id: String,
-    val label: String,
-    val now: String,
+    val label: String = "",
+    val now: String = "",
     val options: List<EditOption> = emptyList(),
+    val regions: String? = null,
 )
 
 @Serializable
 data class Edits(
     val ok: Boolean,
     val premises: List<EditRow> = emptyList(),
+    val error: String? = null,
+) {
+    /** 临界变式并进菜单：同一个取值已在候选里就标成临界，不在就加到最前面。 */
+    fun with(critical: Edits) =
+        copy(
+            premises =
+                premises.map { row ->
+                    val c = critical.premises.firstOrNull { it.id == row.id } ?: return@map row
+                    val keys = c.options.map { it.key }.toSet()
+                    val old = row.options.map { if (it.key in keys) it.copy(critical = true) else it }
+                    row.copy(options = c.options.filter { o -> old.none { it.key == o.key } } + old, regions = c.regions)
+                },
+        )
+}
+
+/** 方法前提核查的一条：洛必达法则或等价无穷小替换在这道题上能不能用，why 说成一句，detail 是算的式子。 */
+@Serializable
+data class TrapItem(
+    val method: String,
+    val ok: Boolean,
+    val why: String,
+    val detail: String = "",
+)
+
+@Serializable
+data class Traps(
+    val ok: Boolean,
+    val items: List<TrapItem> = emptyList(),
     val error: String? = null,
 )
 

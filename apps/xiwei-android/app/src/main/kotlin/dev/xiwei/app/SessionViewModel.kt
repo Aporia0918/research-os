@@ -19,6 +19,7 @@ import dev.xiwei.app.engine.RuleCheck
 import dev.xiwei.app.engine.RuleTemplate
 import dev.xiwei.app.engine.Sense
 import dev.xiwei.app.engine.Sensitivity
+import dev.xiwei.app.engine.Traps
 import dev.xiwei.app.engine.WhatIf
 import dev.xiwei.app.engine.reason
 import dev.xiwei.app.ledger.Attempt
@@ -38,6 +39,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.add
@@ -142,6 +144,11 @@ data class UiState(
     /** 「你来改一处」：每处前提能改成什么，和最近一次判定。 */
     val edits: Edits? = null,
     val whatIf: WhatIf? = null,
+    /** 参数的临界值在后台扫（手机上要几秒），扫完并进 edits；scanned 表示这道题已经扫过。 */
+    val scanning: Boolean = false,
+    val scanned: Boolean = false,
+    /** 方法前提核查（极限题）：洛必达、等价无穷小在这道题上能不能用。后台算，接在体检后面给。 */
+    val traps: Traps? = null,
 ) {
     val assisted get() = hintLevel > 0 || reference
 }
@@ -160,6 +167,9 @@ data class Home(
 private const val READING = "读题中：拆出表达式和前提"
 
 const val NO_KEY = "还没填大模型钥匙，先用手机本地识别。在设置里填上 DeepSeek 的 API Key，就由大模型看图读题"
+
+/** 出第一道变式前最多等体检多久（毫秒）。 */
+private const val AUDIT_WAIT_MS = 4_000L
 
 /** 还没作答过的前提，掌握度按引擎的初值算（和 xiwei/bkt.py 的 P0 一致）。 */
 const val P0 = 0.3
@@ -290,6 +300,8 @@ class SessionViewModel(
                 checkup = null,
                 edits = null,
                 whatIf = null,
+                scanned = false,
+                traps = null,
             )
         }
         prepare(parsed, s.mode)
@@ -302,9 +314,15 @@ class SessionViewModel(
         mode: Mode,
     ) {
         viewModelScope.launch { rank(parsed) }
-        viewModelScope.launch { audit(parsed) }
+        val checked = viewModelScope.launch { audit(parsed) }
+        viewModelScope.launch { traps(parsed) }
         if (mode != Mode.VERIFY) return
-        val job = viewModelScope.async { generate(null) }
+        // 体检多数一秒内算完，等它一会儿：出第一道变式时就能优先出让 AI 方法步骤失效的那种
+        val job =
+            viewModelScope.async {
+                withTimeoutOrNull(AUDIT_WAIT_MS) { checked.join() }
+                generate(null)
+            }
         ahead = parsed.problem to job
         _state.update { it.copy(precomputing = true) }
         viewModelScope.launch {
@@ -411,6 +429,14 @@ class SessionViewModel(
         _state.update { if (it.parsed?.problem == parsed.problem) it.copy(checkup = c) else it }
     }
 
+    /** 方法前提核查在后台算；不是极限题、或两种方法都算不出，就不显示。 */
+    private suspend fun traps(parsed: Parsed) {
+        val raw = x.engine.call("traps", buildJsonObject { put("problem", parsed.problem) })
+        val t = runCatching { EngineJson.decodeFromJsonElement(Traps.serializer(), raw) }.getOrNull()
+        if (t?.ok != true || t.items.isEmpty()) return
+        _state.update { if (it.parsed?.problem == parsed.problem) it.copy(traps = t) else it }
+    }
+
     /** 复测按前提排期：取含这个前提的最近一道题，按核验走（先预测）。 */
     fun review(kc: String) =
         work("取出账本里的题") {
@@ -450,6 +476,8 @@ class SessionViewModel(
                     putJsonArray("exclude") { s.exclude.forEach { add(it) } }
                     put("asked", s.asked)
                     slots?.let { ids -> putJsonArray("slots") { ids.forEach { add(it) } } }
+                    putJsonArray("chain") { p.chain.forEach { add(it) } }
+                    s.checkup?.let { c -> putJsonArray("aiBreaks") { c.breaks.forEach { add(it) } } }
                 },
             )
         return EngineJson.decodeFromJsonElement(Generated.serializer(), raw).copy(ms = System.currentTimeMillis() - t0)
@@ -570,8 +598,21 @@ class SessionViewModel(
                     )
             if (!e.ok || e.premises.isEmpty()) return@work _state.update { it.copy(notice = e.error ?: "这道题没有能改的前提") }
             val from = if (s.screen == Screen.EDIT) s.editFrom else s.screen
-            _state.update { it.copy(screen = Screen.EDIT, editFrom = from, edits = e, whatIf = null) }
+            val fresh = !s.scanned && !s.scanning
+            _state.update { it.copy(screen = Screen.EDIT, editFrom = from, edits = e, whatIf = null, scanning = it.scanning || fresh) }
+            if (fresh) viewModelScope.launch { scan(s.parsed!!) }
         }
+
+    /** 临界变式：参数逐点扫一遍，跨过临界值的取值并进候选（只有改法，答案要学生先预测）。不阻塞页面。 */
+    private suspend fun scan(parsed: Parsed) {
+        val raw = x.engine.call("critical", buildJsonObject { put("problem", parsed.problem) })
+        val c = runCatching { EngineJson.decodeFromJsonElement(Edits.serializer(), raw) }.getOrNull()
+        _state.update {
+            if (it.parsed?.problem != parsed.problem) return@update it.copy(scanning = false)
+            val merged = if (c?.ok == true) it.edits?.with(c) else it.edits
+            it.copy(scanning = false, scanned = true, edits = merged)
+        }
+    }
 
     /** 换了改法或预测：上一次的判定收起来。 */
     fun clearWhatIf() = _state.update { it.copy(whatIf = null) }

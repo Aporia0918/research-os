@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import pytest
 
+from xiwei.api import api_critical, api_generate, api_traps
 from xiwei.critical import critical_changes, scan
 from xiwei.read import read, solution
 from xiwei.solve import DIVERGE, FINITE, numeric_agrees, solve
@@ -62,3 +63,44 @@ def test_lhopital_needs_ratio_limit_and_equivalents_trap():
     eq = check(read("求极限 lim(x→0) (sin(x)-tan(x))/x^3")[0])["equivalent"]
     assert eq["trap"] and eq["cancels"]
     assert check(read("求极限 lim(x→1) (sqrt(x)-x^(1/3))/(x-1)")[0])["equivalent"]["trap"] is False
+
+
+# ---- 手机端的三个调用：临界变式进「你来改一处」，方法前提核查接在体检后，体检的依赖图用来排变式 ----
+
+
+def test_critical_call_offers_the_value_across_the_boundary_without_the_answer():
+    p, _ = read("设 p=2，∫ 从 1 到 ∞，被积函数 1/x^p dx")
+    r = api_critical(p.to_json())
+    row = r["premises"][0]
+    assert r["ok"] and row["edges"] == ["1"] and [o["value"] for o in row["options"]] == ["1"]
+    assert row["options"][0]["text"] == "p=1" and "发散" not in str(row["options"])  # 先预测，答案不进候选
+    assert "发散" in row["regions"] and "有限值" in row["regions"]
+
+
+def test_budgeted_scan_keeps_the_points_nearest_the_original_value():
+    p, _ = read("设 k=1，求极限 lim(x→0+) sin(x)/x^k")
+    sid = p.of("param")[0].id
+    s = scan(p, sid, budget=1e-9)  # 只够算一个点：先算离原值最近的整数点，就是原值本身
+    assert [v for v, _, _ in s["points"]] == ["1"]
+    assert {c["value"] for c in critical_changes(p, sid, scan(p, sid, budget=30))} == {"1/2", "3/2"}
+
+
+def test_traps_call_lists_both_methods_in_words():
+    p, _ = read("求极限 lim(x→0) (sin(x)-tan(x))/x^3")
+    items = {i["method"]: i for i in api_traps(p.to_json())["items"]}
+    assert items["洛必达法则"]["ok"] and not items["等价无穷小替换"]["ok"]
+    assert "主部抵消" in items["等价无穷小替换"]["why"]
+    p, _ = read("求极限 lim(x→∞) (x+sin(x))/x")
+    assert [i["ok"] for i in api_traps(p.to_json())["items"]] == [False]
+    p, _ = read("设 p=2，∫ 从 1 到 ∞，被积函数 1/x^p dx")
+    assert api_traps(p.to_json()) == {"ok": True, "items": []}  # 不是极限题不核查
+
+
+def test_checkup_breaks_feed_variant_ranking_and_replay():
+    p, _ = read("求极限 lim(x→0) (1-cos(x))/x^2")
+    steps = ["(x^2/2)/x^2", "1/2"]
+    a = audit(p, steps)
+    assert "c1=oo" in a["breaks"]  # x→∞ 时 1−cos x ~ x²/2 不成立：AI 的第 1 步失效
+    g = api_generate(p.to_json(), chain=steps, aiBreaks=a["breaks"])
+    v = g["variant"]
+    assert v["key"] in a["breaks"] and "第 1 步" in v["ai"]["text"] and "不能照搬" in v["ai"]["text"]
